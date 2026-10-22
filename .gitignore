@@ -66,3 +66,15 @@ coverage/
 temp/
 tmp/
 .kotlin/
+
+
+# Integration-private audit output and data exports (never commit)
+.integration-private/
+*.har
+*.dmp
+*.dump
+*.bak
+.gitleaks-report*
+
+# Unverified patient fixture: excluded pending explicit provenance review.
+/docs/v2/phase-02b/health-check-test/12_v1_fixture_TEST.sql

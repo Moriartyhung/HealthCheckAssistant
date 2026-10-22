@@ -1,3 +1,4 @@
+// Newly authored fictitious patient name fixtures (2026-10-22); no real patient data.
 package com.healthcheckassistant.admin;
 
 import com.healthcheckassistant.admin.dto.AdminProgressResponse;
@@ -18,12 +19,12 @@ class AdminControllerTest {
     @MockitoBean AdminService service;
     @Test void returnsOrderedArrayWithExactlyFourFields() throws Exception {
         when(service.getProgress()).thenReturn(List.of(
-                new AdminProgressResponse("P001", "測試受檢者A", 2, 5),
+                new AdminProgressResponse("P001", "虛構受檢甲", 2, 5),
                 new AdminProgressResponse("P003", "尚未安排", 0, 0)));
         mvc.perform(get("/api/admin/progress")).andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("application/json"))
                 .andExpect(content().json("""
-                        [{"patientId":"P001","patientName":"測試受檢者A","completedCount":2,"totalCount":5},
+                        [{"patientId":"P001","patientName":"虛構受檢甲","completedCount":2,"totalCount":5},
                          {"patientId":"P003","patientName":"尚未安排","completedCount":0,"totalCount":0}]
                         """, true));
     }

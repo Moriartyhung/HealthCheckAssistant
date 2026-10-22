@@ -33,7 +33,12 @@ class ApplicationSmokeTest {
     String snapshot = System.getProperty("openapi.snapshot");
     if (snapshot != null) java.nio.file.Files.writeString(java.nio.file.Path.of(snapshot), result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.UTF_8);
    })
-   .andExpect(jsonPath("$.paths.length()").value(8))
+   // Eight existing V1 paths, eight V2 definition paths and three read-only session paths.
+   .andExpect(jsonPath("$.paths.length()").value(19))
+   .andExpect(jsonPath("$.paths['/api/v2/sessions'].get").exists())
+   .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}'].get").exists())
+   .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}/readiness'].get").exists())
+   .andExpect(jsonPath("$.paths['/api/v2/sessions'].post.responses['201']").exists())
    .andExpect(jsonPath("$.paths['/api/admin/exams'].get.responses['200'].content['*/*'].schema.type").value("array"))
    .andExpect(jsonPath("$.paths['/api/admin/patients'].get").exists())
    .andExpect(jsonPath("$.paths['/api/admin/patients'].post.responses['201']").exists())

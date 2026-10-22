@@ -1,3 +1,4 @@
+// Newly authored fictitious patient name fixtures (2026-10-22); no real patient data.
 package com.healthcheckassistant.patient;
 import com.healthcheckassistant.common.error.NotFoundException;
 import com.healthcheckassistant.patient.dto.*;
@@ -16,9 +17,9 @@ class PatientControllerTest {
  @Autowired MockMvc mvc;
  @MockitoBean PatientService service;
  @Test void returnsContractIncludingNullAndIsoTimestamp() throws Exception {
-  when(service.getExams("P001")).thenReturn(new PatientProgressResponse("P001", "測試受檢者A", 1, 2, List.of(new ExamResponse("E001", "血液檢查", "S001", "抽血站", "08:00", "11:00", ExamStatus.PENDING, null),new ExamResponse("E002", "胸部X光", "S002", "X光站", "08:00", "16:00", ExamStatus.COMPLETED, LocalDateTime.of(2026,10,1,10,30)))));
+  when(service.getExams("P001")).thenReturn(new PatientProgressResponse("P001", "虛構受檢甲", 1, 2, List.of(new ExamResponse("E001", "血液檢查", "S001", "抽血站", "08:00", "11:00", ExamStatus.PENDING, null),new ExamResponse("E002", "胸部X光", "S002", "X光站", "08:00", "16:00", ExamStatus.COMPLETED, LocalDateTime.of(2026,10,1,10,30)))));
   mvc.perform(get("/api/patients/P001/exams")).andExpect(status().isOk()).andExpect(content().json("""
-  {"patientId":"P001","patientName":"測試受檢者A","completedCount":1,"totalCount":2,"exams":[
+  {"patientId":"P001","patientName":"虛構受檢甲","completedCount":1,"totalCount":2,"exams":[
   {"examId":"E001","examName":"血液檢查","stationId":"S001","stationName":"抽血站","startTime":"08:00","endTime":"11:00","status":"PENDING","completedAt":null},
   {"examId":"E002","examName":"胸部X光","stationId":"S002","stationName":"X光站","startTime":"08:00","endTime":"16:00","status":"COMPLETED","completedAt":"2026-10-01T10:30:00"}]}
   """, true));

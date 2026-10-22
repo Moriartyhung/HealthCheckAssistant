@@ -1,0 +1,29 @@
+-- PRODUCTION ONLY: metadata/context reads. This file performs no DDL or DML.
+-- Independent of the original isolated and HEALTH_CHECK_TEST guards.
+WHENEVER OSERROR EXIT FAILURE ROLLBACK
+WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+SET DEFINE ON
+SET VERIFY OFF
+DECLARE
+BEGIN
+  IF NVL(TRIM('&&HC_PROD_APPROVAL'),'#UNSET#')<>'DEPLOY_V2_HEALTH_CHECK_ORCL'
+     OR NVL(TRIM('&&HC_PROD_RISK_ACK'),'#UNSET#')<>'SKIP_TEST_AND_EXTRA_BACKUP_ACCEPTED'
+     OR NVL(TRIM('&&HC_PROD_OPERATOR_REF'),'UNSET')='UNSET'
+     OR NVL(TRIM('&&HC_PROD_CHANGE_REF'),'UNSET')='UNSET'
+     OR NOT REGEXP_LIKE(NVL(TRIM('&&HC_PROD_OPERATOR_REF'),' '),'^[A-Za-z0-9_.@-]{1,100}$','c')
+     OR NOT REGEXP_LIKE(NVL(TRIM('&&HC_PROD_CHANGE_REF'),' '),'^[A-Za-z0-9_.:-]{1,100}$','c') THEN
+    RAISE_APPLICATION_ERROR(-20700,'Explicit production approval/risk acknowledgment and operator/change references required');
+  END IF;
+  IF NVL(SYS_CONTEXT('USERENV','SESSION_USER'),'#UNKNOWN#')<>'HEALTH_CHECK'
+     OR NVL(SYS_CONTEXT('USERENV','CURRENT_SCHEMA'),'#UNKNOWN#')<>'HEALTH_CHECK'
+     OR NVL(SYS_CONTEXT('USERENV','ISDBA'),'#UNKNOWN#')<>'FALSE'
+     OR SYS_CONTEXT('USERENV','PROXY_USER') IS NOT NULL THEN
+    RAISE_APPLICATION_ERROR(-20701,'Production owner/schema/non-DBA/non-proxy identity mismatch');
+  END IF;
+  IF UPPER(NVL(SYS_CONTEXT('USERENV','DB_UNIQUE_NAME'),'#UNKNOWN#'))<>'ORCL'
+     OR UPPER(NVL(SYS_CONTEXT('USERENV','CON_NAME'),'#UNKNOWN#'))<>'ORCL' THEN
+    RAISE_APPLICATION_ERROR(-20702,'Production target must be database orcl and container orcl');
+  END IF;
+END;
+/
+@@05_admin_review_guard.sql

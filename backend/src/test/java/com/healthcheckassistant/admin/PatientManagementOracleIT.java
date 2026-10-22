@@ -1,3 +1,4 @@
+// Newly authored fictitious patient name fixtures (2026-10-22); no real patient data.
 package com.healthcheckassistant.admin;
 
 import org.junit.jupiter.api.Test;
@@ -26,15 +27,15 @@ class PatientManagementOracleIT {
 
     @Test void realOracleCrudAndDuplicateProtection() throws Exception {
         String id = "T" + UUID.randomUUID().toString().replace("-", "").substring(0, 18);
-        String body = "{\"patientId\":\"" + id + "\",\"patientName\":\"整合測試\"}";
+        String body = "{\"patientId\":\"" + id + "\",\"patientName\":\"虛構受檢12\"}";
         mvc.perform(post("/api/admin/patients").contentType("application/json").content(body)).andExpect(status().isCreated());
-        assertThat(jdbc.queryForObject("SELECT PATIENT_NAME FROM PATIENT WHERE PATIENT_ID = ?", String.class, id)).isEqualTo("整合測試");
+        assertThat(jdbc.queryForObject("SELECT PATIENT_NAME FROM PATIENT WHERE PATIENT_ID = ?", String.class, id)).isEqualTo("虛構受檢12");
         mvc.perform(post("/api/admin/patients").contentType("application/json").content(body)).andExpect(status().isConflict());
         mvc.perform(get("/api/admin/patients")).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.patientId == '" + id + "')]").isNotEmpty());
-        mvc.perform(get("/api/admin/patients/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.patientName").value("整合測試"));
-        mvc.perform(put("/api/admin/patients/" + id).contentType("application/json").content("{\"patientName\":\"更新姓名\"}"))
+        mvc.perform(get("/api/admin/patients/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.patientName").value("虛構受檢12"));
+        mvc.perform(put("/api/admin/patients/" + id).contentType("application/json").content("{\"patientName\":\"虛構受檢丁\"}"))
                 .andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("SELECT PATIENT_NAME FROM PATIENT WHERE PATIENT_ID = ?", String.class, id)).isEqualTo("更新姓名");
+        assertThat(jdbc.queryForObject("SELECT PATIENT_NAME FROM PATIENT WHERE PATIENT_ID = ?", String.class, id)).isEqualTo("虛構受檢丁");
         mvc.perform(put("/api/admin/patients/" + id).contentType("application/json").content("{\"patientName\":\"" + "長".repeat(101) + "\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(delete("/api/admin/patients/" + id)).andExpect(status().isOk());
@@ -57,9 +58,9 @@ class PatientManagementOracleIT {
                 "Database character set does not produce more than 100 bytes for this multibyte fixture");
         String id = "T" + UUID.randomUUID().toString().replace("-", "").substring(0, 18);
         mvc.perform(post("/api/admin/patients").contentType("application/json")
-                .content("{\"patientId\":\"" + id + "\",\"patientName\":\"原姓名\"}")).andExpect(status().isCreated());
+                .content("{\"patientId\":\"" + id + "\",\"patientName\":\"虛構受檢己\"}")).andExpect(status().isCreated());
         mvc.perform(put("/api/admin/patients/" + id).contentType("application/json")
                 .content("{\"patientName\":\"" + name + "\"}")).andExpect(status().isBadRequest());
-        assertThat(jdbc.queryForObject("SELECT PATIENT_NAME FROM PATIENT WHERE PATIENT_ID = ?", String.class, id)).isEqualTo("原姓名");
+        assertThat(jdbc.queryForObject("SELECT PATIENT_NAME FROM PATIENT WHERE PATIENT_ID = ?", String.class, id)).isEqualTo("虛構受檢己");
     }
 }
