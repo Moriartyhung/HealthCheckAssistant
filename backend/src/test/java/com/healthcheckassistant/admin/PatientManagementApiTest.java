@@ -1,3 +1,4 @@
+// Newly authored fictitious patient name fixtures (2026-10-22); no real patient data.
 package com.healthcheckassistant.admin;
 
 import com.healthcheckassistant.patient.PatientBasicData;
@@ -21,7 +22,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 // Real HTTP mapping, validation, service and repository; only external Oracle JDBC is doubled.
-@SpringBootTest(properties = "spring.datasource.password=")
+// Test-only context; JdbcTemplate and transaction manager are mocked. Never a production credential.
+@SpringBootTest(properties = {"spring.datasource.password=unused-test-placeholder",
+        "spring.datasource.url=jdbc:oracle:thin:@//127.0.0.1:1/OFFLINE", "spring.sql.init.mode=never"})
 @AutoConfigureMockMvc
 class PatientManagementApiTest {
     @Autowired MockMvc mvc;
@@ -36,22 +39,22 @@ class PatientManagementApiTest {
     }
     private void found() {
         when(jdbc.query(contains("FROM PATIENT WHERE"), any(RowMapper.class), eq("P900")))
-                .thenReturn(List.of(new PatientBasicData("P900", "測試受檢者")));
+                .thenReturn(List.of(new PatientBasicData("P900", "虛構受檢壬")));
     }
     @Test void createsPatientWithoutAssigningExams() throws Exception {
         lengths();
-        when(jdbc.update(contains("INSERT INTO PATIENT "), eq("P900"), eq("測試受檢者"))).thenReturn(1);
+        when(jdbc.update(contains("INSERT INTO PATIENT "), eq("P900"), eq("虛構受檢壬"))).thenReturn(1);
         mvc.perform(post("/api/admin/patients").contentType("application/json")
-                .content("{\"patientId\":\"P900\",\"patientName\":\"測試受檢者\"}"))
+                .content("{\"patientId\":\"P900\",\"patientName\":\"虛構受檢壬\"}"))
                 .andExpect(status().isCreated()).andExpect(header().string("Location", "/api/admin/patients/P900"))
-                .andExpect(jsonPath("$.patientId").value("P900")).andExpect(jsonPath("$.patientName").value("測試受檢者"));
-        verify(jdbc).update(contains("INSERT INTO PATIENT "), eq("P900"), eq("測試受檢者"));
+                .andExpect(jsonPath("$.patientId").value("P900")).andExpect(jsonPath("$.patientName").value("虛構受檢壬"));
+        verify(jdbc).update(contains("INSERT INTO PATIENT "), eq("P900"), eq("虛構受檢壬"));
     }
     @Test void listsPatientsAndFindsOne() throws Exception {
-        when(jdbc.query(contains("FROM PATIENT ORDER BY"), any(RowMapper.class))).thenReturn(List.of(new PatientBasicData("P900", "測試受檢者")));
+        when(jdbc.query(contains("FROM PATIENT ORDER BY"), any(RowMapper.class))).thenReturn(List.of(new PatientBasicData("P900", "虛構受檢壬")));
         found();
         mvc.perform(get("/api/admin/patients")).andExpect(status().isOk()).andExpect(jsonPath("$[0].patientId").value("P900"));
-        mvc.perform(get("/api/admin/patients/P900")).andExpect(status().isOk()).andExpect(jsonPath("$.patientName").value("測試受檢者"));
+        mvc.perform(get("/api/admin/patients/P900")).andExpect(status().isOk()).andExpect(jsonPath("$.patientName").value("虛構受檢壬"));
     }
     @Test void emptyListAndMissingPatient() throws Exception {
         mvc.perform(get("/api/admin/patients")).andExpect(status().isOk()).andExpect(content().json("[]"));
@@ -60,15 +63,15 @@ class PatientManagementApiTest {
     @Test void duplicateInsertIncludingRaceReturnsConflict() throws Exception {
         lengths();
         when(jdbc.update(contains("INSERT INTO PATIENT "), anyString(), anyString())).thenThrow(new DuplicateKeyException("private SQL"));
-        mvc.perform(post("/api/admin/patients").contentType("application/json").content("{\"patientId\":\"P900\",\"patientName\":\"測試\"}"))
+        mvc.perform(post("/api/admin/patients").contentType("application/json").content("{\"patientId\":\"P900\",\"patientName\":\"檢查\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("病歷號已存在"));
     }
     @Test void updatesOnlyName() throws Exception {
         lengths(); found();
-        when(jdbc.update(contains("UPDATE PATIENT SET PATIENT_NAME"), eq("新姓名"), eq("P900"))).thenReturn(1);
-        mvc.perform(put("/api/admin/patients/P900").contentType("application/json").content("{\"patientName\":\"新姓名\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.patientId").value("P900")).andExpect(jsonPath("$.patientName").value("新姓名"));
-        verify(jdbc).update(contains("UPDATE PATIENT SET PATIENT_NAME"), eq("新姓名"), eq("P900"));
+        when(jdbc.update(contains("UPDATE PATIENT SET PATIENT_NAME"), eq("虛構受檢丙"), eq("P900"))).thenReturn(1);
+        mvc.perform(put("/api/admin/patients/P900").contentType("application/json").content("{\"patientName\":\"虛構受檢丙\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.patientId").value("P900")).andExpect(jsonPath("$.patientName").value("虛構受檢丙"));
+        verify(jdbc).update(contains("UPDATE PATIENT SET PATIENT_NAME"), eq("虛構受檢丙"), eq("P900"));
     }
     @Test void rejectsChangingIdAndInvalidBodiesBeforeJdbc() throws Exception {
         for (String body : List.of("{\"patientId\":\"P901\",\"patientName\":\"姓名\"}", "{\"patientName\":\"   \"}", "{\"patientName\":12}", "{}")) {
@@ -125,8 +128,8 @@ class PatientManagementApiTest {
             mvc.perform(post("/api/admin/patients").contentType("application/json").content("{\"patientId\":\"" + id + "\",\"patientName\":\"姓名\"}"))
                     .andExpect(status().isBadRequest());
         }
-        when(jdbc.queryForObject(eq("SELECT LENGTHB(?) FROM DUAL"), eq(Integer.class), eq("病歷號太長測試"))).thenReturn(21);
-        mvc.perform(post("/api/admin/patients").contentType("application/json").content("{\"patientId\":\"病歷號太長測試\",\"patientName\":\"姓名\"}"))
+        when(jdbc.queryForObject(eq("SELECT LENGTHB(?) FROM DUAL"), eq(Integer.class), eq("病歷號太長檢查"))).thenReturn(21);
+        mvc.perform(post("/api/admin/patients").contentType("application/json").content("{\"patientId\":\"病歷號太長檢查\",\"patientName\":\"姓名\"}"))
                 .andExpect(status().isBadRequest());
         verify(jdbc, never()).update(anyString(), anyString(), anyString());
     }

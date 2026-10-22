@@ -1,3 +1,5 @@
+// Newly authored fictitious patient names (2026-10-22); retained IDs are mock relationship keys.
+// Old data provenance is unknown; this replacement does not attest to old records.
 import type { Exam } from '../types/exam'
 import type { PatientProgress } from '../types/patient'
 
@@ -14,7 +16,7 @@ let mockTime = '10:30'
 export function setMockTime(time: string) { mockTime = time }
 export function resetStore() {
   patients.clear(); confirmations.clear(); mockTime = '10:30'
-  for (const [id, name, count] of [['P001', '測試受檢者A', 5], ['P002', '測試受檢者B', 3]] as const) {
+  for (const [id, name, count] of [['P001', '虛構受檢甲', 5], ['P002', '虛構受檢乙', 3]] as const) {
     patients.set(id, {patientId: id, patientName: name, completedCount: 0, totalCount: count,
       exams: catalog.slice(0, count).map(exam => ({...exam, status: 'PENDING', completedAt: null}))})
   }

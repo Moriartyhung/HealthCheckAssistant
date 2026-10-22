@@ -1,0 +1,15 @@
+.v2-readonly .v2-notice,.v2-readonly .v2-warning { padding: 12px 16px; border-left: 4px solid #b98124; background: #fff6df; color: #73501b; border-radius: 8px; margin-bottom: 20px; }
+.v2-readonly .v2-login,.v2-readonly .v2-controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin: 20px 0; }
+.v2-readonly label { flex: 1; min-width: 180px; margin: 0; }
+.v2-readonly input,.v2-readonly select { display: block; width: 100%; min-height: 48px; border: 1px solid #c9d6cd; border-radius: 8px; background: white; color: #233e32; padding: 8px 12px; }
+.v2-readonly .v2-sections { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
+.v2-readonly .v2-sections button { border: 1px solid #c9d6cd; background: white; padding: 10px 16px; border-radius: 10px; color: #28684f; }
+.v2-readonly .v2-sections button[aria-pressed=true] { background: #28684f; color: white; }
+.v2-readonly .v2-sections span { margin-left: 8px; font-variant-numeric: tabular-nums; }
+.v2-readonly .v2-error { border: 1px solid #bf7777; background: #fff0f0; padding: 16px; border-radius: 10px; margin: 16px 0; }
+.v2-readonly .v2-error small { display: block; overflow-wrap: anywhere; }
+.v2-readonly .v2-status { display: inline-block; padding: 2px 12px; border: 1px solid currentColor; border-radius: 18px; margin-bottom: 12px; }
+.v2-readonly h2 { font-size: 18px; overflow-wrap: anywhere; }
+.v2-readonly pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.v2-readonly th,.v2-readonly td { vertical-align: top; max-width: 320px; white-space: normal; overflow-wrap: anywhere; min-width: 95px; }
+.v2-readonly :focus-visible { outline: 3px solid #b98124; outline-offset: 3px; }

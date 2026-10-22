@@ -1,3 +1,4 @@
+// Newly authored fictitious patient name fixtures (2026-10-22); no real patient data.
 package com.healthcheckassistant.admin;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // Real HTTP/controller/service/repository. The external JDBC resource and transaction
 // manager are doubles with state snapshots; this is NOT an Oracle integration test.
-@SpringBootTest(properties = "spring.datasource.password=")
+// Test-only context; JdbcTemplate and transaction manager are mocked. Never a production credential.
+@SpringBootTest(properties = {"spring.datasource.password=unused-test-placeholder",
+        "spring.datasource.url=jdbc:oracle:thin:@//127.0.0.1:1/OFFLINE", "spring.sql.init.mode=never"})
 @AutoConfigureMockMvc
 class PatientArrangementApiTest {
     @Autowired MockMvc mvc;
@@ -44,7 +47,7 @@ class PatientArrangementApiTest {
     final LocalDateTime completed = LocalDateTime.of(2026, 10, 9, 10, 30);
 
     @BeforeEach void setup() {
-        exists = false; name = "原姓名"; arranged = new LinkedHashMap<>();
+        exists = false; name = "虛構受檢己"; arranged = new LinkedHashMap<>();
         activeTokens = new HashSet<>(); historicalTokens = new HashSet<>();
         when(transactions.getTransaction(any())).thenAnswer(call -> {
             snapshotExists = exists; snapshotName = name; snapshot = new LinkedHashMap<>(arranged);
@@ -95,8 +98,8 @@ class PatientArrangementApiTest {
         return new HashMap<>(Map.of("EXAM_ID", id, "EXAM_NAME", "檢查" + id, "STATION_ID", id.equals("E4") ? "S1" : "S" + id.substring(1),
                 "STATION_NAME", id.equals("E4") ? "站點1" : "站點" + id.substring(1), "START_TIME", "08:00", "END_TIME", "17:00"));
     }
-    String create(String ids) { return "{\"patientId\":\"P900\",\"patientName\":\"新姓名\",\"examIds\":" + ids + "}"; }
-    String update(String ids) { return "{\"patientName\":\"更新姓名\",\"examIds\":" + ids + "}"; }
+    String create(String ids) { return "{\"patientId\":\"P900\",\"patientName\":\"虛構受檢丙\",\"examIds\":" + ids + "}"; }
+    String update(String ids) { return "{\"patientName\":\"虛構受檢丁\",\"examIds\":" + ids + "}"; }
     void existing(String... exams) { exists = true; for (String exam : exams) arranged.put(exam, "PENDING"); }
 
     @Test void catalogIncludesStationsAndPrerequisites() throws Exception {
@@ -116,7 +119,7 @@ class PatientArrangementApiTest {
         existing("E1"); arranged.put("E1", "COMPLETED");
         mvc.perform(put("/api/admin/patients/P900").contentType("application/json").content(update("[\"E1\",\"E2\"]")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.exams[0].completedAt").value(completed.toString() + ":00"));
-        assertThat(name).isEqualTo("更新姓名"); assertThat(arranged).containsEntry("E1", "COMPLETED").containsEntry("E2", "PENDING");
+        assertThat(name).isEqualTo("虛構受檢丁"); assertThat(arranged).containsEntry("E1", "COMPLETED").containsEntry("E2", "PENDING");
     }
     @Test void removesPendingUnreferencedExam() throws Exception {
         existing("E1", "E3");
@@ -126,7 +129,7 @@ class PatientArrangementApiTest {
     @Test void rejectsRemovalOfCompletedExam() throws Exception {
         existing("E1"); arranged.put("E1", "COMPLETED");
         mvc.perform(put("/api/admin/patients/P900").contentType("application/json").content(update("[]"))).andExpect(status().isConflict());
-        assertThat(name).isEqualTo("原姓名"); assertThat(arranged.get("E1")).isEqualTo("COMPLETED");
+        assertThat(name).isEqualTo("虛構受檢己"); assertThat(arranged.get("E1")).isEqualTo("COMPLETED");
     }
     @Test void rejectsRemovalWithActiveOrHistoricalConfirmation() throws Exception {
         existing("E1"); activeTokens.add("E1");
@@ -153,7 +156,7 @@ class PatientArrangementApiTest {
     @Test void rejectsClientStatusAndCompletionTime() throws Exception {
         existing("E1");
         mvc.perform(put("/api/admin/patients/P900").contentType("application/json")
-                .content("{\"patientName\":\"新姓名\",\"examIds\":[\"E1\"],\"status\":\"COMPLETED\"}"))
+                .content("{\"patientName\":\"虛構受檢丙\",\"examIds\":[\"E1\"],\"status\":\"COMPLETED\"}"))
                 .andExpect(status().isBadRequest());
         assertThat(arranged.get("E1")).isEqualTo("PENDING");
     }
@@ -165,12 +168,12 @@ class PatientArrangementApiTest {
     @Test void failedEditRestoresNameAndRemovedAssignments() throws Exception {
         existing("E1", "E3"); failSecondInsert = true;
         mvc.perform(put("/api/admin/patients/P900").contentType("application/json").content(update("[\"E1\",\"E2\"]"))).andExpect(status().isInternalServerError());
-        assertThat(name).isEqualTo("原姓名"); assertThat(arranged).containsOnlyKeys("E1", "E3"); verify(transactions).rollback(any());
+        assertThat(name).isEqualTo("虛構受檢己"); assertThat(arranged).containsOnlyKeys("E1", "E3"); verify(transactions).rollback(any());
     }
     @Test void concurrentConfirmationForeignKeyRestoresEntireEdit() throws Exception {
         existing("E1", "E3"); foreignKeyRace = true;
         mvc.perform(put("/api/admin/patients/P900").contentType("application/json").content(update("[\"E1\"]"))).andExpect(status().isConflict());
-        assertThat(name).isEqualTo("原姓名"); assertThat(arranged).containsOnlyKeys("E1", "E3"); verify(transactions).rollback(any());
+        assertThat(name).isEqualTo("虛構受檢己"); assertThat(arranged).containsOnlyKeys("E1", "E3"); verify(transactions).rollback(any());
     }
     @Test void rejectsCyclicPrerequisiteConfiguration() throws Exception {
         when(jdbc.query(contains("FROM EXAM_PREREQUISITE"), any(RowMapper.class))).thenAnswer(call -> {
@@ -185,9 +188,9 @@ class PatientArrangementApiTest {
     }
     @Test void nameOnlyUpdatePreservesAssignmentsAndLocksPatient() throws Exception {
         existing("E1"); arranged.put("E1", "COMPLETED");
-        mvc.perform(put("/api/admin/patients/P900").contentType("application/json").content("{\"patientName\":\"僅改姓名\"}"))
+        mvc.perform(put("/api/admin/patients/P900").contentType("application/json").content("{\"patientName\":\"虛構受檢戊\"}"))
                 .andExpect(status().isOk());
-        assertThat(arranged.get("E1")).isEqualTo("COMPLETED"); assertThat(name).isEqualTo("僅改姓名");
+        assertThat(arranged.get("E1")).isEqualTo("COMPLETED"); assertThat(name).isEqualTo("虛構受檢戊");
         verify(jdbc).query(contains("FOR UPDATE"), any(RowMapper.class), eq("P900"));
         verify(jdbc, never()).update(contains("INSERT INTO PATIENT_EXAM"), anyString(), anyString());
     }

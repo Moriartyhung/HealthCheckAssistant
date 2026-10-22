@@ -1,3 +1,6 @@
+-- Newly authored fictitious patient names for Git integration (2026-10-22).
+-- Retained IDs are test relationship keys only; no statement about old data origin.
+-- Never import into production automatically.
 -- =====================================================
 -- Health Check Project
 -- Test / Seed Data
@@ -49,10 +52,10 @@ VALUES
 
 -- 3. PATIENT
 INSERT INTO PATIENT (PATIENT_ID, PATIENT_NAME)
-VALUES ('P001', '測試受檢者A');
+VALUES ('P001', '虛構受檢甲');
 
 INSERT INTO PATIENT (PATIENT_ID, PATIENT_NAME)
-VALUES ('P002', '測試受檢者B');
+VALUES ('P002', '虛構受檢乙');
 
 
 -- 4. PATIENT_EXAM

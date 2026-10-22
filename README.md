@@ -1,8 +1,8 @@
 # 健檢現場流程助手 2026
 
-**Health Check Assistant 2026 — V1.1.0**
+**Health Check Assistant 2026 — V1.1 preserved / V2.0 integration**
 
-Version: v1.1.0
+Version: V2.0 integration through Phase 02E-7（保留 V1.1.0 基礎版本）
 
 本次更新 Web 患者 CRUD 與檢查安排，整合 frontend / backend / mobile-app / database 至同一 Repository，保留 Spring Boot REST API 與 Oracle 架構。Web 與 Android 共用 API；真實跨端驗證範圍以驗收文件為準。發布副本的 Build / Test 結果見 Release notes。
 
@@ -81,7 +81,7 @@ Seed 保留原始 Big5 編碼，請勿直接以 UTF-8 解讀或覆寫；Schema�
 
 ## 設定與敏感資料
 
-`backend/src/main/resources/application.yml` 使用 `${DB_PASSWORD}`，沒有硬編碼真實密碼；DB URL 預設為 localhost、帳號預設 `HEALTH_CHECK`。保留本機可運作設定。已提供 [backend/.env.example](backend/.env.example)（假密碼 `CHANGE_ME`）與 [frontend/.env.example](frontend/.env.example)；Spring Boot 不會自動讀取 `.env`，請使用下方 PowerShell 環境變數啟動。
+`backend/src/main/resources/application.yml` 使用 `${DB_PASSWORD}`，沒有硬編碼真實密碼；DB URL 預設為 localhost、帳號預設 `HEALTH_CHECK`。保留本機可運作設定。已提供 [backend/.env.example](backend/.env.example)（帳號、連線與密碼均為空白的未填範本）與 [frontend/.env.example](frontend/.env.example)；Spring Boot 不會自動讀取 `.env`，請使用下方 PowerShell 環境變數啟動。
 
 `.gitignore` 排除真實 `.env`、local 設定、私鑰、IDE 資料、build output、Node dependencies 與本機 Maven 工具／cache；保留已確認不含秘密的 `.env.mock`、Maven Wrapper、lockfile 與正式 SQL。任何前端 `VITE_*` 值都可能進入瀏覽器，不能放資料庫密碼或 Token。
 
@@ -155,18 +155,16 @@ API 定義見 [docs/API_CONTRACT.md](docs/API_CONTRACT.md)。整合方式依 [MS
 
 Backend 啟動、環境變數、Swagger 與 Oracle smoke test 步驟見 [backend/README.md](backend/README.md)。目前提供 `GET /api/patients/{patientId}/exams` 、`POST /api/ws1/check` 、`POST /api/ws2/complete` 與 `GET /api/patients/{patientId}/next`，以及 `GET /api/admin/progress`。
 
-## 版本規劃
+## V2.0 整合進度與合作入口
 
-- **V1.0**：保存 CRUD + REST API + Oracle Database + Web/App Integration 的專題基礎成果；各項可追溯的實測範圍與待驗項目以上述說明及測試報告為準。既有 `v1.0` tag 保持原指向，早於 Android App 加入；待 Word / PDF / PPT 齊備後再決定最終 V1 tag，不移動或覆蓋現有 tag。
-- **V2.0（規劃中，尚未完成）**：預計加入 Constraint Programming、多目標排程與動態重新排程，在 V1 架構上繼續開發。
+V1.1與Android成果及Git歷史保留。V2.0已完成至Phase 02E-7：規則與場次唯讀API／React頁面，以及限定的單筆DRAFT建立驗收。Phase 02F尚未開始；V2.1 OR-Tools、多目標求解與動態排程尚未開始。
 
-Android App 已加入同一 Repository 的 `main`；接下來先把 V1 Word / PDF / PPT 加入 `docs/`。V2 僅保留原有規劃，本次未開發。V2 完成後再建立 `v2.0` tag，不建立獨立 V1／V2 Repository，也不覆蓋 V1 歷史。
+- `/admin/v2`：規則查閱；`/admin/v2/sessions`：場次列表、詳情與readiness。
+- DRAFT不代表正式可排程，MODE=LIVE不代表已開場；寫入預設關閉。本機Basic不是正式網路登入系統。
+- 初次Clone的同學**不需要正式Oracle、DB_PASSWORD或正式測試帳密**。先執行前端Vitest及build；V1可使用既有Mock Demo。現有V2頁面在MSW模式停用，尚無V2瀏覽器離線預覽，不可為此放寬認證。
+- 所有Oracle DDL、Migration、匯入及受控寫入工具都是人工審查的交付來源，禁止在安裝、CI或Claude工作中自動執行。歷史核准設定已轉為未核准模板，不能沿用過去核准。
+- 一律使用功能分支及Pull Request，不直接推main，不使用force push，不更動v1.0 tag。
 
+[同學與Claude合作指南](docs/collaboration/README.md) · [整合計畫](docs/v2/integration/01_integration_plan.md) · [整合檢查報告](docs/v2/integration/02_integration_report.md)
 
-
-
-
-
-
-
-
+本機V1／V2既有實際環境驗收的範圍與限制，仍以docs/v2各階段報告為準；這不是全功能正式營運版本。

@@ -1,5 +1,32 @@
 # PROJECT_STATUS
 
+更新：2026-10-22（Asia/Taipei；整合文件更新，非新增 Oracle 驗收）
+
+## 目前進度：Phase 02E-7 完成，Git 整合待人工審核
+
+React 場次唯讀列表、詳情與 readiness 已完成；保留規則查閱與 V1／Android。Phase 02F 與 V2.1 OR-Tools 尚未開始。整合副本已完成離線測試，沒有重新連線 Oracle 或執行寫入。工作樹測試姓名已替換；歷史空設定已精確分類，V1兩筆來源已獲人工確認，已核准最終檢查後的一次本機提交，尚未核准推送，詳見[整合報告](docs/v2/integration/02_integration_report.md)。
+
+## 歷史驗收紀錄：Phase 02E-6單筆受控寫入驗收完成
+
+依使用者實際執行回報：CheckDisabled為503／PostAttempts=0；Preflight為PREFLIGHT_ONLY／RulesetRowVersion=`"0"`／PostAttempts=0；離線確認演練為OFFLINE_CONFIRMATION_PASSED／ApiCalls=0。正式Submit為 **CREATED_201_AND_READONLY_VERIFIED、HTTP 201、SessionId=`"1"`、PostAttempts=1**。這是人工執行結果登錄，本次文件更新沒有重新呼叫API、連線Oracle或執行POST。
+
+- 保留唯一測試場次：`E6-SAFETY-20261020-01`，規則版本 `TCHR2026_608BA873D2379FB0B04A` 仍為DRAFT。Oracle人工查核目標1筆、LIVE＋DRAFT、activeCalRev及開始／結束時間NULL、stateRev/rowVersion均0；不代表正式開場。
+- V1六表筆數維持PATIENT=3、CHECK_STATION=5、EXAM_ITEM=5、EXAM_PREREQUISITE=4、PATIENT_EXAM=12、CHECK_CONFIRMATION=9；本次場次的日曆、Visit、Execution、Token及相關子資料均0，依人工回報記錄。
+- 使用者已恢復V2唯讀API模式；再次CheckDisabled為DISABLED／HTTP 503／PostAttempts=0。維持寫入關閉，保留場次及既有一次性嘗試標記，不重送、不刪除、不另建測試場次。
+- 既有53個PowerShell離線案例及5.1／7終端演練證據保留；本輪只更新文件，沒有重新執行測試。單筆真庫成功不代表Oracle競爭／回滾、非NULL時區綁定、瀏覽器POST或全部API回歸均完成。
+- E6 當時的下一階段建議（場次唯讀 React 已於 E7 完成）：先人工核准場次唯讀React整合，串接既有列表／詳情／readiness三個GET，呈現DRAFT及未就緒原因，不提供寫入／啟用按鈕。規則發布、日曆／容量、正式Visit及WS介接需另行設計核准，OR-Tools仍屬V2.1；本輪未開始後續實作。
+
+詳細驗收：[Phase 02E-6工具與最終驗收](docs/v2/phase-02e/16_controlled_write_acceptance.md#8-最終受控寫入驗收結果人工執行回報)。本階段完成範圍是單筆準備容器建立、對帳與關閉寫入，不是V2完整營運系統完成。精確執行時間、requestId、原始輸出檔與Oracle session識別未另提供，不補造證據。
+
+以下保留2026-10-02的V1歷史進度與各階段當時狀態；其中舊API數量、測試數量與「最新／下一步」不取代上方V2摘要。
+
+
+## V2.0 Git整合副本狀態（2026-10-22）
+
+已完成成果截至Phase 02E-7。Phase 02F與V2.1 OR-Tools尚未開始。初次整合沒有Git提交；本輪已核准最終檢查後的一次本機提交，仍未核准推送或Oracle操作；最終驗證與提交阻礙見[整合報告](docs/v2/integration/02_integration_report.md)。以下保留原Git main的V1.1歷史紀錄，避免以較舊來源說明覆蓋既有成果。
+
+# PROJECT_STATUS
+
 更新：2026-10-02（Asia/Taipei）
 
 ## 介面視覺改版

@@ -1,0 +1,7 @@
+.v2-sessions dl { display: grid; grid-template-columns: minmax(130px, 180px) minmax(0, 1fr); gap: 10px 18px; margin: 18px 0; }
+.v2-sessions dt { color: #52664f; font-weight: 600; }
+.v2-sessions dd { margin: 0; overflow-wrap: anywhere; }
+.v2-sessions ul { padding-left: 22px; margin: 16px 0; }
+.v2-sessions li { margin: 10px 0; overflow-wrap: anywhere; }
+.v2-sessions li small { display: block; color: #52664f; }
+@media (max-width: 480px) { .v2-sessions dl { grid-template-columns: 1fr; gap: 4px; } .v2-sessions dd { margin-bottom: 10px; } }

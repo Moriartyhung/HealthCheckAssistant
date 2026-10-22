@@ -1,0 +1,17 @@
+title = "HealthCheck integration secret scan"
+[extend]
+useDefault = true
+
+[[rules]]
+id = "hc-db-password-literal"
+description = "Potential literal DB password assignment (review before commit)"
+regex = '''(?i)(?:DB_PASSWORD|spring\.datasource\.password)\s*[:=]\s*["']?([A-Za-z0-9][A-Za-z0-9_!@#$%^&*().+-]{3,})'''
+secretGroup = 1
+keywords = ["db_password", "spring.datasource.password"]
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = ['''(?i)^(?:unused-test-placeholder|unused|test-placeholder|replace-with-local-secret|your_password|your_db_password)$''']
+
+[allowlist]
+description = "Non-deliverable local build/dependency/private audit directories only"
+paths = ['''(?:^|[\\/])(?:\.git|node_modules|target|dist|build|\.integration-private|\.npm-cache|\.gradle)(?:[\\/]|$)''']

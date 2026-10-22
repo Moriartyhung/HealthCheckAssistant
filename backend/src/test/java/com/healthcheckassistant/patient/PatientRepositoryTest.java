@@ -1,3 +1,4 @@
+// Newly authored fictitious patient name fixtures (2026-10-22); no real patient data.
 package com.healthcheckassistant.patient;
 import com.healthcheckassistant.patient.dto.ExamStatus;
 import org.junit.jupiter.api.Test;
@@ -16,10 +17,10 @@ class PatientRepositoryTest {
   var repository = new PatientRepository(jdbc);
   when(jdbc.query(anyString(), any(RowMapper.class), eq("P001"))).thenAnswer(invocation -> {
    var rs = mock(ResultSet.class);
-   when(rs.getString("PATIENT_ID")).thenReturn("P001"); when(rs.getString("PATIENT_NAME")).thenReturn("測試受檢者A");
+   when(rs.getString("PATIENT_ID")).thenReturn("P001"); when(rs.getString("PATIENT_NAME")).thenReturn("虛構受檢甲");
    RowMapper<?> mapper = invocation.getArgument(1); return List.of(mapper.mapRow(rs, 0));
   });
-  assertThat(repository.findPatientById("P001")).contains(new PatientBasicData("P001", "測試受檢者A"));
+  assertThat(repository.findPatientById("P001")).contains(new PatientBasicData("P001", "虛構受檢甲"));
   verify(jdbc).query(argThat(sql -> sql.contains("WHERE PATIENT_ID = ?") && !sql.contains("P001")), any(RowMapper.class), eq("P001"));
  }
  @Test void missingPatientReturnsEmpty() {

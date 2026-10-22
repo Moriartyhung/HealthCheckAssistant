@@ -1,3 +1,4 @@
+// Newly authored fictitious patient name fixtures (2026-10-22); no real patient data.
 package com.healthcheckassistant.admin;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -54,15 +55,15 @@ class PatientArrangementOracleIT {
     @Test @Transactional void realArrangementCrudLeavesExistingPatientsUntouched() throws Exception {
         var exams = usable(3); String id = newId();
         mvc.perform(post("/api/admin/patients").contentType("application/json")
-                .content("{\"patientId\":\"" + id + "\",\"patientName\":\"安排測試\",\"examIds\":" + idsJson(exams.subList(0, 2)) + "}"))
+                .content("{\"patientId\":\"" + id + "\",\"patientName\":\"虛構受檢庚\",\"examIds\":" + idsJson(exams.subList(0, 2)) + "}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.exams.length()").value(2));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM PATIENT_EXAM WHERE PATIENT_ID = ? AND STATUS = 'PENDING' AND COMPLETED_AT IS NULL", Integer.class, id)).isEqualTo(2);
         mvc.perform(get("/api/admin/patients/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.exams.length()").value(2));
         mvc.perform(put("/api/admin/patients/" + id).contentType("application/json")
-                .content("{\"patientName\":\"姓名已改\",\"examIds\":" + idsJson(exams) + "}"))
+                .content("{\"patientName\":\"虛構受檢辛\",\"examIds\":" + idsJson(exams) + "}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.exams.length()").value(3));
         mvc.perform(put("/api/admin/patients/" + id).contentType("application/json")
-                .content("{\"patientName\":\"姓名已改\",\"examIds\":" + idsJson(exams.subList(0, 2)) + "}"))
+                .content("{\"patientName\":\"虛構受檢辛\",\"examIds\":" + idsJson(exams.subList(0, 2)) + "}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.exams.length()").value(2));
         mvc.perform(delete("/api/admin/patients/" + id)).andExpect(status().isConflict());
     }
@@ -72,7 +73,7 @@ class PatientArrangementOracleIT {
         doThrow(new DataAccessResourceFailureException("intentional transaction failure"))
                 .when(repository).insertAssignment(id, exams.get(1));
         try {
-            var response = http.postForEntity("/api/admin/patients", Map.of("patientId", id, "patientName", "回滾測試", "examIds", exams), JsonNode.class);
+            var response = http.postForEntity("/api/admin/patients", Map.of("patientId", id, "patientName", "回滾檢查", "examIds", exams), JsonNode.class);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM PATIENT WHERE PATIENT_ID = ?", Integer.class, id)).isZero();
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM PATIENT_EXAM WHERE PATIENT_ID = ?", Integer.class, id)).isZero();

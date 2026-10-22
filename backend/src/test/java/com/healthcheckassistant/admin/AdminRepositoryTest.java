@@ -1,3 +1,4 @@
+// Newly authored fictitious patient name fixtures (2026-10-22); no real patient data.
 package com.healthcheckassistant.admin;
 
 import com.healthcheckassistant.admin.dto.AdminProgressResponse;
@@ -16,14 +17,14 @@ class AdminRepositoryTest {
         when(jdbc.query(anyString(), any(RowMapper.class))).thenAnswer(invocation -> {
             var rs = mock(ResultSet.class);
             when(rs.getString("PATIENT_ID")).thenReturn("P001", "P003");
-            when(rs.getString("PATIENT_NAME")).thenReturn("測試受檢者A", "尚未安排");
+            when(rs.getString("PATIENT_NAME")).thenReturn("虛構受檢甲", "尚未安排");
             when(rs.getInt("COMPLETED_COUNT")).thenReturn(2, 0);
             when(rs.getInt("TOTAL_COUNT")).thenReturn(5, 0);
             RowMapper<?> mapper = invocation.getArgument(1);
             return List.of(mapper.mapRow(rs, 0), mapper.mapRow(rs, 1));
         });
         assertThat(new AdminRepository(jdbc).findAllProgress()).containsExactly(
-                new AdminProgressResponse("P001", "測試受檢者A", 2, 5),
+                new AdminProgressResponse("P001", "虛構受檢甲", 2, 5),
                 new AdminProgressResponse("P003", "尚未安排", 0, 0));
         verify(jdbc).query(argThat((String sql) -> sql.contains("FROM PATIENT P")
                 && sql.contains("LEFT JOIN PATIENT_EXAM PE ON PE.PATIENT_ID = P.PATIENT_ID")
