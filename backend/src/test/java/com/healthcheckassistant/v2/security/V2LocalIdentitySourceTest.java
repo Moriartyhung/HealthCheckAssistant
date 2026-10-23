@@ -67,6 +67,12 @@ class V2LocalIdentitySourceTest {
         assertThat(identity.user().getAuthorities()).extracting(Object::toString).containsExactlyInAnyOrder("ROLE_V2_READ","ROLE_V2_PREVIEW");
         assertThat(identity.toString()).doesNotContain(secret,identity.user().getPassword());
     }
+    @Test void visitReadRoleIsAcceptedOnlyWhenExplicitlyRequestedAndDoesNotSupplyScope() {
+        var env=configured();variable(env,"V2_TEST_PERMISSIONS","V2_READ,V2_VISIT_READ");
+        var identity=V2LocalIdentitySource.load(env,Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8());
+        assertThat(identity.user().getAuthorities()).extracting(Object::toString).containsExactlyInAnyOrder("ROLE_V2_READ","ROLE_V2_VISIT_READ");
+        assertThat(new com.healthcheckassistant.v2.visit.DenyAllVisitScopeResolver().resolve(()->identity.user().getUsername())).isEmpty();
+    }
     @Test void sessionManageIsOnlyGrantedWhenExplicitlyRequested() {
         var encoder=Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();var env=configured();
         variable(env,"V2_TEST_PERMISSIONS","V2_READ,V2_PREVIEW,V2_SESSION_MANAGE");
