@@ -1,0 +1,18 @@
+{
+  "taskId": "9007199254740996",
+  "visitId": "9007199254740993",
+  "sessionId": "9007199254740994",
+  "rulesetId": "9007199254740995",
+  "examDefId": "9007199254740997",
+  "examCode": "REGISTRATION",
+  "examName": "櫃檯",
+  "occurrenceNo": "1",
+  "variantCode": "UNKNOWN",
+  "required": true,
+  "status": "PENDING",
+  "earliestStartAt": null,
+  "latestEndAt": null,
+  "completedAt": null,
+  "sourceKind": "LIVE",
+  "rowVersion": "0"
+}

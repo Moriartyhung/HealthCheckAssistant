@@ -1,0 +1,16 @@
+{
+  "executionId": "9007199254740998",
+  "taskId": "9007199254740996",
+  "visitId": "9007199254740993",
+  "sessionId": "9007199254740994",
+  "rulesetId": "9007199254740995",
+  "examDefId": "9007199254740997",
+  "offeringId": null,
+  "attemptNo": "1",
+  "status": "QUEUED",
+  "queuedAt": "2026-10-23T08:00:00+08:00",
+  "startedAt": null,
+  "endedAt": null,
+  "sourceKind": "LIVE",
+  "rowVersion": "0"
+}

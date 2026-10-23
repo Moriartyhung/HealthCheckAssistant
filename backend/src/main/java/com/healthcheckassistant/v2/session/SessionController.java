@@ -35,6 +35,10 @@ public class SessionController {
     public SessionResponse detail(@PathVariable("sessionId") String id,HttpServletRequest req,HttpServletResponse res) {
         return service.detail(id,access(req,res));
     }
+    @GetMapping("/{sessionId}/preparation-report")
+    public PreparationReportResponse preparationReport(@PathVariable("sessionId") String id,HttpServletRequest req,HttpServletResponse res) {
+        return service.preparationReport(id,access(req,res));
+    }
     @GetMapping("/{sessionId}/readiness")
     public ReadinessResponse readiness(@PathVariable("sessionId") String id,HttpServletRequest req,HttpServletResponse res) {
         return service.readiness(id,access(req,res));
