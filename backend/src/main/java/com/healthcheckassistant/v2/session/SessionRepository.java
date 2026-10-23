@@ -19,6 +19,7 @@ public class SessionRepository {
             SELECT s.SESSION_ID, s.SESSION_CODE, s.RULESET_ID, r.VERSION_CODE, s."MODE" AS SESSION_MODE,
                    s.STATUS AS SESSION_STATUS, s.STARTS_AT, s.ENDS_AT, s.TIMEZONE_REGION, s.ACTIVE_CAL_REV,
                    s.STATE_REV, s.ROW_VERSION, r.STATUS AS RULESET_STATUS, r.DEFAULT_START_LOCAL, r.TOKEN_TTL_SEC,
+                   r.ROW_VERSION AS RULESET_ROW_VERSION, r.SOURCE_REF AS RULESET_SOURCE_REF,
                    c.STATUS AS CALENDAR_STATUS, c.PUBLISHED_AT AS CAL_PUBLISHED_AT,
                    (SELECT COUNT(*) FROM HEALTH_CHECK.HC_CP_WINDOW w
                     WHERE w.SESSION_ID = s.SESSION_ID AND w.RULESET_ID = s.RULESET_ID
@@ -66,6 +67,12 @@ public class SessionRepository {
     }
     public Optional<SessionSnapshot> find(String sessionId) {
         return jdbc.query(BASE + " WHERE s.SESSION_ID = ?", (rs,n) -> snapshot(rs), new BigDecimal(sessionId))
+                .stream().findFirst();
+    }
+    public record PreparationSnapshot(SessionSnapshot session, String rulesetRowVersion, String sourceRef) {}
+    public Optional<PreparationSnapshot> findPreparation(String sessionId) {
+        return jdbc.query(BASE + " WHERE s.SESSION_ID = ?", (rs,n) -> new PreparationSnapshot(
+                snapshot(rs),id(rs,"RULESET_ROW_VERSION"),rs.getString("RULESET_SOURCE_REF")),new BigDecimal(sessionId))
                 .stream().findFirst();
     }
     private static long count(ResultSet rs, String name) throws SQLException {

@@ -33,8 +33,22 @@ public class SessionQueryService {
     }
     public SessionResponse detail(String id, Access access) { return response(find(id,access),OffsetDateTime.now(clock),access); }
     public ReadinessResponse readiness(String id, Access access) { return assess(find(id,access),OffsetDateTime.now(clock),access); }
-    private SessionSnapshot find(String id, Access access) {
+    public PreparationReportResponse preparationReport(String id, Access access) {
+        validateId(id);
+        var snapshot=repository.findPreparation(id).orElseThrow(() -> new V2ApiException(404,"SESSION_NOT_FOUND","找不到健檢場次"));
+        var row=snapshot.session();
+        authorize(row,access);
+        var at=OffsetDateTime.now(clock);
+        var readiness=assess(row,at,access);
+        return new PreparationReportResponse(row.sessionId(),row.versionCode(),snapshot.rulesetRowVersion(),
+                row.rowVersion(),row.stateRev(),row.activeCalRev(),at,readiness.assessmentStatus(),readiness,
+                PreparationReportChecks.from(snapshot,readiness));
+    }
+    private static void validateId(String id) {
         if (id == null || !id.matches("[1-9][0-9]{0,18}")) throw V2ApiException.invalid();
+    }
+    private SessionSnapshot find(String id, Access access) {
+        validateId(id);
         var row = repository.find(id).orElseThrow(() -> new V2ApiException(404,"SESSION_NOT_FOUND","找不到健檢場次"));
         authorize(row,access); return row;
     }

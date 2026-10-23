@@ -1,0 +1,15 @@
+{
+  "visitId": "9007199254740993",
+  "sessionId": "9007199254740994",
+  "rulesetId": "9007199254740995",
+  "patientId": "SYNTHETIC-PT-001",
+  "occurrenceNo": "1",
+  "flowMode": "ADVANCED",
+  "status": "PLANNED",
+  "arrivalSeq": null,
+  "checkedInAt": null,
+  "releaseAt": null,
+  "dueAt": null,
+  "mobilityProfile": null,
+  "rowVersion": "0"
+}

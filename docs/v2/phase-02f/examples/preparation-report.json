@@ -1,0 +1,340 @@
+{
+  "sessionId": "9999999999999999999",
+  "versionCode": "fixture-rules",
+  "rulesetRowVersion": "9007199254740993",
+  "sessionRowVersion": "9999999999999999996",
+  "stateRev": "9999999999999999997",
+  "activeCalRev": null,
+  "evaluatedAt": "2026-10-23T08:00:00+08:00",
+  "assessmentStatus": "PARTIALLY_EVALUATED",
+  "readiness": {
+    "sessionId": "9999999999999999999",
+    "rulesetStatus": "DRAFT",
+    "stateRev": "9999999999999999997",
+    "rowVersion": "9999999999999999996",
+    "activeCalRev": null,
+    "evaluatedAt": "2026-10-23T08:00:00+08:00",
+    "canSaveDraft": false,
+    "canRegisterVisit": false,
+    "canOpen": false,
+    "canExecute": false,
+    "schedulingReady": false,
+    "blockers": [
+      {
+        "code": "RULESET_NOT_APPROVED",
+        "feature": "REGISTER_VISIT",
+        "field": "rulesetStatus",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "RULESET_NOT_APPROVED",
+        "feature": "OPEN",
+        "field": "rulesetStatus",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "RULESET_NOT_APPROVED",
+        "feature": "EXECUTE",
+        "field": "rulesetStatus",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "RULESET_NOT_APPROVED",
+        "feature": "SCHEDULE",
+        "field": "rulesetStatus",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "SESSION_DATE_MISSING",
+        "feature": "OPEN",
+        "field": "startsAt",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "SESSION_END_MISSING",
+        "feature": "OPEN",
+        "field": "endsAt",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "CALENDAR_UNPUBLISHED",
+        "feature": "OPEN",
+        "field": "activeCalRev",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "CAPACITY_UNCONFIRMED",
+        "feature": "OPEN",
+        "field": "capacityWindows",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "DEMAND_UNCONFIRMED",
+        "feature": "OPEN",
+        "field": "offerings",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "NOT_EVALUATED",
+        "feature": "OPEN",
+        "field": "operationalGuards",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "WRITE_AUTH_UNAVAILABLE",
+        "feature": "REGISTER_VISIT",
+        "field": "commandAuthorization",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "WRITE_AUTH_UNAVAILABLE",
+        "feature": "OPEN",
+        "field": "commandAuthorization",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "WRITE_AUTH_UNAVAILABLE",
+        "feature": "EXECUTE",
+        "field": "commandAuthorization",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "WRITE_AUTH_UNAVAILABLE",
+        "feature": "SAVE_DRAFT",
+        "field": "commandAuthorization",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "CSRF_FLOW_UNAVAILABLE",
+        "feature": "SAVE_DRAFT",
+        "field": "commandCsrf",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "DEMAND_SOURCE_UNRESOLVED",
+        "feature": "REGISTER_VISIT",
+        "field": "demandSourceRef",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "WRITER_ISOLATION_UNAVAILABLE",
+        "feature": "REGISTER_VISIT",
+        "field": "writerPolicy",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "STATION_AUTH_UNAVAILABLE",
+        "feature": "EXECUTE",
+        "field": "stationAuthorization",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "TOKEN_POLICY_UNAPPROVED",
+        "feature": "EXECUTE",
+        "field": "tokenTtlSec",
+        "severity": "BLOCKER"
+      },
+      {
+        "code": "SOLVER_NOT_IMPLEMENTED",
+        "feature": "SCHEDULE",
+        "field": "solver",
+        "severity": "BLOCKER"
+      }
+    ],
+    "assessmentStatus": "PARTIALLY_EVALUATED"
+  },
+  "checks": [
+    {
+      "code": "RULESET_NOT_APPROVED",
+      "feature": "REGISTER_VISIT",
+      "field": "rulesetStatus",
+      "status": "BLOCKED",
+      "reasonCode": "RULESET_NOT_APPROVED",
+      "sourceRef": "HEALTH_CHECK.HC_RULESET.STATUS"
+    },
+    {
+      "code": "RULESET_NOT_APPROVED",
+      "feature": "OPEN",
+      "field": "rulesetStatus",
+      "status": "BLOCKED",
+      "reasonCode": "RULESET_NOT_APPROVED",
+      "sourceRef": "HEALTH_CHECK.HC_RULESET.STATUS"
+    },
+    {
+      "code": "RULESET_NOT_APPROVED",
+      "feature": "EXECUTE",
+      "field": "rulesetStatus",
+      "status": "BLOCKED",
+      "reasonCode": "RULESET_NOT_APPROVED",
+      "sourceRef": "HEALTH_CHECK.HC_RULESET.STATUS"
+    },
+    {
+      "code": "RULESET_NOT_APPROVED",
+      "feature": "SCHEDULE",
+      "field": "rulesetStatus",
+      "status": "BLOCKED",
+      "reasonCode": "RULESET_NOT_APPROVED",
+      "sourceRef": "HEALTH_CHECK.HC_RULESET.STATUS"
+    },
+    {
+      "code": "SESSION_DATE_MISSING",
+      "feature": "OPEN",
+      "field": "startsAt",
+      "status": "BLOCKED",
+      "reasonCode": "SESSION_DATE_MISSING",
+      "sourceRef": "HEALTH_CHECK.HC_SESSION.STARTS_AT"
+    },
+    {
+      "code": "SESSION_END_MISSING",
+      "feature": "OPEN",
+      "field": "endsAt",
+      "status": "BLOCKED",
+      "reasonCode": "SESSION_END_MISSING",
+      "sourceRef": "HEALTH_CHECK.HC_SESSION.ENDS_AT"
+    },
+    {
+      "code": "CALENDAR_UNPUBLISHED",
+      "feature": "OPEN",
+      "field": "activeCalRev",
+      "status": "BLOCKED",
+      "reasonCode": "CALENDAR_UNPUBLISHED",
+      "sourceRef": "HEALTH_CHECK.HC_SESSION.ACTIVE_CAL_REV;HEALTH_CHECK.HC_CAL_REV"
+    },
+    {
+      "code": "CAPACITY_UNCONFIRMED",
+      "feature": "OPEN",
+      "field": "capacityWindows",
+      "status": "BLOCKED",
+      "reasonCode": "CAPACITY_UNCONFIRMED",
+      "sourceRef": "HEALTH_CHECK.HC_CP_WINDOW"
+    },
+    {
+      "code": "DEMAND_UNCONFIRMED",
+      "feature": "OPEN",
+      "field": "offerings",
+      "status": "BLOCKED",
+      "reasonCode": "DEMAND_UNCONFIRMED",
+      "sourceRef": "HEALTH_CHECK.HC_OFFERING"
+    },
+    {
+      "code": "NOT_EVALUATED",
+      "feature": "OPEN",
+      "field": "operationalGuards",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "NOT_EVALUATED",
+      "sourceRef": "docs/v2/phase-02a/07-final-design-validation.md#5"
+    },
+    {
+      "code": "WRITE_AUTH_UNAVAILABLE",
+      "feature": "REGISTER_VISIT",
+      "field": "commandAuthorization",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "WRITE_AUTH_UNAVAILABLE",
+      "sourceRef": "backend/src/main/java/com/healthcheckassistant/v2/security"
+    },
+    {
+      "code": "WRITE_AUTH_UNAVAILABLE",
+      "feature": "OPEN",
+      "field": "commandAuthorization",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "WRITE_AUTH_UNAVAILABLE",
+      "sourceRef": "backend/src/main/java/com/healthcheckassistant/v2/security"
+    },
+    {
+      "code": "WRITE_AUTH_UNAVAILABLE",
+      "feature": "EXECUTE",
+      "field": "commandAuthorization",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "WRITE_AUTH_UNAVAILABLE",
+      "sourceRef": "backend/src/main/java/com/healthcheckassistant/v2/security"
+    },
+    {
+      "code": "WRITE_AUTH_UNAVAILABLE",
+      "feature": "SAVE_DRAFT",
+      "field": "commandAuthorization",
+      "status": "BLOCKED",
+      "reasonCode": "WRITE_AUTH_UNAVAILABLE",
+      "sourceRef": "backend/src/main/java/com/healthcheckassistant/v2/security"
+    },
+    {
+      "code": "CSRF_FLOW_UNAVAILABLE",
+      "feature": "SAVE_DRAFT",
+      "field": "commandCsrf",
+      "status": "BLOCKED",
+      "reasonCode": "CSRF_FLOW_UNAVAILABLE",
+      "sourceRef": "backend/src/main/java/com/healthcheckassistant/v2/security"
+    },
+    {
+      "code": "DEMAND_SOURCE_UNRESOLVED",
+      "feature": "REGISTER_VISIT",
+      "field": "demandSourceRef",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "DEMAND_SOURCE_UNRESOLVED",
+      "sourceRef": "docs/v2/phase-02a/07-final-design-validation.md#5"
+    },
+    {
+      "code": "WRITER_ISOLATION_UNAVAILABLE",
+      "feature": "REGISTER_VISIT",
+      "field": "writerPolicy",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "WRITER_ISOLATION_UNAVAILABLE",
+      "sourceRef": "docs/v2/phase-02a/07-final-design-validation.md#5"
+    },
+    {
+      "code": "STATION_AUTH_UNAVAILABLE",
+      "feature": "EXECUTE",
+      "field": "stationAuthorization",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "STATION_AUTH_UNAVAILABLE",
+      "sourceRef": "docs/v2/phase-02a/07-final-design-validation.md#5"
+    },
+    {
+      "code": "TOKEN_POLICY_UNAPPROVED",
+      "feature": "EXECUTE",
+      "field": "tokenTtlSec",
+      "status": "BLOCKED",
+      "reasonCode": "TOKEN_POLICY_UNAPPROVED",
+      "sourceRef": "HEALTH_CHECK.HC_RULESET.TOKEN_TTL_SEC"
+    },
+    {
+      "code": "SOLVER_NOT_IMPLEMENTED",
+      "feature": "SCHEDULE",
+      "field": "solver",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "SOLVER_NOT_IMPLEMENTED",
+      "sourceRef": "docs/v2/phase-02a/07-final-design-validation.md#5"
+    },
+    {
+      "code": "RULESET_SOURCE",
+      "feature": "PREPARATION",
+      "field": "sourceRef",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "SOURCE_NOT_VERIFIED",
+      "sourceRef": "synthetic:rules-v1"
+    },
+    {
+      "code": "RULESET_REVISION",
+      "feature": "PREPARATION",
+      "field": "rulesetRowVersion",
+      "status": "PASS",
+      "reasonCode": "RECORDED_VALUE_ONLY",
+      "sourceRef": "HEALTH_CHECK.HC_RULESET.ROW_VERSION"
+    },
+    {
+      "code": "RULESET_GUARDS_NOT_EVALUATED",
+      "feature": "PREPARATION",
+      "field": "rulesetGuards",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "G01_NOT_IMPLEMENTED",
+      "sourceRef": "docs/v2/phase-02a/07-final-design-validation.md#5"
+    },
+    {
+      "code": "TRAVEL_NOT_EVALUATED",
+      "feature": "SCHEDULE",
+      "field": "travelEdges",
+      "status": "NOT_EVALUATED",
+      "reasonCode": "REQUIRED_TRAVEL_NOT_EVALUATED",
+      "sourceRef": "docs/v2/phase-02a/07-final-design-validation.md#5"
+    }
+  ]
+}

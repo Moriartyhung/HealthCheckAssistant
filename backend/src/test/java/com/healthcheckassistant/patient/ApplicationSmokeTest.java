@@ -33,11 +33,18 @@ class ApplicationSmokeTest {
     String snapshot = System.getProperty("openapi.snapshot");
     if (snapshot != null) java.nio.file.Files.writeString(java.nio.file.Path.of(snapshot), result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.UTF_8);
    })
-   // Eight existing V1 paths, eight V2 definition paths and three read-only session paths.
-   .andExpect(jsonPath("$.paths.length()").value(19))
+   // Eight existing V1 paths, eight V2 definition paths and four read-only session paths.
+   .andExpect(jsonPath("$.paths.length()").value(20))
    .andExpect(jsonPath("$.paths['/api/v2/sessions'].get").exists())
    .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}'].get").exists())
    .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}/readiness'].get").exists())
+   .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}/preparation-report'].get.responses['200'].content['*/*'].schema['$ref']").value("#/components/schemas/PreparationReportResponse"))
+   .andExpect(jsonPath("$.components.schemas.PreparationCheckResponse.properties.status.enum",org.hamcrest.Matchers.containsInAnyOrder("PASS","BLOCKED","UNKNOWN","NOT_EVALUATED")))
+   .andExpect(jsonPath("$.components.schemas.PreparationReportResponse.required",org.hamcrest.Matchers.containsInAnyOrder("sessionId","versionCode","rulesetRowVersion","sessionRowVersion","stateRev","activeCalRev","evaluatedAt","assessmentStatus","readiness","checks")))
+   .andExpect(jsonPath("$.components.schemas.PreparationReportResponse.properties.activeCalRev.type",org.hamcrest.Matchers.containsInAnyOrder("string","null")))
+   .andExpect(jsonPath("$.components.schemas.PreparationReportResponse.properties.rulesetRowVersion.type",org.hamcrest.Matchers.containsInAnyOrder("string","null")))
+   .andExpect(jsonPath("$.components.schemas.PreparationCheckResponse.required",org.hamcrest.Matchers.containsInAnyOrder("code","feature","field","status","reasonCode","sourceRef")))
+   .andExpect(jsonPath("$.components.schemas.PreparationCheckResponse.properties.sourceRef.type",org.hamcrest.Matchers.containsInAnyOrder("string","null")))
    .andExpect(jsonPath("$.paths['/api/v2/sessions'].post.responses['201']").exists())
    .andExpect(jsonPath("$.paths['/api/admin/exams'].get.responses['200'].content['*/*'].schema.type").value("array"))
    .andExpect(jsonPath("$.paths['/api/admin/patients'].get").exists())
