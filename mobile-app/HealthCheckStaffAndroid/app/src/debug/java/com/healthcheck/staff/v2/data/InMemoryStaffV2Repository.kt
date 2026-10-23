@@ -50,7 +50,7 @@ class InMemoryStaffV2Repository(
     override suspend fun listCheckpoints(sessionId: String): List<V2Checkpoint> { session(sessionId); return DemoV2Data.checkpoints }
     override suspend fun listOfferings(sessionId: String): List<V2Offering> { session(sessionId); return DemoV2Data.offerings }
     override suspend fun listExamDefinitions(sessionId: String): List<V2ExamDefinition> { session(sessionId); return DemoV2Data.examDefinitions }
-    override suspend fun listDemoPatients(): List<DemoPatient> = DemoV2Data.patients
+    override suspend fun listPatients(): List<DemoPatient> = DemoV2Data.patients
     override suspend fun listVisits(sessionId: String): List<V2Visit> { session(sessionId); return visits.filter { it.sessionId == sessionId } }
     override suspend fun listTasks(visitId: String): List<V2Task> { visit(visitId); return tasks.filter { it.visitId == visitId } }
     override suspend fun listExecutions(taskId: String): List<V2Execution> =

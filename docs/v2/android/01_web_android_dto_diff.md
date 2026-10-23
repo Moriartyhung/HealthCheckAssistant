@@ -93,3 +93,14 @@
 | 13 | variantCode 適用的檢查與預設值 | 03 草案：必填，不預設 ABDOMEN |
 | 14 | Android 認證 | 03 契約：不可用 Basic，目前手機用 Mock |
 | 15 | requestKey 的格式 | 02D：長度 ≤ 64，用於重送比對 |
+
+## 6. 2026-10-23 更新（feature/v2-complete-frontend）
+
+第 3 節的差異 #1、#2、#4、#5 已在 Web 端修正：
+
+- occurrenceNo、attemptNo 改為字串。
+- Visit 不再有 patientName。
+- 執行紀錄改為依 taskId 查詢。
+- SOLVER_NOT_IMPLEMENTED 的 severity 改為 BLOCKER。
+
+兩端共用的列舉與欄位清單改由 `docs/v2/contracts/v2-enums.json` 管理，並由 Web 與 Android 的契約測試檢查。完整摘要見 [`../frontend/V2_FRONTEND_SUMMARY.md`](../frontend/V2_FRONTEND_SUMMARY.md)。

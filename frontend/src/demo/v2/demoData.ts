@@ -21,7 +21,7 @@ export const demoSessions: V2Session[] = [
         {code: 'SESSION_DATE_MISSING', feature: 'OPEN', field: 'startsAt', severity: 'BLOCKER'},
         {code: 'SESSION_END_MISSING', feature: 'OPEN', field: 'endsAt', severity: 'BLOCKER'},
         {code: 'CALENDAR_UNPUBLISHED', feature: 'EXECUTE', field: 'activeCalRev', severity: 'BLOCKER'},
-        {code: 'SOLVER_NOT_IMPLEMENTED', feature: 'SCHEDULE', field: 'scheduling', severity: 'INFO'},
+        {code: 'SOLVER_NOT_IMPLEMENTED', feature: 'SCHEDULE', field: 'scheduling', severity: 'BLOCKER'},
       ],
     },
   },
@@ -33,7 +33,7 @@ export const demoSessions: V2Session[] = [
       sessionId: 'DEMO-S2', rulesetStatus: 'APPROVED', stateRev: '4', rowVersion: '1', activeCalRev: '1',
       evaluatedAt: '2026-11-02T07:50:00+08:00', canSaveDraft: false, canRegisterVisit: true, canOpen: false,
       canExecute: true, schedulingReady: false, assessmentStatus: 'DEMO_SIMULATED',
-      blockers: [{code: 'SOLVER_NOT_IMPLEMENTED', feature: 'SCHEDULE', field: 'scheduling', severity: 'INFO'}],
+      blockers: [{code: 'SOLVER_NOT_IMPLEMENTED', feature: 'SCHEDULE', field: 'scheduling', severity: 'BLOCKER'}],
     },
   },
 ]
@@ -74,8 +74,8 @@ export const demoPatients: PatientOption[] = [
 
 /** 預先放一位已報到、做完兩項的示範受檢者，讓列表與站點頁一開始就有內容。 */
 export const demoVisits: Visit[] = [{
-  visitId: 'DEMO-V1', sessionId: 'DEMO-S2', rulesetId: DEMO_RULESET_ID, patientId: 'DEMO-P02', patientName: '示範乙',
-  occurrenceNo: 1, flowMode: 'ADVANCED', status: 'CHECKED_IN', arrivalSeq: '1', checkedInAt: '2026-11-02T08:02:00+08:00',
+  visitId: 'DEMO-V1', sessionId: 'DEMO-S2', rulesetId: DEMO_RULESET_ID, patientId: 'DEMO-P02',
+  occurrenceNo: '1', flowMode: 'ADVANCED', status: 'CHECKED_IN', arrivalSeq: '1', checkedInAt: '2026-11-02T08:02:00+08:00',
   releaseAt: null, dueAt: null, mobilityProfile: null, rowVersion: '1',
 }]
 
@@ -83,7 +83,7 @@ const task = (n: number, exam: number, status: Task['status'], completedAt: stri
   const definition = demoExamDefinitions[exam - 1]
   return {
     taskId: `DEMO-T${n}`, visitId: 'DEMO-V1', sessionId: 'DEMO-S2', rulesetId: DEMO_RULESET_ID, examDefId: definition.examDefId,
-    examCode: definition.examCode, examName: definition.examName, occurrenceNo: 1, variantCode: 'UNKNOWN', required: true,
+    examCode: definition.examCode, examName: definition.examName, occurrenceNo: '1', variantCode: 'UNKNOWN', required: true,
     status, earliestStartAt: null, latestEndAt: null, completedAt, sourceKind: 'LIVE', rowVersion: completedAt ? '2' : '0',
   }
 }
@@ -97,7 +97,7 @@ export const demoTasks: Task[] = [
 
 const done = (n: number, taskNo: number, exam: number, offering: number, startedAt: string, endedAt: string): Execution => ({
   executionId: `DEMO-X${n}`, taskId: `DEMO-T${taskNo}`, visitId: 'DEMO-V1', sessionId: 'DEMO-S2', rulesetId: DEMO_RULESET_ID,
-  examDefId: `DEMO-E${exam}`, offeringId: `DEMO-O${offering}`, attemptNo: 1, status: 'COMPLETED',
+  examDefId: `DEMO-E${exam}`, offeringId: `DEMO-O${offering}`, attemptNo: '1', status: 'COMPLETED',
   queuedAt: startedAt, startedAt, endedAt, sourceKind: 'LIVE', rowVersion: '2',
 })
 export const demoExecutions: Execution[] = [

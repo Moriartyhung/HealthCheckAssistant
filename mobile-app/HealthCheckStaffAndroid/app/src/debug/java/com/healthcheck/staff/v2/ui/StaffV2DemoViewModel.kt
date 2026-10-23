@@ -3,10 +3,12 @@ package com.healthcheck.staff.v2.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthcheck.staff.v2.data.DemoPatient
+import com.healthcheck.staff.v2.data.DemoScenario
 import com.healthcheck.staff.v2.data.ExecutionStatus
 import com.healthcheck.staff.v2.data.StaffV2Repository
 import com.healthcheck.staff.v2.data.TaskStatus
 import com.healthcheck.staff.v2.data.V2Checkpoint
+import com.healthcheck.staff.v2.data.V2Error
 import com.healthcheck.staff.v2.data.V2Execution
 import com.healthcheck.staff.v2.data.V2Offering
 import com.healthcheck.staff.v2.data.V2RuleException
@@ -14,6 +16,7 @@ import com.healthcheck.staff.v2.data.V2Session
 import com.healthcheck.staff.v2.data.V2Task
 import com.healthcheck.staff.v2.data.V2Visit
 import com.healthcheck.staff.v2.data.canExecute
+import com.healthcheck.staff.v2.data.repositoryFor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +69,7 @@ fun summarize(items: List<StationItem>) = StationSummary(
 )
 
 data class StaffDemoUiState(
+    val scenario: DemoScenario = DemoScenario.NORMAL,
     val loading: Boolean = true,
     val sessions: List<V2Session> = emptyList(),
     val selectedSessionId: String? = null,
@@ -75,6 +79,7 @@ data class StaffDemoUiState(
     val abortReason: String = "現場中止（模擬）",
     val busy: Boolean = false,
     val message: String? = null,
+    val errorTitle: String? = null,
     val error: String? = null,
 ) {
     val session: V2Session? get() = sessions.firstOrNull { it.sessionId == selectedSessionId }
@@ -83,22 +88,36 @@ data class StaffDemoUiState(
     val summary: StationSummary get() = summarize(items)
 }
 
-class StaffV2DemoViewModel(private val repository: StaffV2Repository) : ViewModel() {
+class StaffV2DemoViewModel(private val factory: (DemoScenario) -> StaffV2Repository = ::repositoryFor) : ViewModel() {
     private val _state = MutableStateFlow(StaffDemoUiState())
     val state: StateFlow<StaffDemoUiState> = _state.asStateFlow()
+    private var repository: StaffV2Repository = factory(DemoScenario.NORMAL)
 
-    init {
-        launchSafely {
-            val sessions = repository.listSessions()
-            _state.update { it.copy(sessions = sessions) }
-            selectSessionNow(sessions.firstOrNull()?.sessionId)
-        }
+    init { start() }
+
+    /** 切換 Debug 資料情境（重新建立 Repository，清除畫面狀態）。 */
+    fun setScenario(scenario: DemoScenario) {
+        if (_state.value.busy) return
+        repository = factory(scenario)
+        _state.value = StaffDemoUiState(scenario = scenario)
+        start()
+    }
+
+    /** 重新載入（錯誤畫面的「重試」）。 */
+    fun retry() = start()
+
+    private fun start() = launchSafely {
+        _state.update { it.copy(loading = true, errorTitle = null, error = null) }
+        val sessions = repository.listSessions()
+        val keep = _state.value.selectedSessionId?.takeIf { id -> sessions.any { it.sessionId == id } }
+        _state.update { it.copy(sessions = sessions) }
+        selectSessionNow(keep ?: sessions.firstOrNull()?.sessionId)
     }
 
     fun selectSession(sessionId: String) = launchSafely { selectSessionNow(sessionId) }
 
     fun selectCheckpoint(checkpointId: String) = launchSafely {
-        _state.update { it.copy(selectedCheckpointId = checkpointId, message = null, error = null) }
+        _state.update { it.copy(selectedCheckpointId = checkpointId, message = null, errorTitle = null, error = null) }
         reload()
     }
 
@@ -116,8 +135,9 @@ class StaffV2DemoViewModel(private val repository: StaffV2Repository) : ViewMode
         if (sessionId == null) { _state.update { it.copy(loading = false) }; return }
         val checkpoints = repository.listCheckpoints(sessionId)
         _state.update {
-            it.copy(selectedSessionId = sessionId, checkpoints = checkpoints, selectedCheckpointId = checkpoints.firstOrNull()?.checkpointId,
-                message = null, error = null)
+            it.copy(selectedSessionId = sessionId, checkpoints = checkpoints,
+                selectedCheckpointId = it.selectedCheckpointId?.takeIf { id -> checkpoints.any { c -> c.checkpointId == id } } ?: checkpoints.firstOrNull()?.checkpointId,
+                message = null)
         }
         reload()
     }
@@ -130,20 +150,19 @@ class StaffV2DemoViewModel(private val repository: StaffV2Repository) : ViewMode
         val visits = repository.listVisits(sessionId)
         val tasksByVisit = visits.associate { it.visitId to repository.listTasks(it.visitId) }
         val executionsByTask = tasksByVisit.values.flatten().associate { it.taskId to repository.listExecutions(it.taskId) }
-        val items = buildStationItems(checkpointId, visits, tasksByVisit, repository.listOfferings(sessionId), executionsByTask, repository.listDemoPatients())
+        val items = buildStationItems(checkpointId, visits, tasksByVisit, repository.listOfferings(sessionId), executionsByTask, repository.listPatients())
         _state.update { it.copy(loading = false, items = items) }
     }
 
     private fun act(success: String, block: suspend () -> Unit) {
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, message = null, error = null) }
+        _state.update { it.copy(busy = true, message = null, errorTitle = null, error = null) }
         launchSafely {
             try {
                 block()
                 _state.update { it.copy(message = success) }
             } finally {
-                reload()
-                _state.update { it.copy(busy = false) }
+                try { reload() } finally { _state.update { it.copy(busy = false) } }
             }
         }
     }
@@ -155,9 +174,10 @@ class StaffV2DemoViewModel(private val repository: StaffV2Repository) : ViewMode
             } catch (e: CancellationException) {
                 throw e
             } catch (e: V2RuleException) {
-                _state.update { it.copy(loading = false, busy = false, error = e.message) }
+                _state.update { it.copy(loading = false, busy = false, errorTitle = "操作被拒絕", error = e.message) }
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, busy = false, error = "Demo 操作失敗，請返回後重新進入。") }
+                val err = V2Error.from(e)
+                _state.update { it.copy(loading = false, busy = false, errorTitle = err.title, error = err.userMessage) }
             }
         }
     }

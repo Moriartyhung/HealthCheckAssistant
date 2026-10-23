@@ -17,7 +17,7 @@ class InMemoryPatientV2Repository : PatientV2Repository {
         return DemoV2Data.examDefinitions
     }
 
-    override suspend fun listDemoPatients(): List<DemoPatient> = DemoV2Data.patients
+    override suspend fun listPatients(): List<DemoPatient> = DemoV2Data.patients
 
     override suspend fun findVisits(patientId: String): List<V2Visit> = visits.filter { it.patientId == patientId }
 

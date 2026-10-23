@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -33,7 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.healthcheck.patient.v2.data.InMemoryPatientV2Repository
+import com.healthcheck.patient.v2.data.DemoScenario
+import com.healthcheck.patient.v2.data.V2Error
 import com.healthcheck.patient.v2.data.SessionStatus
 import com.healthcheck.patient.v2.data.TaskStatus
 import com.healthcheck.patient.v2.data.V2Session
@@ -48,7 +51,7 @@ private val ActiveBlue = Color(0xFF1565C0)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientV2DemoScreen(onBack: () -> Unit) {
-    val vm: PatientV2DemoViewModel = viewModel { PatientV2DemoViewModel(InMemoryPatientV2Repository()) }
+    val vm: PatientV2DemoViewModel = viewModel { PatientV2DemoViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
     BackHandler(onBack = onBack)
 
@@ -67,6 +70,29 @@ fun PatientV2DemoScreen(onBack: () -> Unit) {
         ) {
             item { DemoBanner() }
             item {
+                Text("資料情境（Debug 測試用）", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DemoScenario.entries.forEach { sc ->
+                        FilterChip(selected = sc == state.scenario, onClick = { vm.setScenario(sc) }, label = { Text(sc.label) })
+                    }
+                }
+            }
+            if (state.loading) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularProgressIndicator(Modifier.height(24.dp))
+                        Text("正在載入 V2 資料…")
+                    }
+                }
+            }
+            state.error?.let { err -> item { ErrorCard(err, onRetry = vm::reload) } }
+            if (!state.loading && state.error == null && state.patients.isEmpty()) {
+                item { Text("目前沒有可顯示的受檢者。", style = MaterialTheme.typography.bodyLarge) }
+            }
+            if (state.patients.isNotEmpty()) item {
                 Text("選擇虛構受檢者", style = MaterialTheme.typography.titleSmall)
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
@@ -89,18 +115,27 @@ fun PatientV2DemoScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            state.error?.let { msg -> item { Text(msg, color = MaterialTheme.colorScheme.error) } }
-            if (state.loading) {
-                item { Text("正在載入 Demo 資料…") }
-            } else if (state.selectedPatient != null && state.cards.isEmpty() && state.error == null) {
+            if (!state.loading && state.error == null && state.selectedPatient != null && state.cards.isEmpty()) {
                 item { Text("此受檢者目前沒有任何場次登記。", style = MaterialTheme.typography.bodyLarge) }
             }
             items(state.cards, key = { it.visit.visitId }) { card -> VisitSection(card) }
-            item {
+            if (state.sessions.isNotEmpty() || (!state.loading && state.error == null)) item {
                 Spacer(Modifier.height(8.dp))
-                Text("所有 Demo 場次", style = MaterialTheme.typography.titleMedium)
+                Text("所有場次", style = MaterialTheme.typography.titleMedium)
+                if (state.sessions.isEmpty()) Text("目前沒有場次資料。")
             }
             items(state.sessions, key = { it.sessionId }) { s -> SessionCard(s, compact = true) }
+        }
+    }
+}
+
+@Composable
+private fun ErrorCard(error: V2Error, onRetry: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(error.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(error.userMessage)
+            if (error is V2Error.Offline || error is V2Error.Server) Button(onClick = onRetry) { Text("重試") }
         }
     }
 }
@@ -177,8 +212,16 @@ private fun VisitSection(card: VisitCard) {
                 }
             }
         }
-        InfoCard("個人檢查項目（${card.rows.size}）") {
-            card.rows.forEachIndexed { index, row ->
+        TaskSection("必做項目", card.requiredRows)
+        TaskSection("選做項目", card.optionalRows)
+    }
+}
+
+@Composable
+private fun TaskSection(title: String, rows: List<TaskRow>) {
+    InfoCard("$title（${rows.size}）") {
+            if (rows.isEmpty()) Text("沒有$title。", style = MaterialTheme.typography.bodySmall)
+            rows.forEachIndexed { index, row ->
                 if (index > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp))
                 val color = when (row.task.status) {
                     TaskStatus.COMPLETED -> DoneGreen
@@ -201,4 +244,3 @@ private fun VisitSection(card: VisitCard) {
             }
         }
     }
-}
