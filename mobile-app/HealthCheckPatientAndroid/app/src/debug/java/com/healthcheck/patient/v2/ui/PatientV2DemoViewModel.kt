@@ -3,7 +3,9 @@ package com.healthcheck.patient.v2.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthcheck.patient.v2.data.DemoPatient
+import com.healthcheck.patient.v2.data.DemoScenario
 import com.healthcheck.patient.v2.data.PatientV2Repository
+import com.healthcheck.patient.v2.data.V2Error
 import com.healthcheck.patient.v2.data.V2ExamDefinition
 import com.healthcheck.patient.v2.data.V2Execution
 import com.healthcheck.patient.v2.data.V2Progress
@@ -12,6 +14,7 @@ import com.healthcheck.patient.v2.data.V2Task
 import com.healthcheck.patient.v2.data.V2Visit
 import com.healthcheck.patient.v2.data.computeProgress
 import com.healthcheck.patient.v2.data.pendingRequiredTasks
+import com.healthcheck.patient.v2.data.repositoryFor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,15 +31,19 @@ data class VisitCard(
     val rows: List<TaskRow>,
     val progress: V2Progress,
     val pendingRequired: List<V2Task>,
-)
+) {
+    val requiredRows: List<TaskRow> get() = rows.filter { it.task.required }
+    val optionalRows: List<TaskRow> get() = rows.filter { !it.task.required }
+}
 
 data class PatientDemoUiState(
+    val scenario: DemoScenario = DemoScenario.NORMAL,
     val loading: Boolean = true,
     val patients: List<DemoPatient> = emptyList(),
     val sessions: List<V2Session> = emptyList(),
     val selectedPatientId: String? = null,
     val cards: List<VisitCard> = emptyList(),
-    val error: String? = null,
+    val error: V2Error? = null,
 ) {
     val selectedPatient: DemoPatient? get() = patients.firstOrNull { it.patientId == selectedPatientId }
 }
@@ -62,48 +69,51 @@ fun buildVisitCard(
     pendingRequired = pendingRequiredTasks(tasks),
 )
 
-class PatientV2DemoViewModel(private val repository: PatientV2Repository) : ViewModel() {
+class PatientV2DemoViewModel(private val factory: (DemoScenario) -> PatientV2Repository = ::repositoryFor) : ViewModel() {
     private val _state = MutableStateFlow(PatientDemoUiState())
     val state: StateFlow<PatientDemoUiState> = _state.asStateFlow()
+    private var repository = factory(DemoScenario.NORMAL)
     private var loadJob: Job? = null
 
-    init {
-        viewModelScope.launch {
+    init { reload() }
+
+    fun setScenario(scenario: DemoScenario) {
+        repository = factory(scenario)
+        _state.value = PatientDemoUiState(scenario = scenario)
+        reload()
+    }
+
+    /** 重新載入（錯誤畫面的「重試」）。 */
+    fun reload() {
+        loadJob?.cancel()
+        _state.update { it.copy(loading = true, error = null) }
+        loadJob = viewModelScope.launch {
             try {
-                val patients = repository.listDemoPatients()
+                val patients = repository.listPatients()
                 val sessions = repository.listSessions()
-                _state.update { it.copy(patients = patients, sessions = sessions) }
-                select(patients.firstOrNull()?.patientId)
+                val selected = _state.value.selectedPatientId?.takeIf { id -> patients.any { it.patientId == id } } ?: patients.firstOrNull()?.patientId
+                _state.update { it.copy(patients = patients, sessions = sessions, selectedPatientId = selected) }
+                _state.update { it.copy(loading = false, cards = loadCards(selected, sessions)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = "Demo 資料載入失敗：${e.message}") }
+                _state.update { it.copy(loading = false, cards = emptyList(), error = V2Error.from(e)) }
             }
         }
     }
 
-    fun select(patientId: String?) {
-        loadJob?.cancel()
-        _state.update { it.copy(selectedPatientId = patientId, loading = true, error = null) }
-        if (patientId == null) {
-            _state.update { it.copy(loading = false, cards = emptyList()) }
-            return
-        }
-        loadJob = viewModelScope.launch {
-            try {
-                val sessions = _state.value.sessions
-                val cards = repository.findVisits(patientId).mapNotNull { visit ->
-                    val session = sessions.firstOrNull { it.sessionId == visit.sessionId } ?: return@mapNotNull null
-                    val tasks = repository.listTasks(visit.visitId)
-                    val executions = tasks.associate { it.taskId to repository.listExecutions(it.taskId) }
-                    buildVisitCard(session, visit, tasks, repository.listExamDefinitions(session.sessionId), executions)
-                }
-                _state.update { it.copy(loading = false, cards = cards) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.update { it.copy(loading = false, cards = emptyList(), error = "Demo 資料載入失敗：${e.message}") }
-            }
+    fun select(patientId: String) {
+        _state.update { it.copy(selectedPatientId = patientId) }
+        reload()
+    }
+
+    private suspend fun loadCards(patientId: String?, sessions: List<V2Session>): List<VisitCard> {
+        if (patientId == null) return emptyList()
+        return repository.findVisits(patientId).mapNotNull { visit ->
+            val session = sessions.firstOrNull { it.sessionId == visit.sessionId } ?: return@mapNotNull null
+            val tasks = repository.listTasks(visit.visitId)
+            val executions = tasks.associate { it.taskId to repository.listExecutions(it.taskId) }
+            buildVisitCard(session, visit, tasks, repository.listExamDefinitions(session.sessionId), executions)
         }
     }
 }

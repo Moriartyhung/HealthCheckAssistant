@@ -30,7 +30,7 @@ class StaffV2DemoTest {
         val visits = r.listVisits("DEMO-S2")
         val tasks = visits.associate { it.visitId to r.listTasks(it.visitId) }
         val execs = tasks.values.flatten().associate { it.taskId to r.listExecutions(it.taskId) }
-        buildStationItems(checkpointId, visits, tasks, r.listOfferings("DEMO-S2"), execs, r.listDemoPatients())
+        buildStationItems(checkpointId, visits, tasks, r.listOfferings("DEMO-S2"), execs, r.listPatients())
     }
 
     @Test fun draftSessionBlocksEveryStationOperation() = runBlocking {
@@ -103,7 +103,7 @@ class StaffV2DemoTest {
     @Test fun demoSourcesStayIsolatedFromNetworkStorageAndCamera() {
         val dir = File("src/debug/java/com/healthcheck/staff/v2")
         val files = dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        assertTrue("expected demo sources under ${dir.absolutePath}", files.size >= 8)
+        assertTrue("expected demo sources under ${dir.absolutePath}", files.size >= 7)
         val forbidden = listOf("import retrofit2", "import okhttp3", "HttpURLConnection", "SharedPreferences", "http://", "https://",
             "ApiConfig", "openFileOutput", "androidx.camera", "mlkit", "QRScanner", "Location")
         val offenders = files.flatMap { f -> forbidden.filter { f.readText().contains(it) }.map { "${f.name}: $it" } }

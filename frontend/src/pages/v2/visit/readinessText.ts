@@ -1,4 +1,4 @@
-// readiness 缺件碼的繁中說明。內容與 pages/admin/V2SessionsPage.tsx 相同，
+// readiness 缺件碼的繁中說明（Web V2 受檢者作業頁與 Demo 共用）。內容與 pages/admin/V2SessionsPage.tsx 相同，
 // 為了不修改正式頁面而在 Demo 另放一份；之後整合時可抽成共用模組。
 export const blockerReasons: Record<string, string> = {
   RULESET_NOT_APPROVED: '規則版本尚未核可', SESSION_NOT_LIVE: '場次不是現行模式', SESSION_NOT_DRAFT: '場次不在準備狀態',

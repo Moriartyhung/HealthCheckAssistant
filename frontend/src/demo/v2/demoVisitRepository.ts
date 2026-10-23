@@ -83,9 +83,9 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
       return db.visits.filter(item => item.sessionId === sessionId).map(detail)
     },
     async getVisit(visitId) { return detail(visit(visitId)) },
-    async listExecutions(visitId) {
-      visit(visitId)
-      return copy(db.executions.filter(item => item.visitId === visitId).sort((a, b) => a.attemptNo - b.attemptNo))
+    async listExecutions(taskId) {
+      taskOf(taskId)
+      return copy(db.executions.filter(item => item.taskId === taskId).sort((a, b) => Number(BigInt(a.attemptNo) - BigInt(b.attemptNo))))
     },
 
     async createVisit(sessionId, input: CreateVisitInput) {
@@ -93,7 +93,7 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
       if (!canRegisterVisit(target)) throw new VisitRuleError('SESSION_NOT_REGISTRABLE', 'DRAFT 或未就緒的場次不可登記受檢者。')
       const patient = demoPatients.find(item => item.patientId === input.patientId)
       if (!patient) throw new VisitRuleError('PATIENT_NOT_FOUND', '找不到此受檢者。')
-      if (!Number.isInteger(input.occurrenceNo) || input.occurrenceNo < 1) throw new VisitRuleError('INVALID_OCCURRENCE', '登記次序必須是正整數。')
+      if (!/^[1-9][0-9]{0,9}$/.test(input.occurrenceNo)) throw new VisitRuleError('INVALID_OCCURRENCE', '登記次序必須是正整數。')
       if (db.visits.some(item => item.sessionId === sessionId && item.patientId === input.patientId && item.occurrenceNo === input.occurrenceNo))
         throw new VisitRuleError('DUPLICATE_VISIT', '此受檢者在本場次已有相同次序的登記。')
       const keys = new Set<string>()
@@ -111,13 +111,13 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
       const last = demoExamDefinitions.filter(item => item.flowRole === 'LAST')
       const visitId = nextId('DEMO-V')
       const created: Visit = {
-        visitId, sessionId, rulesetId: target.rulesetId, patientId: patient.patientId, patientName: patient.patientName,
+        visitId, sessionId, rulesetId: target.rulesetId, patientId: patient.patientId,
         occurrenceNo: input.occurrenceNo, flowMode: 'ADVANCED', status: 'PLANNED', arrivalSeq: null, checkedInAt: null,
         releaseAt: input.releaseAt, dueAt: input.dueAt, mobilityProfile: input.mobilityProfile?.trim() || null, rowVersion: '0',
       }
       const toTask = (definition: (typeof demoExamDefinitions)[number], variantCode: Task['variantCode'], required: boolean): Task => ({
         taskId: nextId('DEMO-T'), visitId, sessionId, rulesetId: target.rulesetId, examDefId: definition.examDefId,
-        examCode: definition.examCode, examName: definition.examName, occurrenceNo: 1, variantCode, required, status: 'PENDING',
+        examCode: definition.examCode, examName: definition.examName, occurrenceNo: '1', variantCode, required, status: 'PENDING',
         earliestStartAt: null, latestEndAt: null, completedAt: null, sourceKind: 'LIVE', rowVersion: '0',
       })
       db.visits.push(created)
@@ -161,7 +161,7 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
       if (role !== 'FIRST' && firstPending) throw new VisitRuleError('FLOW_ORDER', '請先完成首站服務（暫定規則）。')
       if (role === 'LAST' && pendingRequiredTasks(siblings).some(item => item.taskId !== task.taskId))
         throw new VisitRuleError('FLOW_ORDER', '其他必做項目完成後才能進行末站服務（暫定規則）。')
-      const attemptNo = db.executions.filter(item => item.taskId === taskId).length + 1
+      const attemptNo = String(db.executions.filter(item => item.taskId === taskId).length + 1)
       const created: Execution = {
         executionId: nextId('DEMO-X'), taskId, visitId: owner.visitId, sessionId: owner.sessionId, rulesetId: owner.rulesetId,
         examDefId: task.examDefId, offeringId, attemptNo, status: 'QUEUED', queuedAt: now(), startedAt: null, endedAt: null,

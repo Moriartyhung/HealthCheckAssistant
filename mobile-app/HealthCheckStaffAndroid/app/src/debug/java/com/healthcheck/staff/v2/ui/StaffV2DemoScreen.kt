@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -26,14 +27,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.healthcheck.staff.v2.data.DemoScenario
 import com.healthcheck.staff.v2.data.ExecutionStatus
-import com.healthcheck.staff.v2.data.InMemoryStaffV2Repository
 import com.healthcheck.staff.v2.data.SessionStatus
 import com.healthcheck.staff.v2.data.TaskStatus
 import com.healthcheck.staff.v2.data.V2Session
@@ -47,8 +51,9 @@ private val ActiveBlue = Color(0xFF1565C0)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StaffV2DemoScreen(onBack: () -> Unit) {
-    val vm: StaffV2DemoViewModel = viewModel { StaffV2DemoViewModel(InMemoryStaffV2Repository()) }
+    val vm: StaffV2DemoViewModel = viewModel { StaffV2DemoViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
+    var confirm by remember { mutableStateOf<Pair<StationItem, String>?>(null) }
     BackHandler(onBack = onBack)
 
     Scaffold(
@@ -65,6 +70,14 @@ fun StaffV2DemoScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { DemoBanner() }
+            item {
+                Text("資料情境（Debug 測試用）", style = MaterialTheme.typography.titleSmall)
+                ChipRow {
+                    DemoScenario.entries.forEach { sc ->
+                        FilterChip(selected = sc == state.scenario, onClick = { vm.setScenario(sc) }, enabled = !state.busy, label = { Text(sc.label) })
+                    }
+                }
+            }
             item {
                 Text("選擇場次", style = MaterialTheme.typography.titleSmall)
                 ChipRow {
@@ -120,10 +133,24 @@ fun StaffV2DemoScreen(onBack: () -> Unit) {
                 }
             }
             state.message?.let { m -> item { Text(m, color = DoneGreen, fontWeight = FontWeight.SemiBold) } }
-            state.error?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) } }
-            if (state.loading) item { Text("正在載入 Demo 資料…") }
-            else if (state.checkpoint != null && state.items.isEmpty()) item { Text("此站目前沒有需要處理的項目。") }
-            items(state.items, key = { it.task.taskId }) { row -> StationItemCard(row, state.executable && !state.busy, vm) }
+            state.error?.let { m ->
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(state.errorTitle ?: "操作失敗", fontWeight = FontWeight.Bold)
+                            Text(m)
+                            OutlinedButton(onClick = vm::retry, enabled = !state.busy) { Text("重新整理") }
+                        }
+                    }
+                }
+            }
+            if (state.busy) item { Text("送出中，請稍候…（防止重複送出，按鈕已暫停）", color = ActiveBlue) }
+            if (state.loading) item { Text("正在載入 V2 資料…") }
+            else if (state.error == null && state.sessions.isEmpty()) item { Text("目前沒有場次資料。") }
+            else if (state.checkpoint != null && state.items.isEmpty() && state.error == null) item { Text("此站目前沒有需要處理的項目。") }
+            items(state.items, key = { it.task.taskId }) { row ->
+                StationItemCard(row, state.executable && !state.busy, vm, onConfirm = { item, kind -> confirm = item to kind })
+            }
             item {
                 Text(
                     "站點順序限制（首站服務先做、末站服務最後、同一人同時只在一站）與「中止後回到待檢查」都是 Demo 暫定規則，尚未獲後端核定。",
@@ -132,6 +159,27 @@ fun StaffV2DemoScreen(onBack: () -> Unit) {
                 )
             }
         }
+    }
+
+    confirm?.let { (item, kind) ->
+        val complete = kind == "complete"
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(if (complete) "確認完成檢查" else "確認中止檢查") },
+            text = {
+                Text(
+                    if (complete) "確定「${item.patientName ?: item.visit.patientId}」的「${item.task.examName}」已完成嗎？完成後不能從這裡復原。"
+                    else "確定要中止「${item.patientName ?: item.visit.patientId}」的「${item.task.examName}」嗎？中止原因：${state.abortReason.ifBlank { "（未填）" }}"
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    confirm = null
+                    if (complete) vm.complete(item) else vm.abort(item)
+                }, enabled = !state.busy) { Text(if (complete) "確認完成" else "確認中止") }
+            },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("取消") } },
+        )
     }
 }
 
@@ -173,7 +221,7 @@ private fun SessionCard(session: V2Session) {
 }
 
 @Composable
-private fun StationItemCard(row: StationItem, enabled: Boolean, vm: StaffV2DemoViewModel) {
+private fun StationItemCard(row: StationItem, enabled: Boolean, vm: StaffV2DemoViewModel, onConfirm: (StationItem, String) -> Unit) {
     val statusColor = when (row.task.status) {
         TaskStatus.COMPLETED -> DoneGreen
         TaskStatus.IN_PROGRESS, TaskStatus.QUEUED -> ActiveBlue
@@ -203,10 +251,10 @@ private fun StationItemCard(row: StationItem, enabled: Boolean, vm: StaffV2DemoV
                     row.activeExecution?.status == ExecutionStatus.QUEUED ->
                         Button(onClick = { vm.start(row) }, enabled = enabled) { Text("開始檢查") }
                     row.activeExecution?.status == ExecutionStatus.IN_PROGRESS ->
-                        Button(onClick = { vm.complete(row) }, enabled = enabled) { Text("完成檢查") }
+                        Button(onClick = { onConfirm(row, "complete") }, enabled = enabled) { Text("完成檢查") }
                 }
                 if (row.activeExecution != null) {
-                    OutlinedButton(onClick = { vm.abort(row) }, enabled = enabled) { Text("中止") }
+                    OutlinedButton(onClick = { onConfirm(row, "abort") }, enabled = enabled) { Text("中止") }
                 }
             }
         }

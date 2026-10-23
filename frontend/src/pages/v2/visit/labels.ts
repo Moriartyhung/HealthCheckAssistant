@@ -1,8 +1,10 @@
-import type {ExecutionStatus, FlowRole, TaskStatus, VariantCode, VisitStatus} from '../../types/v2Visit'
+import type {ExecutionStatus, FlowRole, TaskStatus, VariantCode, VisitStatus} from '../../../types/v2Visit'
 
 const sessionStatusLabels: Record<string, string> =
-  {DRAFT: 'DRAFT — 準備中，尚未開場', OPEN: 'OPEN — 模擬開場（Demo）', CLOSED: 'CLOSED — 已結束', ARCHIVED: 'ARCHIVED — 已封存'}
-export const sessionStatusText = (status: string) => sessionStatusLabels[status] ?? status
+  {DRAFT: 'DRAFT — 準備中，尚未開場', OPEN: 'OPEN — 已開場', CLOSED: 'CLOSED — 已結束', ARCHIVED: 'ARCHIVED — 已封存'}
+/** Demo 的 OPEN 是模擬開場，另外標示。未知代碼原樣顯示。 */
+export const sessionStatusText = (status: string, demo = false) =>
+  demo && status === 'OPEN' ? 'OPEN — 模擬開場（Demo）' : sessionStatusLabels[status] ?? status
 export const visitStatusText: Record<VisitStatus, string> =
   {PLANNED: '已登記', CHECKED_IN: '已報到', FINISHED: '已完成', CANCELLED: '已取消', ARCHIVED: '封存'}
 export const taskStatusText: Record<TaskStatus, string> =

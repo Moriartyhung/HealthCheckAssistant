@@ -1,15 +1,18 @@
 package com.healthcheck.patient.v2
 
+import com.healthcheck.patient.v2.data.DemoScenario
 import com.healthcheck.patient.v2.data.DemoV2Data
 import com.healthcheck.patient.v2.data.ExecutionStatus
 import com.healthcheck.patient.v2.data.InMemoryPatientV2Repository
 import com.healthcheck.patient.v2.data.SessionStatus
 import com.healthcheck.patient.v2.data.TaskStatus
+import com.healthcheck.patient.v2.data.V2Error
 import com.healthcheck.patient.v2.data.V2Progress
 import com.healthcheck.patient.v2.data.VisitStatus
 import com.healthcheck.patient.v2.data.canExecute
 import com.healthcheck.patient.v2.data.canRegisterVisit
 import com.healthcheck.patient.v2.data.computeProgress
+import com.healthcheck.patient.v2.data.repositoryFor
 import com.healthcheck.patient.v2.ui.buildVisitCard
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -30,7 +33,7 @@ class PatientV2DemoTest {
 
     @Test fun demoDataIsClearlySynthetic() = runBlocking {
         assertTrue(repo.listSessions().all { it.sessionId.startsWith("DEMO-") && it.sessionCode.startsWith("DEMO-") })
-        assertTrue(repo.listDemoPatients().all { it.patientId.startsWith("DEMO-") && it.displayName.startsWith("示範") })
+        assertTrue(repo.listPatients().all { it.patientId.startsWith("DEMO-") && it.displayName.startsWith("示範") })
         assertTrue(DemoV2Data.visits.all { it.visitId.startsWith("DEMO-") })
     }
 
@@ -105,5 +108,17 @@ class PatientV2DemoTest {
         val release = File("src/release/java/com/healthcheck/patient/v2/V2DemoEntry.kt").readText()
         assertTrue(release.contains("const val AVAILABLE: Boolean = false"))
         assertFalse(release.contains("PatientV2DemoScreen"))
+    }
+
+    @Test fun debugScenariosCoverEmptyOfflineForbiddenServerAndOfficial() = runBlocking {
+        val empty = repositoryFor(DemoScenario.EMPTY)
+        assertTrue(empty.listSessions().isEmpty())
+        assertTrue(empty.findVisits("DEMO-P02").isEmpty())
+        assertTrue(empty.listPatients().isNotEmpty())
+        fun failure(s: DemoScenario) = runBlocking { try { repositoryFor(s).listSessions(); null } catch (e: V2Error) { e } }
+        assertTrue(failure(DemoScenario.OFFLINE) is V2Error.Offline)
+        assertTrue(failure(DemoScenario.FORBIDDEN) is V2Error.Forbidden)
+        assertTrue(failure(DemoScenario.SERVER) is V2Error.Server)
+        assertTrue(failure(DemoScenario.OFFICIAL) is V2Error.AuthUnavailable)
     }
 }
