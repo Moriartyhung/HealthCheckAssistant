@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -34,7 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StaffHomeScreen(vm: StaffViewModel) {
+fun StaffHomeScreen(vm: StaffViewModel, onOpenV2Demo: (() -> Unit)? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     val baseUrl by vm.baseUrl.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -96,6 +97,12 @@ fun StaffHomeScreen(vm: StaffViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onOpenV2Demo != null) {
+                Spacer(Modifier.height(24.dp))
+                OutlinedButton(onClick = onOpenV2Demo, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("V2 站點 Demo（模擬資料，Debug 限定）")
+                }
+            }
         }
     }
 
