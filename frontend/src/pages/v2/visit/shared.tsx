@@ -1,3 +1,4 @@
+import {useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {useSearchParams} from 'react-router-dom'
 import {canExecute, canRegisterVisit} from '../../../api/v2/sessionGates'
@@ -7,19 +8,48 @@ import {sessionStatusText, showTime} from './labels'
 import {blockerFeatures, blockerReasons} from './readinessText'
 import {useVisitWorkspace, visitKey} from './visitContext'
 
-/** 以網址 ?session= 記住目前選擇的場次，各頁共用。 */
+/**
+ * 以網址 ?session= 記住目前選擇的場次，各頁共用。
+ * - 場次清單依後端分頁（items／total／page／size），使用者可翻頁選擇後續場次。
+ * - 網址指定的場次不在目前頁面時，改用單筆查詢載入；查不到就顯示錯誤，不默默改選其他場次。
+ * - 只有網址沒有指定場次時，才預設選目前頁面的第一筆。
+ */
 export function useSelectedSession() {
   const {repository, mode} = useVisitWorkspace()
   const [params, setParams] = useSearchParams()
-  const sessions = useQuery({queryKey: visitKey(mode, 'sessions'), queryFn: () => repository.listSessions()})
-  const list = sessions.data ?? []
-  const selected = list.find(item => item.sessionId === params.get('session')) ?? list[0]
+  const [page, setPage] = useState(0)
+  const sessions = useQuery({queryKey: visitKey(mode, 'sessions', String(page)), queryFn: () => repository.listSessions(page)})
+  const list = sessions.data?.items ?? []
+  const requested = params.get('session')
+  const inPage = requested ? list.find(item => item.sessionId === requested) : undefined
+  const direct = useQuery({
+    queryKey: visitKey(mode, 'session', requested ?? ''), enabled: !!requested && !!sessions.data && !inPage,
+    queryFn: () => repository.getSession(requested!),
+  })
+  const selected = requested ? inPage ?? (direct.data?.sessionId === requested ? direct.data : undefined) : list[0]
   const select = (sessionId: string) => setParams(previous => {
     const next = new URLSearchParams(previous)
     next.set('session', sessionId)
     return next
   })
-  return {sessions, list, selected, select}
+  const pages = sessions.data && sessions.data.size > 0 ? Math.max(1, Math.ceil(sessions.data.total / sessions.data.size)) : 1
+  const paging: SessionPaging = {page, pages, total: sessions.data?.total ?? 0, onChange: next => {
+    // 翻頁只換清單，不換已選場次：沒有網址指定時，先把目前預設的場次寫入網址再翻頁。
+    if (!requested && list[0]) select(list[0].sessionId)
+    setPage(next)
+  }}
+  return {sessions, list, selected, select, paging, requested, lookup: direct}
+}
+
+export interface SessionPaging {page: number; pages: number; total: number; onChange: (page: number) => void}
+
+/** 網址指定的場次：載入中或查不到時的說明（不會改選其他場次）。 */
+export function SessionLookupNotice({requested, lookup}: {requested: string | null; lookup: {isFetching: boolean; error: unknown}}) {
+  if (!requested) return null
+  if (lookup.isFetching) return <p role="status">正在載入網址指定的場次…</p>
+  if (!lookup.error) return null
+  const {title, message} = describeV2Error(lookup.error)
+  return <p className="v2-visit-error" role="alert"><strong>無法載入網址指定的場次（{requested}）—{title}：</strong>{message}請從場次清單重新選擇。</p>
 }
 
 /** 受檢者名冊（未核定來源）；取不到時只顯示病歷號，不猜姓名。 */
@@ -35,12 +65,22 @@ export function useSimSuffix() {
   return useVisitWorkspace().mode === 'demo' ? '（模擬）' : ''
 }
 
-export function SessionPicker({list, selected, select}: {list: V2Session[]; selected?: V2Session; select: (id: string) => void}) {
-  return <label className="v2-visit-field">選擇場次
-    <select value={selected?.sessionId ?? ''} onChange={event => select(event.target.value)}>
-      {list.map(item => <option key={item.sessionId} value={item.sessionId}>{item.sessionCode}（{item.status}）</option>)}
-    </select>
-  </label>
+export function SessionPicker({list, selected, select, paging}: {list: V2Session[]; selected?: V2Session; select: (id: string) => void; paging?: SessionPaging}) {
+  // 已選場次若不在目前頁面（例如網址指定或翻頁後），仍保留在選單中，避免選單顯示成別的場次。
+  const options = selected && !list.some(item => item.sessionId === selected.sessionId) ? [selected, ...list] : list
+  return <div className="v2-visit-row">
+    <label className="v2-visit-field">選擇場次
+      <select value={selected?.sessionId ?? ''} onChange={event => select(event.target.value)}>
+        {!selected && <option value="" disabled>請選擇場次</option>}
+        {options.map(item => <option key={item.sessionId} value={item.sessionId}>{item.sessionCode}（{item.status}）</option>)}
+      </select>
+    </label>
+    {paging && paging.pages > 1 && <div className="v2-visit-actions" aria-label="場次分頁">
+      <button type="button" className="v2-visit-chip" disabled={paging.page === 0} onClick={() => paging.onChange(paging.page - 1)}>上一頁場次</button>
+      <span>場次第 {paging.page + 1} ／ {paging.pages} 頁（共 {paging.total} 筆）</span>
+      <button type="button" className="v2-visit-chip" disabled={paging.page + 1 >= paging.pages} onClick={() => paging.onChange(paging.page + 1)}>下一頁場次</button>
+    </div>}
+  </div>
 }
 
 export function SessionNotice({session}: {session: V2Session}) {

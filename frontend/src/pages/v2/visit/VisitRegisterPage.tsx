@@ -6,7 +6,7 @@ import {Button} from '../../../components/ui/button'
 import {VARIANT_CODES} from '../../../types/v2Visit'
 import type {ExamRequirementInput, VariantCode, VisitDetail} from '../../../types/v2Visit'
 import {flowRoleText, variantText} from './labels'
-import {ErrorMessage, SessionPicker, SessionSummary, usePatients, useSelectedSession, useSimSuffix} from './shared'
+import {ErrorMessage, SessionLookupNotice, SessionPicker, SessionSummary, usePatients, useSelectedSession, useSimSuffix} from './shared'
 import {useVisitWorkspace, visitKey} from './visitContext'
 
 interface Choice { selected: boolean; required: boolean; variantCode: VariantCode }
@@ -20,7 +20,7 @@ export function VisitRegisterPage() {
   const {repository, basePath, mode} = useVisitWorkspace()
   const sim = useSimSuffix()
   const client = useQueryClient()
-  const {list, selected, select} = useSelectedSession()
+  const {sessions, list, selected, select, paging, requested, lookup} = useSelectedSession()
   const {patients} = usePatients()
   const sessionId = selected?.sessionId ?? ''
   const allowed = !!selected && canRegisterVisit(selected)
@@ -55,10 +55,10 @@ export function VisitRegisterPage() {
     <div className="page-intro"><span className="eyebrow">{mode === 'demo' ? 'V2 DEMO' : 'V2 VISITS'}</span>
       <h1>{mode === 'demo' ? '受檢者登記（Demo）' : '受檢者登記'}</h1>
       <p>{mode === 'demo' ? '在模擬場次登記虛構受檢者與檢查需求；不會寫入資料庫。' : '登記受檢者與檢查需求；送出時由伺服器做最終驗證。'}</p></div>
-    {selected && <>
-      <SessionPicker list={list} selected={selected} select={id => {select(id); reset()}}/>
-      {!allowed && <SessionSummary session={selected}/>}
-    </>}
+    <ErrorMessage error={sessions.error}/>
+    <SessionLookupNotice requested={requested} lookup={lookup}/>
+    {(selected || list.length > 0) && <SessionPicker list={list} selected={selected} select={id => {select(id); reset()}} paging={paging}/>}
+    {selected && !allowed && <SessionSummary session={selected}/>}
     {created ? <div className="v2-visit-card" role="status">
       <h2>登記成功{sim}</h2>
       <p>{patientName ?? created.patientId} 已登記，共 {created.tasks.length} 個檢查項目，狀態為「已登記」。{mode === 'demo' ? '資料只存在本頁記憶體。' : ''}</p>

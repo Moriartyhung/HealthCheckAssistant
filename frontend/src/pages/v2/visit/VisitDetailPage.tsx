@@ -18,7 +18,7 @@ export function VisitDetailPage() {
   const {nameOf} = usePatients()
   const visit = useQuery({queryKey: visitKey(mode, 'visit', visitId), queryFn: () => repository.getVisit(visitId)})
   const sessionId = visit.data?.sessionId ?? ''
-  const sessions = useQuery({queryKey: visitKey(mode, 'sessions'), queryFn: () => repository.listSessions()})
+  const sessionQuery = useQuery({queryKey: visitKey(mode, 'session', sessionId), enabled: !!sessionId, queryFn: () => repository.getSession(sessionId)})
   const taskIds = (visit.data?.tasks ?? []).map(task => task.taskId)
   const executions = useQuery({
     queryKey: visitKey(mode, 'executions', visitId, ...taskIds), enabled: !!visit.data,
@@ -30,7 +30,7 @@ export function VisitDetailPage() {
   const refresh = () => client.invalidateQueries({queryKey: visitKey(mode)})
   const checkIn = useMutation({mutationFn: () => repository.checkIn(visitId), onSuccess: refresh})
   const finish = useMutation({mutationFn: () => repository.finishVisit(visitId), onSuccess: refresh})
-  const session = sessions.data?.find(item => item.sessionId === sessionId)
+  const session = sessionQuery.data?.sessionId === sessionId ? sessionQuery.data : undefined
   const data = visit.data
   if (visit.isPending) return <p role="status">正在載入受檢者…</p>
   if (!data) return <><ErrorMessage error={visit.error}/><Link to={basePath}>返回場次列表</Link></>
@@ -63,6 +63,7 @@ export function VisitDetailPage() {
     <div className="page-intro"><span className="eyebrow">{mode === 'demo' ? 'V2 DEMO' : 'V2 VISITS'}</span><h1>檢查進度：{name ?? data.patientId}</h1>
       <p>病歷號 {data.patientId} · 登記次序 {data.occurrenceNo} · 場次 {session?.sessionCode ?? data.sessionId}</p></div>
     {session && <SessionNotice session={session}/>}
+    <ErrorMessage error={sessionQuery.error}/>
     <div className="v2-visit-card">
       <p className="v2-visit-status">{visitStatusText[data.status] ?? data.status}</p>
       <dl className="v2-visit-dl">

@@ -41,7 +41,7 @@ it('shows an empty state and a session-list failure', async () => {
   renderWith(failing({listSessions: () => Promise.reject(fromHttpStatus(0))}))
   expect(await screen.findByText('網路失敗：')).toBeTruthy()
   cleanup()
-  renderWith(failing({listSessions: async () => []}))
+  renderWith(failing({listSessions: async page => ({items: [], total: 0, page, size: 20})}))
   expect(await screen.findByText('目前沒有可查看的場次。')).toBeTruthy()
 }, SLOW)
 
@@ -78,4 +78,51 @@ it('shows a conflict returned by a station command instead of pretending success
   const alert = await screen.findByText('資料衝突：')
   expect(alert.closest('[role="alert"]')?.textContent).toContain('STALE_ROW_VERSION')
   expect(screen.queryByText('排隊中')).toBeNull()
+}, SLOW)
+
+/** 25 個場次（超過一頁 20 筆）的測試替身：listSessions 依頁回傳、getSession 依 ID 查詢。 */
+async function manySessions() {
+  const base = createDemoVisitRepository()
+  const open = (await base.listSessions(0)).items.find(item => item.status === 'OPEN')!
+  const all = Array.from({length: 25}, (_, i) => ({...open, sessionId: `S${i + 1}`, sessionCode: `CODE-${i + 1}`}))
+  const getSession = vi.fn(async (id: string) => {
+    const found = all.find(item => item.sessionId === id)
+    if (!found) throw fromHttpStatus(404)
+    return found
+  })
+  const listSessions = vi.fn(async (page: number) => ({items: all.slice(page * 20, page * 20 + 20), total: all.length, page, size: 20}))
+  return {repo: failing({listSessions, getSession, listVisits: async () => [], listPatients: async () => []}), listSessions, getSession}
+}
+
+it('pages through more than 20 sessions and lets the user select a later one', async () => {
+  const {repo, listSessions} = await manySessions()
+  const user = userEvent.setup()
+  renderWith(repo, '/w')
+  expect(await screen.findByText('場次第 1 ／ 2 頁（共 25 筆）')).toBeTruthy()
+  expect(screen.getByRole('heading', {name: '場次：CODE-1'})).toBeTruthy()
+  await user.click(screen.getByRole('button', {name: '下一頁場次'}))
+  expect(await screen.findByText('場次第 2 ／ 2 頁（共 25 筆）')).toBeTruthy()
+  expect(listSessions).toHaveBeenLastCalledWith(1)
+  // 翻頁不會偷偷換掉已選場次
+  expect(await screen.findByRole('heading', {name: '場次：CODE-1'})).toBeTruthy()
+  await user.selectOptions(screen.getByLabelText('選擇場次'), 'S23')
+  expect(await screen.findByRole('heading', {name: '場次：CODE-23'})).toBeTruthy()
+}, SLOW)
+
+it('loads a URL-selected session that is not on the first page', async () => {
+  const {repo, getSession} = await manySessions()
+  renderWith(repo, '/w?session=S24')
+  expect(await screen.findByRole('heading', {name: '場次：CODE-24'})).toBeTruthy()
+  expect(getSession).toHaveBeenCalledWith('S24')
+  expect((screen.getByLabelText('選擇場次') as HTMLSelectElement).value).toBe('S24')
+  expect(screen.queryByRole('heading', {name: '場次：CODE-1'})).toBeNull()
+}, SLOW)
+
+it('never falls back to another session when the URL-selected session cannot be found', async () => {
+  const {repo} = await manySessions()
+  renderWith(repo, '/w?session=S999')
+  expect(await screen.findByText(/無法載入網址指定的場次（S999）/)).toBeTruthy()
+  expect(screen.queryByRole('heading', {name: /^場次：/})).toBeNull()
+  expect((screen.getByLabelText('選擇場次') as HTMLSelectElement).value).toBe('')
+  expect(screen.queryByRole('link', {name: '登記受檢者'})).toBeNull()
 }, SLOW)

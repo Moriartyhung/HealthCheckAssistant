@@ -8,14 +8,14 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../
 import {VISIT_STATUSES} from '../../../types/v2Visit'
 import type {VisitStatus} from '../../../types/v2Visit'
 import {visitStatusText} from './labels'
-import {ErrorMessage, Pager, SessionPicker, SessionSummary, usePatients, useSelectedSession} from './shared'
+import {ErrorMessage, Pager, SessionLookupNotice, SessionPicker, SessionSummary, usePatients, useSelectedSession} from './shared'
 import {useVisitWorkspace, visitKey} from './visitContext'
 
 const PAGE_SIZE = 10
 
 export function VisitListPage() {
   const {repository, basePath, mode} = useVisitWorkspace()
-  const {sessions, list, selected, select} = useSelectedSession()
+  const {sessions, list, selected, select, paging, requested, lookup} = useSelectedSession()
   const {nameOf} = usePatients()
   const [filter, setFilter] = useState<'' | VisitStatus>('')
   const [search, setSearch] = useState('')
@@ -39,9 +39,10 @@ export function VisitListPage() {
       <p>選擇場次，查看開場條件與受檢者檢查進度。</p></div>
     {sessions.isPending && <p role="status">正在載入場次…</p>}
     <ErrorMessage error={sessions.error}/>
-    {sessions.data && !sessions.data.length && <p role="status">目前沒有可查看的場次。</p>}
+    {sessions.data && sessions.data.total === 0 && <p role="status">目前沒有可查看的場次。</p>}
+    <SessionLookupNotice requested={requested} lookup={lookup}/>
+    {(selected || list.length > 0) && <SessionPicker list={list} selected={selected} select={id => {select(id); setPage(0)}} paging={paging}/>}
     {selected && <>
-      <SessionPicker list={list} selected={selected} select={id => {select(id); setPage(0)}}/>
       <SessionSummary session={selected}/>
       <div className="v2-visit-actions">
         {registrable

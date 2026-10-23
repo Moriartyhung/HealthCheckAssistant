@@ -6,7 +6,7 @@ import {Button} from '../../../components/ui/button'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../../../components/ui/table'
 import type {Execution, Task} from '../../../types/v2Visit'
 import {taskStatusText, visitStatusText} from './labels'
-import {ErrorMessage, SessionNotice, SessionPicker, usePatients, useSelectedSession} from './shared'
+import {ErrorMessage, SessionLookupNotice, SessionNotice, SessionPicker, usePatients, useSelectedSession} from './shared'
 import {useVisitWorkspace, visitKey} from './visitContext'
 
 type Action = {kind: 'queue'; task: Task; offeringId: string} | {kind: 'start' | 'complete' | 'abort'; execution: Execution}
@@ -14,7 +14,7 @@ type Action = {kind: 'queue'; task: Task; offeringId: string} | {kind: 'start' |
 export function StationPage() {
   const {repository, basePath, mode} = useVisitWorkspace()
   const client = useQueryClient()
-  const {list, selected, select} = useSelectedSession()
+  const {sessions, list, selected, select, paging, requested, lookup: sessionLookup} = useSelectedSession()
   const {nameOf} = usePatients()
   const sessionId = selected?.sessionId ?? ''
   const executable = !!selected && canExecute(selected)
@@ -55,10 +55,10 @@ export function StationPage() {
     <div className="page-intro"><span className="eyebrow">{mode === 'demo' ? 'V2 DEMO' : 'V2 VISITS'}</span>
       <h1>{mode === 'demo' ? '站點作業（Demo）' : '站點作業'}</h1>
       <p>選擇站點與受檢者，進行排入、開始、完成或中止檢查。不使用相機，以手動輸入登記編號。</p></div>
-    {selected && <>
-      <SessionPicker list={list} selected={selected} select={id => {select(id); setVisitId(''); setInput(''); setCheckpointId('')}}/>
-      <SessionNotice session={selected}/>
-    </>}
+    <ErrorMessage error={sessions.error}/>
+    <SessionLookupNotice requested={requested} lookup={sessionLookup}/>
+    {(selected || list.length > 0) && <SessionPicker list={list} selected={selected} select={id => {select(id); setVisitId(''); setInput(''); setCheckpointId('')}} paging={paging}/>}
+    {selected && <SessionNotice session={selected}/>}
     {!executable && selected && <p className="v2-visit-error" role="alert">此場次不可執行檢查（DRAFT、未核可或未開場），站點操作已停用。</p>}
     <div className="v2-visit-card">
       <div className="v2-visit-row">

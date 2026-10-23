@@ -108,3 +108,23 @@ Android Debug Demo 有「情境」切換：Patient 為 正常／無資料／網�
 | 3 | — | 未規劃 | Android 可信認證（C 類） |
 
 前端的端點清單集中在 `frontend/src/api/v2/plannedEndpoints.ts`。後端完成某個端點後，只要把它改為 `implemented: true`，並在 `httpVisitRepository.ts` 補上呼叫即可。
+
+## 7. 待正式後端整合
+
+以下事項來自 PR #5 的 Codex 審查。本輪**沒有啟用**任何尚未開放的功能，也沒有修改 Java 或 Oracle。
+
+| 項目 | 現況 | 後端開放後前端要做的事 |
+|---|---|---|
+| Visit／Task 正式 API | 前端仍回「功能尚未開放」（`plannedEndpoints.ts` 中 `implemented: false`） | 依正式 DTO 接入 `httpVisitRepository.ts` |
+| Web 獨立 `listTasks` | 目前 `getVisit` 一次回傳 Visit 與 tasks（Demo 用） | 對應 C04 `GET /api/v2/visits/{visitId}/tasks`，在 `VisitRepository` 新增獨立 `listTasks(visitId)` |
+| Android 集合的父資源識別 | 集合只保留項目本身 | 回傳集合時保留父資源 ID（例如 tasks 所屬的 visitId、executions 所屬的 taskId），避免跨受檢者混用 |
+| patientId 查詢與授權 | Patient App 以 patientId 查詢只用於 Demo | 不能把 patientId 當成身分證明；正式查詢必須搭配可信身分授權（C 類） |
+| 權限與資料範圍 | 前端只做顯示層限制 | 正式查詢需符合 `V2_READ`、`V2_VISIT_READ`；DRAFT 場次需 `V2_PREVIEW`；並套用伺服器端的資料範圍限制。前端只負責顯示 403 與範圍外 404，不自行判斷權限 |
+
+### 已修正：正式場次查詢的分頁（PR #5 Codex P2）
+
+- `VisitRepository.listSessions(page)` 回傳後端的 `items`、`total`、`page`、`size`，不再固定第 0 頁。
+- 新增 `getSession(sessionId)`：網址指定的場次不在目前頁面時，以單筆查詢載入。
+- 場次選單新增「上一頁場次／下一頁場次」；翻頁不會改變已選場次。
+- 網址指定的場次查不到時顯示錯誤，**不會默默改選其他場次**。
+- 認證、DRAFT 限制與錯誤處理維持不變。

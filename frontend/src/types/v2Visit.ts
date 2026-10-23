@@ -7,7 +7,7 @@
  * - Web 與 Android 共用 docs/v2/contracts/v2-enums.json，由單元測試比對兩端是否一致。
  * - 後端 Visit／Task／Execution API 尚未實作，正式 DTO 待 Spring Boot 組員核定。
  */
-export type {V2Session, SessionReadiness} from '../api/v2SessionApi'
+export type {V2Session, SessionReadiness, SessionPage} from '../api/v2SessionApi'
 
 export const SESSION_STATUSES = ['DRAFT', 'OPEN', 'CLOSED', 'ARCHIVED'] as const
 export const RULESET_STATUSES = ['DRAFT', 'APPROVED', 'RETIRED', 'ARCHIVE'] as const

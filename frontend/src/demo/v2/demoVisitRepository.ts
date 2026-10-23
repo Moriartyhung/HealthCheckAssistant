@@ -4,6 +4,7 @@
  *
  * 本檔的流程規則多數是【Demo 暫定】，尚未獲後端核定（見 PROVISIONAL 註記與 DTO 清單 #5、#8）。
  */
+import {fromHttpStatus} from '../../api/v2/v2Errors'
 import {VisitRuleError} from '../../api/v2/visitRepository'
 import type {VisitRepository} from '../../api/v2/visitRepository'
 import {canExecute, canRegisterVisit} from '../../api/v2/sessionGates'
@@ -73,7 +74,15 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
   }
 
   return {
-    async listSessions() { return copy(db.sessions) },
+    async listSessions(page) {
+      const size = 20
+      return {items: copy(db.sessions.slice(page * size, page * size + size)), total: db.sessions.length, page, size}
+    },
+    async getSession(sessionId) {
+      const found = db.sessions.find(item => item.sessionId === sessionId)
+      if (!found) throw fromHttpStatus(404)
+      return copy(found)
+    },
     async listExamDefinitions(sessionId) { session(sessionId); return copy(demoExamDefinitions) },
     async listCheckpoints(sessionId) { session(sessionId); return copy(demoCheckpoints) },
     async listOfferings(sessionId) { session(sessionId); return copy(demoOfferings) },

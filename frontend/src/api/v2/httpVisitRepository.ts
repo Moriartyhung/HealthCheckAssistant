@@ -28,24 +28,31 @@ function normalize(error: unknown): V2ApiError {
 }
 
 export function createHttpVisitRepository(sessions: SessionReader, rules: RulesReader): VisitRepository {
-  let cache: V2Session[] = []
-  async function versionOf(sessionId: string) {
-    const found = cache.find(item => item.sessionId === sessionId)
-    if (found) return found.versionCode
-    try { return (await sessions.detail(sessionId, new AbortController().signal)).versionCode } catch (error) { throw normalize(error) }
+  // 已讀過的場次（任何頁面或單筆查詢）；只用來取 versionCode，不作為選取依據。
+  const cache = new Map<string, V2Session>()
+  async function getSession(sessionId: string) {
+    const found = cache.get(sessionId)
+    if (found) return found
+    try {
+      const value = await sessions.detail(sessionId, new AbortController().signal)
+      cache.set(value.sessionId, value)
+      return value
+    } catch (error) { throw normalize(error) }
   }
+  const versionOf = async (sessionId: string) => (await getSession(sessionId)).versionCode
   async function collection(sessionId: string, name: 'exam-definitions' | 'checkpoints' | 'offerings') {
     const versionCode = await versionOf(sessionId)
     try { return (await rules.collection(versionCode, name, new AbortController().signal)).items } catch (error) { throw normalize(error) }
   }
   return {
-    async listSessions() {
+    async listSessions(page) {
       try {
-        const page = await sessions.list('', 0, new AbortController().signal)
-        cache = page.items
-        return page.items
+        const result = await sessions.list('', page, new AbortController().signal)
+        result.items.forEach(item => cache.set(item.sessionId, item))
+        return {items: result.items, total: result.total, page: result.page, size: result.size}
       } catch (error) { throw normalize(error) }
     },
+    getSession,
     async listExamDefinitions(sessionId) {
       return (await collection(sessionId, 'exam-definitions')).map(row => ({
         rulesetId: str(row.rulesetId) ?? '', examDefId: str(row.examDefId) ?? '', examCode: str(row.examCode) ?? '',

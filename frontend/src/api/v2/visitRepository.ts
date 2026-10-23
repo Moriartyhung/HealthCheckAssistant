@@ -1,5 +1,5 @@
 import type {
-  Checkpoint, CreateVisitInput, ExamDefinition, Execution, Offering, PatientOption, V2Session, Visit, VisitDetail,
+  Checkpoint, CreateVisitInput, ExamDefinition, Execution, Offering, PatientOption, SessionPage, V2Session, Visit, VisitDetail,
 } from '../../types/v2Visit'
 
 /**
@@ -12,7 +12,10 @@ import type {
  * 方法對應的規劃路由見 plannedEndpoints.ts；正式 DTO 核定後可能調整簽章。
  */
 export interface VisitRepository {
-  listSessions(): Promise<V2Session[]>
+  /** 依頁碼（0 起算）取得場次；保留後端的 items／total／page／size，不自行截斷或補資料。 */
+  listSessions(page: number): Promise<SessionPage>
+  /** 直接以 ID 取得單一場次（網址指定、但不在目前頁面時使用）；找不到時拋錯，不改選其他場次。 */
+  getSession(sessionId: string): Promise<V2Session>
   listExamDefinitions(sessionId: string): Promise<ExamDefinition[]>
   listCheckpoints(sessionId: string): Promise<Checkpoint[]>
   listOfferings(sessionId: string): Promise<Offering[]>
