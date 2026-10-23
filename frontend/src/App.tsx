@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { HeartPulse, ScanLine, UserRound, ClipboardList, ArrowUpRight, ChevronRight, Sparkles, CalendarDays } from 'lucide-react'
 import { StaffPage } from './pages/staff/StaffPage'
@@ -6,6 +7,7 @@ import { AdminPage } from './pages/admin/AdminPage'
 import { USE_MSW } from './config/runtime'
 import { V2ReadonlyPage } from './pages/admin/V2ReadonlyPage'
 import { V2SessionsPage } from './pages/admin/V2SessionsPage'
+import { v2DemoEnabled } from './demo/demoMode'
 const roles = [
   {path: '/staff', label: '工作人員', detail: '現場檢查作業', icon: ScanLine},
   {path: '/patient', label: '受檢者', detail: '個人健檢進度', icon: UserRound},
@@ -13,22 +15,28 @@ const roles = [
   {path: '/admin/v2', label: 'V2規則查閱', detail: '定義資料唯讀預覽', icon: ClipboardList},
   {path: '/admin/v2/sessions', label: 'V2場次查閱', detail: '場次與開場條件唯讀', icon: CalendarDays},
 ]
+// V2 Demo：只在 npm run dev:demo 時啟用。正式建置時 import.meta.env.DEV 為 false，Demo 程式不會被打包。
+const DemoV2App = import.meta.env.DEV ? lazy(() => import('./demo/v2/DemoV2App')) : null
+const demoRole = import.meta.env.DEV ? {path: '/demo/v2', label: 'V2 Demo', detail: '模擬資料，非正式', icon: Sparkles} : null
 export function App() {
   const location = useLocation()
-  const role = roles.find(item => item.path === location.pathname)
+  const demoEnabled = v2DemoEnabled() && DemoV2App !== null && demoRole !== null
+  const navRoles = demoEnabled && demoRole ? [...roles, demoRole] : roles
+  const onDemo = demoEnabled && location.pathname.startsWith('/demo/v2')
+  const role = navRoles.find(item => item.path === location.pathname) ?? (onDemo && demoRole ? demoRole : undefined)
   return <div className="app-shell">
     <aside className="sidebar">
       <Link className="brand" to="/staff"><span className="brand-mark"><HeartPulse/></span><div>健檢助手<small>HealthCheck Assistant</small></div></Link>
       <div className="nav-caption">工作空間 <span>WORKSPACE</span></div>
-      <nav aria-label="角色頁面">{roles.map(({path, label, detail, icon: Icon}) => <NavLink key={path} to={path} end><Icon/><span>{label}<small>{detail}</small></span><ChevronRight className="nav-arrow"/></NavLink>)}</nav>
+      <nav aria-label="角色頁面">{navRoles.map(({path, label, detail, icon: Icon}) => <NavLink key={path} to={path} end><Icon/><span>{label}<small>{detail}</small></span><ChevronRight className="nav-arrow"/></NavLink>)}</nav>
       <div className="sidebar-note"><span className="note-icon"><HeartPulse/></span><h2>讓每一步，都更安心。</h2><p>從辨識、檢查到完成，<br/>清楚掌握健檢流程。</p><span className="note-line">HEALTH CHECK 2026 <ArrowUpRight/></span></div>
       <div className="sidebar-bottom"><span className="system-dot"/>Frontend Prototype <span>v1</span></div>
     </aside>
     <div className="workspace">
       <header className="topbar"><div className="breadcrumb"><span>健檢現場流程助手</span><ChevronRight/><strong>{role?.label ?? '首頁'}</strong></div><div className="topbar-meta"><span className="today"><CalendarDays/>{new Date().toLocaleDateString('zh-TW', {timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit'})}</span>{USE_MSW && <span className="demo-pill"><span/>DEMO 環境</span>}<span className="profile-mark" aria-hidden="true">HC</span></div></header>
       <main>
-        <Routes><Route path="/" element={<Navigate to="/staff" replace/>}/><Route path="/staff" element={<StaffPage/>}/><Route path="/patient" element={<PatientPage/>}/><Route path="/admin" element={<AdminPage/>}/><Route path="/admin/v2" element={<V2ReadonlyPage/>}/><Route path="/admin/v2/sessions" element={<V2SessionsPage/>}/><Route path="*" element={<div className="page-intro"><h1>找不到此頁面</h1><NavLink to="/staff">返回工作人員頁面</NavLink></div>}/></Routes>
-        {USE_MSW && <div className="demo-note"><Sparkles/><p>目前使用模擬資料，檢查時間固定 10:30。重新整理頁面會重設進度。</p></div>}
+        <Routes><Route path="/" element={<Navigate to="/staff" replace/>}/><Route path="/staff" element={<StaffPage/>}/><Route path="/patient" element={<PatientPage/>}/><Route path="/admin" element={<AdminPage/>}/><Route path="/admin/v2" element={<V2ReadonlyPage/>}/><Route path="/admin/v2/sessions" element={<V2SessionsPage/>}/>{demoEnabled && DemoV2App && <Route path="/demo/v2/*" element={<Suspense fallback={<p role="status">正在載入 V2 Demo…</p>}><DemoV2App/></Suspense>}/>}<Route path="*" element={<div className="page-intro"><h1>找不到此頁面</h1><NavLink to="/staff">返回工作人員頁面</NavLink></div>}/></Routes>
+        {USE_MSW && !onDemo && <div className="demo-note"><Sparkles/><p>目前使用模擬資料，檢查時間固定 10:30。重新整理頁面會重設進度。</p></div>}
       </main>
       <footer><span>HealthCheck Assistant</span><span>清楚掌握每一步 · 2026</span></footer>
     </div>

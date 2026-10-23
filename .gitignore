@@ -28,6 +28,7 @@ target/
 .env.*
 !.env.example
 !frontend/.env.mock
+!frontend/.env.demo
 **/application-local.yml
 **/application-local.yaml
 **/application-local.properties
