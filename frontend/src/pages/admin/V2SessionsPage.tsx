@@ -89,7 +89,35 @@ function SessionWorkspace({reader,disconnect,expire}: {reader:Reader;disconnect:
         <p>開場條件：{capability(ready.canOpen)}</p><p>正式登記條件：{capability(ready.canRegisterVisit)}</p><p>檢查執行條件：{capability(ready.canExecute)}</p><p>排程條件：{capability(ready.schedulingReady)}</p>
         <h3>尚未具備的條件</h3>{ready.blockers.length ? <ul>{ready.blockers.map((b,index)=><li key={`${b.code}-${b.feature}-${index}`}>{reasons[b.code] ?? `未識別條件：${b.code}`} — {features[b.feature] ?? b.feature}<small>（{b.code}／{b.severity}）</small></li>)}</ul> : <p>API 未列出阻擋項；不代表已完成全部營運驗證。</p>}
         <p>容量、營業結束時間與完整移動矩陣以已確認資料為準，本頁不補值。</p>
+        <PreparationReportPanel key={selected} reader={reader} sessionId={selected} expire={expire}/>
       </>}
     </CardContent></Card>}
   </>
+}
+
+const checkStatusText: Record<string,string> = {PASS:'通過',BLOCKED:'未通過',UNKNOWN:'無法判斷',NOT_EVALUATED:'尚未評估'}
+/** 02F-1 準備缺件診斷：按需查詢（不自動呼叫），只呈現，不自行彙總成「可以開場」。 */
+function PreparationReportPanel({reader,sessionId,expire}: {reader:Reader;sessionId:string;expire:()=>void}) {
+  const [requested,setRequested]=useState(false)
+  const report=useQuery({queryKey:['session-preparation',sessionId],enabled:requested,queryFn:({signal})=>reader.preparationReport(sessionId,signal)})
+  useEffect(()=>{if (report.error instanceof V2ReadError && report.error.status===401) expire()},[report.error,expire])
+  return <div className="v2-preparation">
+    <h3>準備缺件診斷（Preparation Report）</h3>
+    {!requested ? <Button variant="outline" onClick={()=>setRequested(true)}>查看缺件診斷</Button>
+      : <Button variant="outline" disabled={report.isFetching} onClick={()=>void report.refetch()}>重新診斷</Button>}
+    {report.isFetching && <p role="status">正在取得準備缺件診斷…</p>}
+    {report.error && <SafeError error={report.error}/>}
+    {report.data && !report.isError && <>
+      <p>評估時間：{show(report.data.evaluatedAt)} · 評估狀態：{report.data.assessmentStatus} · 規則版本 {report.data.versionCode}（修訂 {show(report.data.rulesetRowVersion)}）</p>
+      <p className="v2-warning">診斷只列出這次已檢查的項目，不代表完整營運核准；未通過或無法判斷的項目都不得視為可以開場。</p>
+      {report.data.checks.length ? <Table><caption className="sr-only">準備缺件診斷</caption>
+        <TableHeader><TableRow>{['功能','檢查','欄位','結果','原因代碼','依據'].map(label=><TableHead scope="col" key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+        <TableBody>{report.data.checks.map((c,index)=><TableRow key={`${c.code}-${c.feature}-${index}`}>
+          <TableCell>{features[c.feature] ?? (c.feature==='PREPARATION' ? '準備資料' : `尚待確認：${c.feature}`)}</TableCell>
+          <TableCell>{reasons[c.code] ?? c.code}</TableCell><TableCell>{c.field}</TableCell>
+          <TableCell><span className={`v2-check v2-check-${checkStatusText[c.status] ? c.status.toLowerCase() : 'unknown'}`}>{checkStatusText[c.status] ?? `尚待確認（${c.status}）`}</span></TableCell>
+          <TableCell>{c.reasonCode}</TableCell><TableCell>{show(c.sourceRef)}</TableCell>
+        </TableRow>)}</TableBody></Table> : <p role="status">API 沒有列出任何檢查項目；不代表已完成全部營運驗證。</p>}
+    </>}
+  </div>
 }

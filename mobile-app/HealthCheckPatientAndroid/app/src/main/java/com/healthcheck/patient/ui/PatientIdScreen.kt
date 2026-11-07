@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,7 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PatientIdScreen(vm: PatientViewModel) {
+fun PatientIdScreen(vm: PatientViewModel, onOpenV2Demo: (() -> Unit)? = null) {
     var input by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -90,6 +91,12 @@ fun PatientIdScreen(vm: PatientViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onOpenV2Demo != null) {
+                Spacer(Modifier.height(32.dp))
+                OutlinedButton(onClick = onOpenV2Demo, modifier = Modifier.fillMaxWidth()) {
+                    Text("V2 Demo（模擬資料，Debug 限定）")
+                }
+            }
         }
     }
 

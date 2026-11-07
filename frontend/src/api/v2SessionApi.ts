@@ -13,6 +13,12 @@ export interface V2Session {
   activeCalRev: string | null; stateRev: string; rowVersion: string; readiness: SessionReadiness
 }
 export interface SessionPage {items: V2Session[]; total: number; page: number; size: number}
+/** 02F-1 已實作：GET /api/v2/sessions/{sessionId}/preparation-report。status 未知時畫面保守呈現，不視為 PASS。 */
+export interface PreparationCheck {code: string; feature: string; field: string; status: string; reasonCode: string; sourceRef: string | null}
+export interface PreparationReport {
+  sessionId: string; versionCode: string; rulesetRowVersion: string | null; sessionRowVersion: string; stateRev: string
+  activeCalRev: string | null; evaluatedAt: string; assessmentStatus: string; readiness: SessionReadiness; checks: PreparationCheck[]
+}
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const id = (value: unknown): value is string => typeof value === 'string' && /^[1-9][0-9]{0,18}$/.test(value)
 const revision = (value: unknown) => typeof value === 'string' && /^(0|[1-9][0-9]{0,18})$/.test(value)
@@ -67,6 +73,16 @@ export function createV2SessionReader(username: string, password: string) {
     async readiness(sessionId: string, signal: AbortSignal) {
       if (!id(sessionId)) throw new V2ReadError(400)
       return readiness(await get(`/${sessionId}/readiness`, signal), sessionId)
+    },
+    async preparationReport(sessionId: string, signal: AbortSignal): Promise<PreparationReport> {
+      if (!id(sessionId)) throw new V2ReadError(400)
+      const body = await get(`/${sessionId}/preparation-report`, signal)
+      if (!record(body) || body.sessionId !== sessionId || typeof body.versionCode !== 'string' || !nullable(body.rulesetRowVersion)
+        || !revision(body.sessionRowVersion) || !revision(body.stateRev) || !nullable(body.activeCalRev)
+        || typeof body.evaluatedAt !== 'string' || typeof body.assessmentStatus !== 'string' || !Array.isArray(body.checks)
+        || body.checks.some(c => !record(c) || ['code','feature','field','status','reasonCode'].some(key => typeof c[key] !== 'string') || !nullable(c.sourceRef))) throw new V2ReadError(500)
+      readiness(body.readiness, sessionId)
+      return body as unknown as PreparationReport
     },
   }
 }

@@ -92,7 +92,7 @@ it('walks register → check-in → station work → finish entirely in memory',
   await user.click(within(row).getByRole('link', {name: '查看 DEMO-P01 的檢查進度'}))
   await screen.findByText('必做項目完成 3 / 3（100%）')
   await user.click(screen.getByRole('button', {name: '結束受檢（模擬）'}))
-  await screen.findByText('已完成', {selector: '.v2-demo-status'})
+  await screen.findByText('已完成', {selector: '.v2-visit-status'})
   expect(fetchSpy).not.toHaveBeenCalled()
 }, SLOW)
 

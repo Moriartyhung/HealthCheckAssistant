@@ -8,8 +8,8 @@ import {createDemoVisitRepository, toTaipeiIso} from './demoVisitRepository'
 const fixedNow = () => new Date('2026-11-02T01:30:00Z')
 const repo = () => createDemoVisitRepository({now: fixedNow})
 const input = (patientId: string, examCodes: string[]) => ({
-  patientId, occurrenceNo: 1, releaseAt: null, dueAt: null, mobilityProfile: null, demandSourceRef: null,
-  examRequirements: examCodes.map(examCode => ({examCode, occurrenceNo: 1, variantCode: 'UNKNOWN' as const, required: true, earliestStartAt: null, latestEndAt: null})),
+  patientId, occurrenceNo: '1', releaseAt: null, dueAt: null, mobilityProfile: null, demandSourceRef: null,
+  examRequirements: examCodes.map(examCode => ({examCode, occurrenceNo: '1', variantCode: 'UNKNOWN' as const, required: true, earliestStartAt: null, latestEndAt: null})),
 })
 async function rejected(promise: Promise<unknown>) {
   try { await promise } catch (error) { expect(error).toBeInstanceOf(VisitRuleError); return (error as VisitRuleError).code }
@@ -50,7 +50,7 @@ it('runs check-in, queue, start, complete with provisional ordering rules', asyn
   expect(await rejected(r.queueTask(blood.taskId, 'DEMO-O3'))).toBe('FLOW_ORDER')
   expect(await rejected(r.queueTask(first.taskId, 'DEMO-O3'))).toBe('OFFERING_MISMATCH')
   const queued = await r.queueTask(first.taskId, 'DEMO-O1')
-  expect(queued).toMatchObject({status: 'QUEUED', attemptNo: 1, startedAt: null})
+  expect(queued).toMatchObject({status: 'QUEUED', attemptNo: '1', startedAt: null})
   expect(await rejected(r.queueTask(blood.taskId, 'DEMO-O3'))).toBe('VISIT_BUSY')
   await r.startExecution(queued.executionId)
   const done = await r.completeExecution(queued.executionId)
@@ -68,7 +68,7 @@ it('returns an aborted task to PENDING (provisional) and numbers the retry as a 
   expect(aborted.status).toBe('ABORTED')
   expect((await r.getVisit('DEMO-V1')).tasks.find(task => task.taskId === 'DEMO-T3')?.status).toBe('PENDING')
   const retry = await r.queueTask('DEMO-T3', 'DEMO-O3')
-  expect(retry.attemptNo).toBe(2)
+  expect(retry.attemptNo).toBe('2')
   expect(await rejected(r.completeExecution(retry.executionId))).toBe('EXECUTION_NOT_IN_PROGRESS')
 })
 
@@ -93,4 +93,13 @@ it('keeps each repository instance isolated and returns copies', async () => {
   await a.createVisit('DEMO-S2', input('DEMO-P01', ['DEMO-EX02']))
   expect(await b.listVisits('DEMO-S2')).toHaveLength(1)
   expect(computeProgress((await b.getVisit('DEMO-V1')).tasks)).toEqual({requiredCompleted: 2, requiredTotal: 5, percent: 40})
+})
+
+it('lists executions per task (D01 shape) and never stores patient names on visits', async () => {
+  const r = repo()
+  const executions = await r.listExecutions('DEMO-T1')
+  expect(executions.map(item => item.attemptNo)).toEqual(['1'])
+  expect(await r.listExecutions('DEMO-T3')).toEqual([])
+  expect(Object.keys(await r.getVisit('DEMO-V1'))).not.toContain('patientName')
+  expect(await rejected(r.createVisit('DEMO-S2', {...input('DEMO-P03', ['DEMO-EX02']), occurrenceNo: '0'}))).toBe('INVALID_OCCURRENCE')
 })
