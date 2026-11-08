@@ -1,0 +1,638 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		32243F4A074D631E12FC6695 /* HealthCheckCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5882ECA46E15F10890FCF449 /* HealthCheckCore */; };
+		A7F86E791A6A2F16BB49760F /* HealthCheckCore in Frameworks */ = {isa = PBXBuildFile; productRef = F54CFBCA1A6A88F57D54BAEA /* HealthCheckCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		D95C147B3FD44630E148DCC3 /* PatientApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PatientApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1B532915751AB76075800F8 /* StaffApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StaffApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		42ADC1A770FC4D130D64F919 /* PatientAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PatientAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A51F1B705608E35285F1250F /* StaffAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StaffAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		16FEF50F2FDDAA3D1826A8EF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 09B8811D5F4AA16934867C6E;
+			remoteInfo = PatientApp;
+		};
+		63368F67E511715A4F2423E3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1E94D3A61A7274FE858166EA;
+			remoteInfo = StaffApp;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		63EF738031CA4DC3ED0CD076 /* PatientApp */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PatientApp;
+			sourceTree = "<group>";
+		};
+		0EE2FEFC41D77982AFC31ADB /* StaffApp */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = StaffApp;
+			sourceTree = "<group>";
+		};
+		C23D867468C45A1A30C39B88 /* PatientAppUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PatientAppUITests;
+			sourceTree = "<group>";
+		};
+		CA6365AC6222B530911A616A /* StaffAppUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = StaffAppUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7D972D4A8FE1BF2F7B5B30FE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				32243F4A074D631E12FC6695 /* HealthCheckCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D20D5C25F0D817087391623A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7F86E791A6A2F16BB49760F /* HealthCheckCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1694ECFE8A5CA15E952E83FE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BE679558769B76C73F95C777 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		8D3FC6DB5D0827F168A73277 = {
+			isa = PBXGroup;
+			children = (
+				63EF738031CA4DC3ED0CD076 /* PatientApp */,
+				0EE2FEFC41D77982AFC31ADB /* StaffApp */,
+				C23D867468C45A1A30C39B88 /* PatientAppUITests */,
+				CA6365AC6222B530911A616A /* StaffAppUITests */,
+				1BADDC1D73C1A20F347483E1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1BADDC1D73C1A20F347483E1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D95C147B3FD44630E148DCC3 /* PatientApp.app */,
+				D1B532915751AB76075800F8 /* StaffApp.app */,
+				42ADC1A770FC4D130D64F919 /* PatientAppUITests.xctest */,
+				A51F1B705608E35285F1250F /* StaffAppUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		09B8811D5F4AA16934867C6E /* PatientApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 47174EE518EF5763B8455DE7 /* Build configuration list for PBXNativeTarget "PatientApp" */;
+			buildPhases = (
+				3C696EDF3772E2DA71F8A747 /* Sources */,
+				7D972D4A8FE1BF2F7B5B30FE /* Frameworks */,
+				C96999680C102878795A7982 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				63EF738031CA4DC3ED0CD076 /* PatientApp */,
+			);
+			name = PatientApp;
+			packageProductDependencies = (
+				5882ECA46E15F10890FCF449 /* HealthCheckCore */,
+			);
+			productName = PatientApp;
+			productReference = D95C147B3FD44630E148DCC3 /* PatientApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		1E94D3A61A7274FE858166EA /* StaffApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 71421D6281161E0F29322B2E /* Build configuration list for PBXNativeTarget "StaffApp" */;
+			buildPhases = (
+				C99AEC2936C8A7FCAD18C23E /* Sources */,
+				D20D5C25F0D817087391623A /* Frameworks */,
+				90ED2841AD7DA93BF3A090F9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0EE2FEFC41D77982AFC31ADB /* StaffApp */,
+			);
+			name = StaffApp;
+			packageProductDependencies = (
+				F54CFBCA1A6A88F57D54BAEA /* HealthCheckCore */,
+			);
+			productName = StaffApp;
+			productReference = D1B532915751AB76075800F8 /* StaffApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		1E1CF351760997E89707D046 /* PatientAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 31FCFA4823F4694130D005A6 /* Build configuration list for PBXNativeTarget "PatientAppUITests" */;
+			buildPhases = (
+				CB7EC3D3B825C0DA31244C54 /* Sources */,
+				1694ECFE8A5CA15E952E83FE /* Frameworks */,
+				3D1033BBFA95F79332F6B0BD /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C2C52EB80FA6FCC33F4D6D09 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C23D867468C45A1A30C39B88 /* PatientAppUITests */,
+			);
+			name = PatientAppUITests;
+			packageProductDependencies = (
+			);
+			productName = PatientAppUITests;
+			productReference = 42ADC1A770FC4D130D64F919 /* PatientAppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		258939CE646F52EF748B450A /* StaffAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CFCBA0021C35783C13FF4F65 /* Build configuration list for PBXNativeTarget "StaffAppUITests" */;
+			buildPhases = (
+				F2E72DEA898CE4D44B63DA06 /* Sources */,
+				BE679558769B76C73F95C777 /* Frameworks */,
+				FC32013FE7D1113B0CF42ED2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AEC9A768EDD14ADB8F626C03 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CA6365AC6222B530911A616A /* StaffAppUITests */,
+			);
+			name = StaffAppUITests;
+			packageProductDependencies = (
+			);
+			productName = StaffAppUITests;
+			productReference = A51F1B705608E35285F1250F /* StaffAppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					09B8811D5F4AA16934867C6E = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					1E94D3A61A7274FE858166EA = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					1E1CF351760997E89707D046 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 09B8811D5F4AA16934867C6E;
+					};
+					258939CE646F52EF748B450A = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 1E94D3A61A7274FE858166EA;
+					};
+				};
+			};
+			buildConfigurationList = ADD3EDE971004D3249A2A24C /* Build configuration list for PBXProject "HealthCheckiOS" */;
+			developmentRegion = "zh-Hant";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hant",
+				Base,
+			);
+			mainGroup = 8D3FC6DB5D0827F168A73277;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				BF62D5750C54C30193F7CDCF /* XCLocalSwiftPackageReference "HealthCheckCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 1BADDC1D73C1A20F347483E1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				09B8811D5F4AA16934867C6E /* PatientApp */,
+				1E94D3A61A7274FE858166EA /* StaffApp */,
+				1E1CF351760997E89707D046 /* PatientAppUITests */,
+				258939CE646F52EF748B450A /* StaffAppUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C96999680C102878795A7982 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		90ED2841AD7DA93BF3A090F9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3D1033BBFA95F79332F6B0BD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC32013FE7D1113B0CF42ED2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3C696EDF3772E2DA71F8A747 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C99AEC2936C8A7FCAD18C23E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CB7EC3D3B825C0DA31244C54 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F2E72DEA898CE4D44B63DA06 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C2C52EB80FA6FCC33F4D6D09 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 09B8811D5F4AA16934867C6E /* PatientApp */;
+			targetProxy = 16FEF50F2FDDAA3D1826A8EF /* PBXContainerItemProxy */;
+		};
+		AEC9A768EDD14ADB8F626C03 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1E94D3A61A7274FE858166EA /* StaffApp */;
+			targetProxy = 63368F67E511715A4F2423E3 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		59233E4D684FB5A1A72525B8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		8D5ED1041709BB7FC1DE2B10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D016BDCF04AD5AEBDC8543D1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Debug-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "健檢助手";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "連線到健檢現場的 Backend 伺服器以查詢健檢進度。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.healthcheck.patient.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		51CCA947CD71B0089D94E00E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Release-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "健檢助手";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "連線到健檢現場的 Backend 伺服器以查詢健檢進度。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.healthcheck.patient.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		832B0E8A82322D9290D66BF2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Debug-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "健檢站點";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
+				INFOPLIST_KEY_NSCameraUsageDescription = "需要使用相機掃描受檢者與檢查站的 QR Code；不會拍照或儲存影像。";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "連線到健檢現場的 Backend 伺服器以確認檢查資格。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.healthcheck.staff.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		D6A58A716470A5F565097384 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Release-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "健檢站點";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.medical";
+				INFOPLIST_KEY_NSCameraUsageDescription = "需要使用相機掃描受檢者與檢查站的 QR Code；不會拍照或儲存影像。";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "連線到健檢現場的 Backend 伺服器以確認檢查資格。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.healthcheck.staff.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		8DDCC1E47267819F6B567EA0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.healthcheck.patient.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = PatientApp;
+			};
+			name = Debug;
+		};
+		46F165B598482C9F48B7D5C1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.healthcheck.patient.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = PatientApp;
+			};
+			name = Release;
+		};
+		322810369B4DC312F77836D1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.healthcheck.staff.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = StaffApp;
+			};
+			name = Debug;
+		};
+		3F82CCA63712A9F8A6A93E7A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.healthcheck.staff.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = StaffApp;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		ADD3EDE971004D3249A2A24C /* Build configuration list for PBXProject "HealthCheckiOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				59233E4D684FB5A1A72525B8 /* Debug */,
+				8D5ED1041709BB7FC1DE2B10 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		47174EE518EF5763B8455DE7 /* Build configuration list for PBXNativeTarget "PatientApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D016BDCF04AD5AEBDC8543D1 /* Debug */,
+				51CCA947CD71B0089D94E00E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		71421D6281161E0F29322B2E /* Build configuration list for PBXNativeTarget "StaffApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				832B0E8A82322D9290D66BF2 /* Debug */,
+				D6A58A716470A5F565097384 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		31FCFA4823F4694130D005A6 /* Build configuration list for PBXNativeTarget "PatientAppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8DDCC1E47267819F6B567EA0 /* Debug */,
+				46F165B598482C9F48B7D5C1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CFCBA0021C35783C13FF4F65 /* Build configuration list for PBXNativeTarget "StaffAppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				322810369B4DC312F77836D1 /* Debug */,
+				3F82CCA63712A9F8A6A93E7A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		BF62D5750C54C30193F7CDCF /* XCLocalSwiftPackageReference "HealthCheckCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = HealthCheckCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5882ECA46E15F10890FCF449 /* HealthCheckCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BF62D5750C54C30193F7CDCF /* XCLocalSwiftPackageReference "HealthCheckCore" */;
+			productName = HealthCheckCore;
+		};
+		F54CFBCA1A6A88F57D54BAEA /* HealthCheckCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BF62D5750C54C30193F7CDCF /* XCLocalSwiftPackageReference "HealthCheckCore" */;
+			productName = HealthCheckCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}
