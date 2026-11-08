@@ -25,13 +25,17 @@ public class VisitReadController {
             @RequestParam(required=false,name="page") String page,@RequestParam(required=false,name="size") String size,
             HttpServletRequest request,HttpServletResponse response) {
         var access=access(request,response);
-        return service.visits(id,page,size,access);
+        var result=service.visits(id,page,size,access);
+        authorization.verifyStillAuthorized(request,access);
+        return result;
     }
     @GetMapping("/visits/{visitId}/tasks")
     public TaskListResponse tasks(@PathVariable("visitId") String id,
             @RequestParam(required=false,name="page") String page,@RequestParam(required=false,name="size") String size,
             HttpServletRequest request,HttpServletResponse response) {
         var access=access(request,response);
-        return service.tasks(id,page,size,access);
+        var result=service.tasks(id,page,size,access);
+        authorization.verifyStillAuthorized(request,access);
+        return result;
     }
 }

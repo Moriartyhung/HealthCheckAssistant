@@ -19,5 +19,9 @@ public class VisitReadAuthorization {
         if(!principal.getName().equals(scope.subject())) throw forbidden();
         return new Access(read.preview(),scope);
     }
+    /** Re-resolve before returning data; a revoked or narrowed grant must not release the old query snapshot. */
+    public void verifyStillAuthorized(HttpServletRequest request,Access original) {
+        if(!original.equals(require(request))) throw forbidden();
+    }
     static V2ApiException forbidden() { return new V2ApiException(403,"FORBIDDEN","無權查詢此資料"); }
 }
