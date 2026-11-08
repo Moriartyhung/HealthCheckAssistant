@@ -10,7 +10,7 @@ struct V2ReadClient: Sendable {
 
     /// 已實作 S01：GET /api/v2/sessions
     func listSessions(authorization: String, page: Int = 0, size: Int = 20) async throws -> V2SessionPage {
-        try await get("api/v2/sessions", query: pageQuery(page, size), authorization: authorization)
+        try await get("api/v2/sessions", query: try pageQuery(page, size), authorization: authorization)
     }
 
     /// 已實作 S02：GET /api/v2/sessions/{sessionId}
@@ -37,17 +37,22 @@ struct V2ReadClient: Sendable {
     /// 已實作 02F-2：GET /api/v2/sessions/{sessionId}/visits（只接受 page、size）
     func listVisits(authorization: String, sessionId: String, page: Int = 0, size: Int = 20) async throws -> V2VisitList {
         try requireID(sessionId)
-        return try await get("api/v2/sessions/\(sessionId)/visits", query: pageQuery(page, size), authorization: authorization)
+        let result: V2VisitList = try await get("api/v2/sessions/\(sessionId)/visits", query: try pageQuery(page, size), authorization: authorization)
+        try V2Pagination.visits(result, sessionId: sessionId, page: page, size: size)
+        return result
     }
 
     /// 已實作 02F-2：GET /api/v2/visits/{visitId}/tasks（只接受 page、size）
     func listTasks(authorization: String, visitId: String, page: Int = 0, size: Int = 20) async throws -> V2TaskList {
         try requireID(visitId)
-        return try await get("api/v2/visits/\(visitId)/tasks", query: pageQuery(page, size), authorization: authorization)
+        let result: V2TaskList = try await get("api/v2/visits/\(visitId)/tasks", query: try pageQuery(page, size), authorization: authorization)
+        try V2Pagination.tasks(result, visitId: visitId, page: page, size: size)
+        return result
     }
 
-    private func pageQuery(_ page: Int, _ size: Int) -> [URLQueryItem] {
-        [URLQueryItem(name: "page", value: String(page)), URLQueryItem(name: "size", value: String(size))]
+    private func pageQuery(_ page: Int, _ size: Int) throws -> [URLQueryItem] {
+        try V2Pagination.requireRequest(page: page, size: size)
+        return [URLQueryItem(name: "page", value: String(page)), URLQueryItem(name: "size", value: String(size))]
     }
 
     /// 契約：ID 必須是 1～19 位正十進位字串，否則不送請求。

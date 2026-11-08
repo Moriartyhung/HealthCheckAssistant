@@ -14,7 +14,7 @@ object V2ApiFactory {
     fun <T> create(baseUrl: String, type: Class<T>): T = Retrofit.Builder()
         .baseUrl(baseUrl)
         .client(OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build())
-        .addConverterFactory(GsonConverterFactory.create())
+        .addConverterFactory(GsonConverterFactory.create(v2ContractGson()))
         .build()
         .create(type)
 }

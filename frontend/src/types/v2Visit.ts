@@ -5,7 +5,7 @@
  * - 欄位依 docs/v2/phase-02f/03_frontend_shared_api_contract.md 的草案：ID、revision、occurrenceNo、attemptNo 一律用十進位字串；
  *   Visit 不含姓名。狀態值依 V2000_003_checks.sql。
  * - Web 與 Android 共用 docs/v2/contracts/v2-enums.json，由單元測試比對兩端是否一致。
- * - 後端 Visit／Task／Execution API 尚未實作，正式 DTO 待 Spring Boot 組員核定。
+ * - Visit／Task 唯讀 DTO 已對齊後端；正式 Web 呼叫仍未開放。Execution／寫入維持草案。
  */
 export type {V2Session, SessionReadiness, SessionPage} from '../api/v2SessionApi'
 
@@ -43,14 +43,14 @@ export interface Checkpoint { checkpointId: string; checkpointCode: string; chec
 /** 對齊已實作 OfferingResponse 的部分欄位。 */
 export interface Offering { offeringId: string; examDefId: string; checkpointId: string; examCode: string; checkpointCode: string }
 
-/** 【草案】HC_VISIT。沒有姓名欄位。 */
+/** HC_VISIT 唯讀 DTO；沒有姓名欄位。 */
 export interface Visit {
   visitId: string; sessionId: string; rulesetId: string; patientId: string; occurrenceNo: string
   flowMode: FlowMode; status: VisitStatus; arrivalSeq: string | null
   checkedInAt: string | null; releaseAt: string | null; dueAt: string | null
   mobilityProfile: string | null; rowVersion: string
 }
-/** 【草案】HC_VISIT_EXAM（附同版 examCode／examName）。 */
+/** HC_VISIT_EXAM 唯讀 DTO（附同版 examCode／examName）。 */
 export interface Task {
   taskId: string; visitId: string; sessionId: string; rulesetId: string; examDefId: string
   examCode: string; examName: string; occurrenceNo: string; variantCode: VariantCode; required: boolean
@@ -64,7 +64,13 @@ export interface Execution {
   queuedAt: string | null; startedAt: string | null; endedAt: string | null
   sourceKind: SourceKind; rowVersion: string
 }
-/** 【未核定】Visit + tasks 的組合；正式是否嵌入 tasks 待後端決定（Demo 先這樣組）。 */
+/** 後端分頁 envelope，保留父層版本與分頁資訊（空頁亦有）。 */
+export interface VisitPage {
+  sessionId: string; rulesetId: string; versionCode: string
+  items: Visit[]; total: number; page: number; size: number
+}
+export interface TaskPage extends Omit<VisitPage, 'items'> { visitId: string; items: Task[] }
+/** 僅供 UI 的明確組合模型；後端 Visit DTO 不內嵌 tasks。 */
 export interface VisitDetail extends Visit { tasks: Task[] }
 
 export const VISIT_FIELDS = ['visitId', 'sessionId', 'rulesetId', 'patientId', 'occurrenceNo', 'flowMode', 'status', 'arrivalSeq', 'checkedInAt', 'releaseAt', 'dueAt', 'mobilityProfile', 'rowVersion'] as const satisfies readonly (keyof Visit)[]

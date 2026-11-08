@@ -1,3 +1,4 @@
+import {readVisitDetail} from '../../api/v2/visitReadAdapter'
 import {expect, it} from 'vitest'
 import {VisitRuleError} from '../../api/v2/visitRepository'
 import {canExecute, canRegisterVisit} from '../../api/v2/sessionGates'
@@ -55,7 +56,7 @@ it('runs check-in, queue, start, complete with provisional ordering rules', asyn
   await r.startExecution(queued.executionId)
   const done = await r.completeExecution(queued.executionId)
   expect(done.status).toBe('COMPLETED')
-  expect((await r.getVisit(visit.visitId)).tasks[0]).toMatchObject({status: 'COMPLETED', completedAt: done.endedAt})
+  expect((await readVisitDetail(r, visit.visitId)).tasks[0]).toMatchObject({status: 'COMPLETED', completedAt: done.endedAt})
   expect(await rejected(r.queueTask(last.taskId, 'DEMO-O7'))).toBe('FLOW_ORDER')
   expect(await rejected(r.finishVisit(visit.visitId))).toBe('REQUIRED_TASKS_PENDING')
 })
@@ -66,7 +67,7 @@ it('returns an aborted task to PENDING (provisional) and numbers the retry as a 
   expect(await rejected(r.abortExecution(queued.executionId, '  '))).toBe('ABORT_REASON_REQUIRED')
   const aborted = await r.abortExecution(queued.executionId, '受檢者暫離')
   expect(aborted.status).toBe('ABORTED')
-  expect((await r.getVisit('DEMO-V1')).tasks.find(task => task.taskId === 'DEMO-T3')?.status).toBe('PENDING')
+  expect((await readVisitDetail(r, 'DEMO-V1')).tasks.find(task => task.taskId === 'DEMO-T3')?.status).toBe('PENDING')
   const retry = await r.queueTask('DEMO-T3', 'DEMO-O3')
   expect(retry.attemptNo).toBe('2')
   expect(await rejected(r.completeExecution(retry.executionId))).toBe('EXECUTION_NOT_IN_PROGRESS')
@@ -79,7 +80,7 @@ it('finishes a visit only after every required task is completed, never automati
     await r.startExecution(queued.executionId)
     await r.completeExecution(queued.executionId)
   }
-  const before = await r.getVisit('DEMO-V1')
+  const before = await readVisitDetail(r, 'DEMO-V1')
   expect(before.status).toBe('CHECKED_IN')
   expect(computeProgress(before.tasks)).toEqual({requiredCompleted: 5, requiredTotal: 5, percent: 100})
   expect((await r.finishVisit('DEMO-V1')).status).toBe('FINISHED')
@@ -87,12 +88,12 @@ it('finishes a visit only after every required task is completed, never automati
 
 it('keeps each repository instance isolated and returns copies', async () => {
   const a = repo(), b = repo()
-  const visit = await a.getVisit('DEMO-V1')
+  const visit = await readVisitDetail(a, 'DEMO-V1')
   visit.tasks[0].status = 'CANCELLED'
-  expect((await a.getVisit('DEMO-V1')).tasks[0].status).toBe('COMPLETED')
+  expect((await readVisitDetail(a, 'DEMO-V1')).tasks[0].status).toBe('COMPLETED')
   await a.createVisit('DEMO-S2', input('DEMO-P01', ['DEMO-EX02']))
-  expect(await b.listVisits('DEMO-S2')).toHaveLength(1)
-  expect(computeProgress((await b.getVisit('DEMO-V1')).tasks)).toEqual({requiredCompleted: 2, requiredTotal: 5, percent: 40})
+  expect((await b.listVisits('DEMO-S2')).items).toHaveLength(1)
+  expect(computeProgress((await readVisitDetail(b, 'DEMO-V1')).tasks)).toEqual({requiredCompleted: 2, requiredTotal: 5, percent: 40})
 })
 
 it('lists executions per task (D01 shape) and never stores patient names on visits', async () => {
@@ -100,6 +101,6 @@ it('lists executions per task (D01 shape) and never stores patient names on visi
   const executions = await r.listExecutions('DEMO-T1')
   expect(executions.map(item => item.attemptNo)).toEqual(['1'])
   expect(await r.listExecutions('DEMO-T3')).toEqual([])
-  expect(Object.keys(await r.getVisit('DEMO-V1'))).not.toContain('patientName')
+  expect(Object.keys(await readVisitDetail(r, 'DEMO-V1'))).not.toContain('patientName')
   expect(await rejected(r.createVisit('DEMO-S2', {...input('DEMO-P03', ['DEMO-EX02']), occurrenceNo: '0'}))).toBe('INVALID_OCCURRENCE')
 })

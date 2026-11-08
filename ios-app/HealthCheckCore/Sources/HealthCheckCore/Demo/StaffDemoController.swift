@@ -148,10 +148,11 @@ public final class StaffDemoController {
             return
         }
         let repository = self.repository
-        let visits = try await repository.listVisits(sessionId: sessionId)
+        guard let session = sessions.first(where: { $0.sessionId == sessionId }) else { throw V2Error.notFound }
+        let visits = try await repository.listVisits(session: session)
         var tasksByVisit: [String: [V2Task]] = [:]
         for visit in visits {
-            tasksByVisit[visit.visitId] = try await repository.listTasks(visitId: visit.visitId)
+            tasksByVisit[visit.visitId] = try await repository.listTasks(visit: visit, session: session)
         }
         var executionsByTask: [String: [V2Execution]] = [:]
         for task in tasksByVisit.values.flatMap({ $0 }) {

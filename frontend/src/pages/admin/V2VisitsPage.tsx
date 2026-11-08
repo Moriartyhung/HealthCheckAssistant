@@ -1,7 +1,7 @@
 /**
  * V2 受檢者作業（正式模式）。
  * - 帳密只存在本頁記憶體，與規則查閱、場次查閱頁不共用；離開、登出或 pagehide 即清除。
- * - 場次與規則定義透過已實作的 GET API 取得；Visit／Task／Execution 尚無後端 API，畫面顯示「API 尚未提供」，
+ * - 場次與規則定義透過已實作的 GET API 取得；Visit／Task 後端唯讀已實作但 Web 尚未開放，畫面顯示「API 尚未開放」，
  *   不會改用 Demo 資料，也不會假裝送出成功。
  */
 import {useEffect, useState} from 'react'
@@ -34,13 +34,13 @@ export function V2VisitsPage() {
     }
     setUsername(''); setPassword('')
   }
-  const pending = Object.values(V2_ENDPOINTS).filter(item => !item.implemented)
+  const pending = Object.values(V2_ENDPOINTS).filter(item => !item.frontendAvailable)
   return <section className="v2-visit">
     <div className="v2-readonly">
     <div className="page-intro"><span className="eyebrow">V2 VISITS</span><h1>V2 受檢者作業（正式 API）</h1><p>受檢者登記、檢查進度與站點作業。</p></div>
     <p className="v2-notice">正式模式：資料來自後端 API，不使用 Demo 資料。帳密只留在本頁記憶體，離開、登出或重新整理即清除。</p>
-    <details className="v2-warning"><summary>尚待後端提供的 API（{pending.length} 項）：受檢者列表、登記、報到與站點操作目前只有介面。</summary>
-      <ul>{pending.map(item => <li key={item.id + item.path}>{item.id} {item.method} {item.path} — {item.note}</li>)}</ul>
+    <details className="v2-warning"><summary>正式 Web 尚未開放的 API（{pending.length} 項）：後端已有 Visit／Task 唯讀契約；正式 Web 仍維持封鎖。</summary>
+      <ul>{pending.map(item => <li key={item.id + item.path}>{item.id} {item.method} {item.path} — {item.note}（{item.backendImplemented ? '後端已實作；Web 尚未開放' : '後端尚未實作；Web 尚未開放'}）</li>)}</ul>
     </details>
     {!v2LocalEnabled() && <p role="alert">僅限本機 Vite 開發且關閉 MSW；正式建置不提供測試認證。</p>}
     {v2LocalEnabled() && workspace && <div className="v2-controls"><Button variant="outline" onClick={disconnect}>登出並清除</Button></div>}

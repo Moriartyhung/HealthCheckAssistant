@@ -4,7 +4,7 @@ import type {VisitRepository} from '../../../api/v2/visitRepository'
 /**
  * 受檢者作業頁面的執行環境。
  * - mode='demo'：資料來自記憶體 Demo Repository，按鈕與訊息加註「（模擬）」。
- * - mode='official'：資料來自正式 HTTP Repository；尚未有後端 API 的功能會顯示「API 尚未提供」，不會改用 Demo 資料。
+ * - mode='official'：資料來自正式 HTTP Repository；尚未開放的功能會顯示「API 尚未開放」，不會改用 Demo 資料。
  */
 export interface VisitWorkspace { repository: VisitRepository; basePath: string; mode: 'demo' | 'official' }
 

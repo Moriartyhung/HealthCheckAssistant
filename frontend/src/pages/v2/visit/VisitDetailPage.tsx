@@ -1,5 +1,6 @@
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {Link, useParams} from 'react-router-dom'
+import {Link, useParams, useSearchParams} from 'react-router-dom'
+import {readVisitDetail} from '../../../api/v2/visitReadAdapter'
 import {canExecute} from '../../../api/v2/sessionGates'
 import {computeProgress, pendingRequiredTasks} from '../../../api/v2/visitProgress'
 import {Button} from '../../../components/ui/button'
@@ -13,10 +14,12 @@ import {useVisitWorkspace, visitKey} from './visitContext'
 export function VisitDetailPage() {
   const {visitId = ''} = useParams()
   const {repository, basePath, mode} = useVisitWorkspace()
+  const [params] = useSearchParams()
+  const requestedSession = params.get('session') ?? ''
   const sim = useSimSuffix()
   const client = useQueryClient()
   const {nameOf} = usePatients()
-  const visit = useQuery({queryKey: visitKey(mode, 'visit', visitId), queryFn: () => repository.getVisit(visitId)})
+  const visit = useQuery({queryKey: visitKey(mode, 'visit', visitId, requestedSession), queryFn: async () => readVisitDetail(repository, visitId, requestedSession ? await repository.getSession(requestedSession) : undefined)})
   const sessionId = visit.data?.sessionId ?? ''
   const sessionQuery = useQuery({queryKey: visitKey(mode, 'session', sessionId), enabled: !!sessionId, queryFn: () => repository.getSession(sessionId)})
   const taskIds = (visit.data?.tasks ?? []).map(task => task.taskId)

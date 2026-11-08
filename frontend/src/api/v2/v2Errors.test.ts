@@ -25,7 +25,7 @@ it('keeps only safe V2ErrorResponse fields and never reflects raw backend text',
 it('describes not-yet-implemented APIs, demo rule rejections and unknown errors', () => {
   const missing = notAvailable('C02 GET /api/v2/sessions/{id}/visits', '受檢者列表')
   expect(missing).toBeInstanceOf(V2ApiError)
-  expect(describeV2Error(missing).title).toBe('API 尚未提供')
+  expect(describeV2Error(missing).title).toBe('API 尚未開放')
   expect(describeV2Error(new VisitRuleError('FLOW_ORDER', '請先完成首站服務（暫定規則）。'))).toEqual({title: '操作被拒絕', message: '請先完成首站服務（暫定規則）。'})
   expect(describeV2Error({status: 403}).title).toBe('權限不足')
   expect(describeV2Error(new Error('stack trace with secrets')).message).not.toContain('secrets')

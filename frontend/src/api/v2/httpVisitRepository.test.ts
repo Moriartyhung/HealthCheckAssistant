@@ -38,7 +38,7 @@ it('reads sessions and ruleset definitions through the existing implemented GET 
 it('rejects every not-yet-implemented Visit／Task／Execution call without sending a request or faking success', async () => {
   const repo = createHttpVisitRepository(...readers())
   const calls: [string, () => Promise<unknown>][] = [
-    ['patients', () => repo.listPatients()], ['listVisits', () => repo.listVisits('1')], ['getVisit', () => repo.getVisit('1')],
+    ['patients', () => repo.listPatients()], ['listVisits', () => repo.listVisits('1')], ['getVisit', () => repo.getVisit('1')], ['listTasks', () => repo.listTasks('1')],
     ['listExecutions', () => repo.listExecutions('1')], ['createVisit', () => repo.createVisit('1', {patientId: 'X', occurrenceNo: '1', releaseAt: null, dueAt: null, mobilityProfile: null, demandSourceRef: null, examRequirements: []})],
     ['checkIn', () => repo.checkIn('1')], ['queueTask', () => repo.queueTask('1', '2')], ['startExecution', () => repo.startExecution('1')],
     ['completeExecution', () => repo.completeExecution('1')], ['abortExecution', () => repo.abortExecution('1', 'x')], ['finishVisit', () => repo.finishVisit('1')],
@@ -47,20 +47,20 @@ it('rejects every not-yet-implemented Visit／Task／Execution call without send
     const error = await call().then(() => null, (e: unknown) => e)
     expect(error).toBeInstanceOf(V2ApiError)
     expect((error as V2ApiError).kind).toBe('NOT_AVAILABLE')
-    expect(V2_ENDPOINTS[key as keyof typeof V2_ENDPOINTS].implemented).toBe(false)
+    expect(V2_ENDPOINTS[key as keyof typeof V2_ENDPOINTS].frontendAvailable).toBe(false)
   }
   expect(fetchSpy).not.toHaveBeenCalled()
 })
 
-it.each([[403, 'FORBIDDEN'], [404, 'NOT_FOUND'], [500, 'SERVER'], [0, 'NETWORK']])('normalizes reader status %s to %s', async (status, kind) => {
+it.each([[401, 'UNAUTHENTICATED'], [403, 'FORBIDDEN'], [404, 'NOT_FOUND'], [409, 'CONFLICT'], [500, 'SERVER'], [0, 'NETWORK']])('normalizes reader status %s to %s', async (status, kind) => {
   const repo = createHttpVisitRepository(...readers({list: async () => {throw Object.assign(new Error('x'), {status})}}))
   const error = await repo.listSessions(0).then(() => null, (e: unknown) => e)
   expect((error as V2ApiError).kind).toBe(kind)
 })
 
 it('marks only the backend endpoints that really exist as implemented', () => {
-  const implemented = Object.entries(V2_ENDPOINTS).filter(([, value]) => value.implemented).map(([key]) => key)
-  expect(implemented).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport'])
+  const implemented = Object.entries(V2_ENDPOINTS).filter(([, value]) => value.backendImplemented).map(([key]) => key)
+  expect(implemented).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport', 'listVisits', 'listTasks'])
 })
 
 it('keeps backend paging metadata, reads later pages and loads a session outside the current page by id', async () => {
@@ -87,4 +87,15 @@ it('keeps backend paging metadata, reads later pages and loads a session outside
   expect(detail).toHaveBeenCalledWith('123', expect.anything())
   const missing = await fresh.getSession('999').then(() => null, (e: unknown) => e)
   expect((missing as V2ApiError).kind).toBe('NOT_FOUND')
+})
+
+it('keeps all Visit and Task reads unavailable without touching session, rules or network readers', async () => {
+  const [sessions, rules] = readers()
+  const r = createHttpVisitRepository(sessions, rules)
+  for (const call of [() => r.listVisits('1'), () => r.getVisit('1'), () => r.listTasks('1'), () => r.listVisits('1', -1, 101)])
+    await expect(call()).rejects.toMatchObject({kind: 'NOT_AVAILABLE'})
+  expect(sessions.list).not.toHaveBeenCalled()
+  expect(sessions.detail).not.toHaveBeenCalled()
+  expect(rules.collection).not.toHaveBeenCalled()
+  expect(fetchSpy).not.toHaveBeenCalled()
 })

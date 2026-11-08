@@ -78,7 +78,7 @@ public enum PatientV2Loader {
         var cards: [V2VisitCard] = []
         for visit in try await repository.findVisits(patientId: patientId) {
             guard let session = sessions.first(where: { $0.sessionId == visit.sessionId }) else { continue }
-            let tasks = try await repository.listTasks(visitId: visit.visitId)
+            let tasks = try await repository.listTasks(visit: visit, session: session)
             var executions: [String: [V2Execution]] = [:]
             for task in tasks {
                 executions[task.taskId] = try await repository.listExecutions(taskId: task.taskId)

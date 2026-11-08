@@ -93,6 +93,16 @@ public struct ScenarioPatientV2Repository: PatientV2Repository {
         throw failure()
     }
 
+    public func listTaskPage(visitId: String, page: Int, size: Int) async throws -> V2TaskList {
+        if isEmpty {
+            var result = try await delegate.listTaskPage(visitId: visitId, page: page, size: size)
+            result.items = []
+            result.total = 0
+            return result
+        }
+        throw failure()
+    }
+
     public func listTasks(visitId: String) async throws -> [V2Task] {
         if isEmpty { return [] }
         throw failure()
