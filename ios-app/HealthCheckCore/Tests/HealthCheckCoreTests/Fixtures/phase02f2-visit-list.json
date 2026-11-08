@@ -1,0 +1,25 @@
+{
+  "sessionId": "9007199254740993",
+  "rulesetId": "9007199254740994",
+  "versionCode": "fixture-rules",
+  "items": [
+    {
+      "visitId": "9007199254740995",
+      "sessionId": "9007199254740993",
+      "rulesetId": "9007199254740994",
+      "patientId": "SYNTHETIC-A",
+      "occurrenceNo": "9999999999",
+      "flowMode": "ADVANCED",
+      "status": "PLANNED",
+      "arrivalSeq": null,
+      "checkedInAt": null,
+      "releaseAt": null,
+      "dueAt": null,
+      "mobilityProfile": null,
+      "rowVersion": "9999999999999999998"
+    }
+  ],
+  "total": 1,
+  "page": 0,
+  "size": 20
+}

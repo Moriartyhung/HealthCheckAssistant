@@ -1,0 +1,10 @@
+{
+  "patientId": "SYN-P001",
+  "patientName": "合成受檢者",
+  "completedCount": 1,
+  "totalCount": 2,
+  "exams": [
+    {"examId": "SYN-E01", "examName": "合成身高體重", "stationId": "S001", "stationName": "合成一號站", "startTime": "08:00", "endTime": "11:00", "status": "COMPLETED", "completedAt": "2026-10-01T10:30:00"},
+    {"examId": "SYN-E02", "examName": "合成抽血", "stationId": "S002", "stationName": "合成二號站", "startTime": "08:00", "endTime": "10:00", "status": "PENDING", "completedAt": null}
+  ]
+}

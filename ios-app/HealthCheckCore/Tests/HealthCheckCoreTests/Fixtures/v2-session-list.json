@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "sessionId": "9007199254740993",
+      "sessionCode": "SYNTHETIC-DRAFT",
+      "rulesetId": "9007199254740994",
+      "versionCode": "fixture-rules",
+      "mode": "LIVE",
+      "status": "DRAFT",
+      "startsAt": null,
+      "endsAt": null,
+      "timezoneRegion": "Asia/Taipei",
+      "activeCalRev": null,
+      "stateRev": "9999999999999999997",
+      "rowVersion": "9999999999999999998",
+      "localDate": null,
+      "readiness": {
+        "sessionId": "9007199254740993",
+        "rulesetStatus": "DRAFT",
+        "stateRev": "9999999999999999997",
+        "rowVersion": "9999999999999999998",
+        "activeCalRev": null,
+        "evaluatedAt": "2026-11-01T09:00:00+08:00",
+        "canSaveDraft": true,
+        "canRegisterVisit": true,
+        "canOpen": false,
+        "canExecute": true,
+        "schedulingReady": false,
+        "blockers": [{"code": "RULESET_NOT_APPROVED", "feature": "REGISTER_VISIT", "field": "rulesetStatus", "severity": "BLOCKER"}],
+        "assessmentStatus": "SYNTHETIC"
+      }
+    }
+  ],
+  "total": 1,
+  "page": 0,
+  "size": 20
+}

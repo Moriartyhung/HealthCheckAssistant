@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Backend Base URL 預設值（與 Android gradle.properties healthcheck.baseUrl 相同）；App 內「伺服器設定」可覆寫。 -->
+	<key>HCDefaultBaseURL</key>
+	<string>http://192.168.0.100:8080/</string>
+</dict>
+</plist>
