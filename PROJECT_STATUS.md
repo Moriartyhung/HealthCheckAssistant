@@ -1,10 +1,10 @@
 # PROJECT_STATUS
 
-更新：2026-11-07（Asia/Taipei；F2 Git 整理，保留 F1 人工驗收紀錄）
+更新：2026-11-08（Asia/Taipei；F3 本機合成授權實作與離線驗證，保留 F1 人工驗收紀錄）
 
-## 目前進度：Phase 02F-2 唯讀 API 已實作，可信身分與資料範圍尚未接通
+## 目前進度：Phase 02F-3 本機合成可信 scope 已實作，正式環境維持預設拒絕
 
-Phase 02F-2 已以 commit 9256fee8a5e055c95df83f3d5da747f264d740a1 完成 Visit／Task 兩個 GET 實作；2026-10-23 歷史離線驗證為 477 項測試通過、0 failures/errors/skipped，Maven package 成功，尚未進行 F2 正式 Oracle 驗收。產品 scope resolver 預設拒絕，已認證且具角色仍回 403；匿名請求為 401。Phase 02F-3 可信身分與資料範圍尚未實作。V2 營運寫入保持關閉，V2.1 OR-Tools 未開始。
+Phase 02F-2 已以 commit 9256fee8a5e055c95df83f3d5da747f264d740a1 完成 Visit／Task 兩個 GET 實作；2026-10-23 歷史離線驗證為 477 項測試通過、0 failures/errors/skipped，Maven package 成功，尚未進行 F2 正式 Oracle 驗收。產品 scope resolver 預設拒絕，已認證且具角色仍回 403；匿名請求為 401。Phase 02F-3 已實作明確 opt-in 的本機合成可信 scope；正式身分與資料範圍來源仍未接通。V2 營運寫入保持關閉，V2.1 OR-Tools 未開始。
 
 - 使用者於2026-10-23 17:16:28 Asia/Taipei執行GET /api/v2/sessions/1/preparation-report，取得HTTP200。
 - sessionId="1"，規則DRAFT；規則／場次／狀態revision均字串"0"；activeCalRev=null；assessmentStatus=PARTIALLY_EVALUATED。
@@ -16,6 +16,7 @@ Phase 02F-2 已以 commit 9256fee8a5e055c95df83f3d5da747f264d740a1 完成 Visit�
 
 Git 整理基線：遠端 main 7c9d32c 已包含 PR #5 的 React Web 與兩個 Android App 成果；本次將在既有 F2 分支以 merge 整合，不重寫 9256fee。前端尚未串接 F2 兩個 GET，Visit detail／Execution 與正式 Visit／Execution 寫入未開放。原三份文件與既有 ignored 備份 SHA-256 一致後，才進行本次文件更新；此更新獨立提交，不混入 F2 功能 commit。
 
+本輪 F3：main 已安全 fast-forward 至 PR #6 merge 6747833d8836a08f16ba66b89a263e66a043269b，工作分支 feature/v2-phase02f3-trusted-scope。新增本機 OS opt-in 的限期合成 grant 檔，每次查詢前及回應前讀取，檢查目前身分／角色與 session/patient 成對範圍；撤權或來源失效拒絕，不快取舊成功授權。正式／無 profile／混合 profile 仍 deny-all，既有角色、API 契約與寫入限制保留。44 suites／541 項普通離線測試全過（0 failures/errors/skipped），package 成功；沒有 Oracle 驗收或更動 React／Android／SQL／Migration。成果保留於未暫存工作樹，未 commit／push／PR。詳見 [F3 實作](docs/v2/phase-02f/11_trusted_scope_implementation.md)、[測試結果](docs/v2/phase-02f/12_trusted_scope_test_results.md)與[本機離線驗收](docs/v2/phase-02f/13_trusted_scope_local_acceptance.md)。
 以下保留先前各階段歷史紀錄；其中「尚未開始／待推送」描述當時情況，不取代本節目前進度。
 ## 歷史驗收紀錄：Phase 02E-6單筆受控寫入驗收完成
 
