@@ -4,6 +4,7 @@
  *
  * 本檔的流程規則多數是【Demo 暫定】，尚未獲後端核定（見 PROVISIONAL 註記與 DTO 清單 #5、#8）。
  */
+import {validateVisitPaging} from '../../api/v2/visitReadAdapter'
 import {fromHttpStatus} from '../../api/v2/v2Errors'
 import {VisitRuleError} from '../../api/v2/visitRepository'
 import type {VisitRepository} from '../../api/v2/visitRepository'
@@ -87,11 +88,20 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
     async listCheckpoints(sessionId) { session(sessionId); return copy(demoCheckpoints) },
     async listOfferings(sessionId) { session(sessionId); return copy(demoOfferings) },
     async listPatients() { return copy(demoPatients) },
-    async listVisits(sessionId) {
-      session(sessionId)
-      return db.visits.filter(item => item.sessionId === sessionId).map(detail)
+    async listVisits(sessionId, page = 0, size = 20) {
+      validateVisitPaging(page, size)
+      const parent = session(sessionId)
+      const items = db.visits.filter(item => item.sessionId === sessionId)
+      return {sessionId, rulesetId: parent.rulesetId, versionCode: parent.versionCode,
+        items: copy(items.slice(page * size, (page + 1) * size)), total: items.length, page, size}
     },
-    async getVisit(visitId) { return detail(visit(visitId)) },
+    async getVisit(visitId) { return copy(visit(visitId)) },
+    async listTasks(visitId, page = 0, size = 20) {
+      validateVisitPaging(page, size)
+      const owner = visit(visitId), parent = session(owner.sessionId), items = tasksOf(visitId)
+      return {visitId, sessionId: owner.sessionId, rulesetId: owner.rulesetId, versionCode: parent.versionCode,
+        items: copy(items.slice(page * size, (page + 1) * size)), total: items.length, page, size}
+    },
     async listExecutions(taskId) {
       taskOf(taskId)
       return copy(db.executions.filter(item => item.taskId === taskId).sort((a, b) => Number(BigInt(a.attemptNo) - BigInt(b.attemptNo))))

@@ -11,6 +11,8 @@ import com.healthcheck.patient.v2.data.V2Visit
 import com.healthcheck.patient.v2.data.remote.NoTrustedV2Auth
 import com.healthcheck.patient.v2.data.remote.PatientV2Api
 import com.healthcheck.patient.v2.data.remote.RemotePatientV2Repository
+import com.healthcheck.patient.v2.data.remote.V2VisitPage
+import com.healthcheck.patient.v2.data.remote.V2TaskPage
 import com.healthcheck.patient.v2.data.remote.V2Page
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
@@ -28,8 +30,8 @@ class RemotePatientV2RepositoryTest {
         override suspend fun listSessions(authorization: String, page: Int, size: Int): Response<V2SessionPage> { calls++; return sessions() }
         override suspend fun getSession(authorization: String, sessionId: String): Response<V2Session> { calls++; throw AssertionError("not used") }
         override suspend fun examDefinitions(authorization: String, versionCode: String): Response<V2Collection<V2ExamDefinition>> { calls++; throw AssertionError("not used") }
-        override suspend fun listVisits(authorization: String, sessionId: String, patientId: String?): Response<V2Page<V2Visit>> { calls++; throw AssertionError("planned endpoint must not be called") }
-        override suspend fun listTasks(authorization: String, visitId: String): Response<V2Page<V2Task>> { calls++; throw AssertionError("planned endpoint must not be called") }
+        override suspend fun listVisits(authorization: String, sessionId: String, page: Int, size: Int): Response<V2VisitPage> { calls++; throw AssertionError("planned endpoint must not be called") }
+        override suspend fun listTasks(authorization: String, visitId: String, page: Int, size: Int): Response<V2TaskPage> { calls++; throw AssertionError("planned endpoint must not be called") }
         override suspend fun listExecutions(authorization: String, taskId: String): Response<V2Page<V2Execution>> { calls++; throw AssertionError("planned endpoint must not be called") }
     }
 
@@ -43,6 +45,8 @@ class RemotePatientV2RepositoryTest {
         var built = false
         val repo = RemotePatientV2Repository(NoTrustedV2Auth) { built = true; FakeApi { throw AssertionError() } }
         expect<V2Error.AuthUnavailable> { repo.listSessions() }
+        expect<V2Error.AuthUnavailable> { repo.findVisits("P") }
+        expect<V2Error.AuthUnavailable> { repo.listTasks("1") }
         expect<V2Error.AuthUnavailable> { repo.findVisits("P") }
         expect<V2Error.AuthUnavailable> { repo.listPatients() }
         assertEquals(false, built)

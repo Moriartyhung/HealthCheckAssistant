@@ -19,9 +19,9 @@ export class V2ApiError extends Error {
   }
 }
 
-/** 規劃中、後端尚未實作的端點；呼叫前直接拒絕，不送出請求、也不假裝成功。 */
+/** 尚未對正式 Web 開放的端點；呼叫前直接拒絕，不送出請求、也不假裝成功。 */
 export function notAvailable(endpoint: string, detail: string): V2ApiError {
-  return new V2ApiError('NOT_AVAILABLE', `後端尚未提供此 API（${endpoint}：${detail}）；畫面與表單已完成，等待 Phase 02F-2／02F-3。`)
+  return new V2ApiError('NOT_AVAILABLE', `此 API 尚未對正式 Web 開放（${endpoint}：${detail}）；目前不送出請求。`)
 }
 
 const messages: Record<Exclude<V2ErrorKind, 'NOT_AVAILABLE' | 'RULE'>, string> = {
@@ -51,7 +51,7 @@ export function fromHttpStatus(status: number, body?: unknown): V2ApiError {
 export function describeV2Error(error: unknown): {title: string; message: string} {
   if (error instanceof V2ApiError) {
     const title = {
-      NOT_AVAILABLE: 'API 尚未提供', UNAUTHENTICATED: '尚未認證', FORBIDDEN: '權限不足', NOT_FOUND: '找不到資料', CONFLICT: '資料衝突',
+      NOT_AVAILABLE: 'API 尚未開放', UNAUTHENTICATED: '尚未認證', FORBIDDEN: '權限不足', NOT_FOUND: '找不到資料', CONFLICT: '資料衝突',
       UNPROCESSABLE: '資料不符合條件', INVALID: '輸入錯誤', SERVER: '伺服器錯誤', NETWORK: '網路失敗', RULE: '操作被拒絕',
     }[error.kind]
     const extra = error.code ? `（${error.code}）` : ''

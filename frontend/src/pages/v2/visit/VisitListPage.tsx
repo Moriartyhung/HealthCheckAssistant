@@ -1,6 +1,7 @@
 import {useMemo, useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {Link} from 'react-router-dom'
+import {listVisitDetails} from '../../../api/v2/visitReadAdapter'
 import {canRegisterVisit} from '../../../api/v2/sessionGates'
 import {computeProgress} from '../../../api/v2/visitProgress'
 import {Button} from '../../../components/ui/button'
@@ -22,7 +23,7 @@ export function VisitListPage() {
   const [page, setPage] = useState(0)
   const visits = useQuery({
     queryKey: visitKey(mode, 'visits', selected?.sessionId ?? ''), enabled: !!selected,
-    queryFn: () => repository.listVisits(selected!.sessionId),
+    queryFn: () => listVisitDetails(repository, selected!),
   })
   const rows = useMemo(() => {
     const keyword = search.trim().toLowerCase()

@@ -1,5 +1,5 @@
 import type {
-  Checkpoint, CreateVisitInput, ExamDefinition, Execution, Offering, PatientOption, SessionPage, V2Session, Visit, VisitDetail,
+  Checkpoint, CreateVisitInput, ExamDefinition, Execution, Offering, PatientOption, SessionPage, V2Session, Visit, VisitDetail, VisitPage, TaskPage,
 } from '../../types/v2Visit'
 
 /**
@@ -8,7 +8,7 @@ import type {
  * 實作：
  * - Demo：src/demo/v2/demoVisitRepository.ts（瀏覽器記憶體，只在 npm run dev:demo 使用）
  * - 正式：src/api/v2/httpVisitRepository.ts（已實作的場次／規則 GET 會真的呼叫；
- *   Visit／Task／Execution 尚未有後端 API，一律回 NOT_AVAILABLE，不送請求、不假裝成功）
+ *   Visit／Task 後端唯讀已實作但 Web 尚未開放；與 Execution 一律回 NOT_AVAILABLE，不送請求）
  * 方法對應的規劃路由見 plannedEndpoints.ts；正式 DTO 核定後可能調整簽章。
  */
 export interface VisitRepository {
@@ -21,9 +21,10 @@ export interface VisitRepository {
   listOfferings(sessionId: string): Promise<Offering[]>
   /** 【未核定】受檢者名冊來源待確認。 */
   listPatients(): Promise<PatientOption[]>
-  /** 【未核定】列表是否附 tasks 待確認；目前以 VisitDetail 回傳以便計算進度。 */
-  listVisits(sessionId: string): Promise<VisitDetail[]>
-  getVisit(visitId: string): Promise<VisitDetail>
+  /** 分頁契約：page 預設 0、範圍 0..2147483647；size 預設 20、範圍 1..100。 */
+  listVisits(sessionId: string, page?: number, size?: number): Promise<VisitPage>
+  getVisit(visitId: string): Promise<Visit>
+  listTasks(visitId: string, page?: number, size?: number): Promise<TaskPage>
   /** 依 task 查詢，對齊規劃的 D01 GET /api/v2/tasks/{taskId}/executions。 */
   listExecutions(taskId: string): Promise<Execution[]>
   createVisit(sessionId: string, input: CreateVisitInput): Promise<VisitDetail>

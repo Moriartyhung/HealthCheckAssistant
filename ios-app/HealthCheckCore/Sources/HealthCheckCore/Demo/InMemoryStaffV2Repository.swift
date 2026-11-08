@@ -117,6 +117,17 @@ public actor InMemoryStaffV2Repository: StaffV2Repository {
 
     public func listPatients() async throws -> [DemoPatient] { DemoV2Data.patients }
 
+    public func listVisitPage(sessionId: String, page: Int, size: Int) async throws -> V2VisitList {
+        try DemoV2Pages.visits(session: session(sessionId),
+                               items: visits.filter { $0.sessionId == sessionId }, page: page, size: size)
+    }
+
+    public func listTaskPage(visitId: String, page: Int, size: Int) async throws -> V2TaskList {
+        let parent = try visit(visitId)
+        return try DemoV2Pages.tasks(visit: parent, session: session(parent.sessionId),
+                                     items: tasks.filter { $0.visitId == visitId }, page: page, size: size)
+    }
+
     public func listVisits(sessionId: String) async throws -> [V2Visit] {
         _ = try session(sessionId)
         return visits.filter { $0.sessionId == sessionId }
@@ -264,6 +275,12 @@ public struct ScenarioStaffV2Repository: StaffV2Repository {
     public func listOfferings(sessionId: String) async throws -> [V2Offering] { try await read { try await delegate.listOfferings(sessionId: sessionId) } }
     public func listExamDefinitions(sessionId: String) async throws -> [V2ExamDefinition] { try await read { try await delegate.listExamDefinitions(sessionId: sessionId) } }
     public func listPatients() async throws -> [DemoPatient] { try await read { try await delegate.listPatients() } }
+    public func listVisitPage(sessionId: String, page: Int, size: Int) async throws -> V2VisitList {
+        try await read { try await delegate.listVisitPage(sessionId: sessionId, page: page, size: size) }
+    }
+    public func listTaskPage(visitId: String, page: Int, size: Int) async throws -> V2TaskList {
+        try await read { try await delegate.listTaskPage(visitId: visitId, page: page, size: size) }
+    }
     public func listVisits(sessionId: String) async throws -> [V2Visit] { try await read { try await delegate.listVisits(sessionId: sessionId) } }
     public func listTasks(visitId: String) async throws -> [V2Task] { try await read { try await delegate.listTasks(visitId: visitId) } }
     public func listExecutions(taskId: String) async throws -> [V2Execution] { try await read { try await delegate.listExecutions(taskId: taskId) } }

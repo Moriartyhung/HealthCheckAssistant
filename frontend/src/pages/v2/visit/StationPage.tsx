@@ -1,6 +1,7 @@
 import {useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link} from 'react-router-dom'
+import {listVisitDetails, readVisitDetail} from '../../../api/v2/visitReadAdapter'
 import {canExecute} from '../../../api/v2/sessionGates'
 import {Button} from '../../../components/ui/button'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../../../components/ui/table'
@@ -24,8 +25,8 @@ export function StationPage() {
   const [reason, setReason] = useState(mode === 'demo' ? '現場中止（模擬）' : '')
   const checkpoints = useQuery({queryKey: visitKey(mode, 'checkpoints', sessionId), enabled: !!selected, queryFn: () => repository.listCheckpoints(sessionId)})
   const offerings = useQuery({queryKey: visitKey(mode, 'offerings', sessionId), enabled: !!selected, queryFn: () => repository.listOfferings(sessionId)})
-  const visits = useQuery({queryKey: visitKey(mode, 'visits', sessionId), enabled: executable, queryFn: () => repository.listVisits(sessionId)})
-  const visit = useQuery({queryKey: visitKey(mode, 'visit', visitId), enabled: !!visitId, queryFn: () => repository.getVisit(visitId)})
+  const visits = useQuery({queryKey: visitKey(mode, 'visits', sessionId), enabled: executable, queryFn: () => listVisitDetails(repository, selected!)})
+  const visit = useQuery({queryKey: visitKey(mode, 'visit', visitId, sessionId), enabled: !!visitId && !!selected, queryFn: () => readVisitDetail(repository, visitId, selected!)})
   const taskIds = (visit.data?.tasks ?? []).map(task => task.taskId)
   const executions = useQuery({
     queryKey: visitKey(mode, 'executions', visitId, ...taskIds), enabled: !!visit.data,

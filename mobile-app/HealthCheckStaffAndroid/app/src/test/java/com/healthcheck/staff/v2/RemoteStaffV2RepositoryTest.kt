@@ -19,6 +19,8 @@ import com.healthcheck.staff.v2.data.remote.NoTrustedV2Auth
 import com.healthcheck.staff.v2.data.remote.QueueRequest
 import com.healthcheck.staff.v2.data.remote.RemoteStaffV2Repository
 import com.healthcheck.staff.v2.data.remote.StaffV2Api
+import com.healthcheck.staff.v2.data.remote.V2VisitPage
+import com.healthcheck.staff.v2.data.remote.V2TaskPage
 import com.healthcheck.staff.v2.data.remote.V2Page
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
@@ -45,8 +47,8 @@ class RemoteStaffV2RepositoryTest {
             calls++; return Response.success(V2Collection(versionCode, "DRAFT", true, listOf(CheckpointDto("11", "101", "一樓櫃檯", LocationDto("本館")), CheckpointDto("12", "999", "未知", null)), 2))
         }
         override suspend fun offerings(authorization: String, versionCode: String): Response<V2Collection<V2Offering>> { calls++; return Response.success(V2Collection(versionCode, "DRAFT", true, emptyList(), 0)) }
-        override suspend fun listVisits(authorization: String, sessionId: String): Response<V2Page<V2Visit>> = planned()
-        override suspend fun listTasks(authorization: String, visitId: String): Response<V2Page<V2Task>> = planned()
+        override suspend fun listVisits(authorization: String, sessionId: String, page: Int, size: Int): Response<V2VisitPage> = planned()
+        override suspend fun listTasks(authorization: String, visitId: String, page: Int, size: Int): Response<V2TaskPage> = planned()
         override suspend fun listExecutions(authorization: String, taskId: String): Response<V2Page<V2Execution>> = planned()
         override suspend fun checkIn(authorization: String, visitId: String, body: CommandRequest): Response<V2Visit> = planned()
         override suspend fun queueTask(authorization: String, taskId: String, body: QueueRequest): Response<V2Execution> = planned()
@@ -65,6 +67,8 @@ class RemoteStaffV2RepositoryTest {
         var built = false
         val repo = RemoteStaffV2Repository(NoTrustedV2Auth) { built = true; FakeApi({ throw AssertionError() }, session) }
         expect<V2Error.AuthUnavailable> { repo.listSessions() }
+        expect<V2Error.AuthUnavailable> { repo.listVisits("1") }
+        expect<V2Error.AuthUnavailable> { repo.listTasks("1") }
         expect<V2Error.AuthUnavailable> { repo.queueTask("1", "2") }
         expect<V2Error.AuthUnavailable> { repo.completeExecution("1") }
         assertEquals(false, built)

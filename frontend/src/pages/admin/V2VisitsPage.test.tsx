@@ -29,7 +29,7 @@ it('uses the real session API, keeps DRAFT read-only and reports Visit APIs as n
   await screen.findByRole('heading', {name: '場次：FIXTURE-DRAFT'})
   expect(screen.getByText(/DRAFT（準備中）：不可登記受檢者/)).toBeTruthy()
   expect(screen.getByRole('button', {name: '登記受檢者'}).matches(':disabled')).toBe(true)
-  expect(await screen.findByText(/後端尚未提供此 API（C02／V01/)).toBeTruthy()
+  expect(await screen.findByText(/此 API 尚未對正式 Web 開放（C02／V01/)).toBeTruthy()
   const urls = vi.mocked(fetch).mock.calls.map(c => String(c[0]))
   expect(urls).toEqual(['/api/v2/sessions?page=0&size=20'])
   expect(document.body.textContent).not.toMatch(/DEMO-|示範甲|模擬開場/)

@@ -34,13 +34,13 @@ interface PatientV2Api {
     @GET("api/v2/rulesets/{versionCode}/exam-definitions")
     suspend fun examDefinitions(@Header("Authorization") authorization: String, @Path("versionCode") versionCode: String): Response<V2Collection<V2ExamDefinition>>
 
-    /** 規劃中 C02／V01（未實作）。 */
+    /** Backend read contract aligned; production Android access remains blocked. */
     @GET("api/v2/sessions/{sessionId}/visits")
-    suspend fun listVisits(@Header("Authorization") authorization: String, @Path("sessionId") sessionId: String, @Query("patientId") patientId: String?): Response<V2Page<V2Visit>>
+    suspend fun listVisits(@Header("Authorization") authorization: String, @Path("sessionId") sessionId: String, @Query("page") page: Int = 0, @Query("size") size: Int = 20): Response<V2VisitPage>
 
-    /** 規劃中 C04／V03（未實作）。 */
+    /** Backend read contract aligned; production Android access remains blocked. */
     @GET("api/v2/visits/{visitId}/tasks")
-    suspend fun listTasks(@Header("Authorization") authorization: String, @Path("visitId") visitId: String): Response<V2Page<V2Task>>
+    suspend fun listTasks(@Header("Authorization") authorization: String, @Path("visitId") visitId: String, @Query("page") page: Int = 0, @Query("size") size: Int = 20): Response<V2TaskPage>
 
     /** 規劃中 D01（未實作）。 */
     @GET("api/v2/tasks/{taskId}/executions")

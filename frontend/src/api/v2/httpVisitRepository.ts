@@ -1,7 +1,7 @@
 /**
  * VisitRepository 的正式實作。
  * - 場次（S01）與規則定義（A03／A05／A06）已有後端 API：透過既有、由頁面持有帳密的 reader 真的呼叫。
- * - Visit／Task／Execution／名冊尚無後端 API：呼叫前直接拋出 NOT_AVAILABLE，不送任何請求，也不會改用 Demo 資料。
+ * - Visit／Task 後端唯讀已實作但 Web 尚未開放；Execution／名冊尚無後端 API：呼叫前直接拋出 NOT_AVAILABLE，不送任何請求，也不會改用 Demo 資料。
  */
 import type {createV2Reader} from '../v2ReadonlyApi'
 import type {createV2SessionReader} from '../v2SessionApi'
@@ -78,6 +78,7 @@ export function createHttpVisitRepository(sessions: SessionReader, rules: RulesR
     listPatients: () => unavailable('patients'),
     listVisits: () => unavailable('listVisits'),
     getVisit: () => unavailable('getVisit'),
+    listTasks: () => unavailable('listTasks'),
     listExecutions: () => unavailable('listExecutions'),
     createVisit: () => unavailable('createVisit'),
     checkIn: () => unavailable('checkIn'),

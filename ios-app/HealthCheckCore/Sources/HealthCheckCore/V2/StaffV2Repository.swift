@@ -14,8 +14,14 @@ public protocol StaffV2Repository: Sendable {
     /// 【未核定】顯示用受檢者名冊；正式資料來源待確認。
     func listPatients() async throws -> [DemoPatient]
     /// 02F-2 已實作 GET /api/v2/sessions/{sessionId}/visits（仍需可信身分與資料範圍）。
+    /// One page with the complete backend envelope.
+    func listVisitPage(sessionId: String, page: Int, size: Int) async throws -> V2VisitList
+    /// Aggregates all pages; rejects observable metadata drift and duplicate IDs.
     func listVisits(sessionId: String) async throws -> [V2Visit]
     /// 02F-2 已實作 GET /api/v2/visits/{visitId}/tasks（仍需可信身分與資料範圍）。
+    /// One page with the complete backend envelope.
+    func listTaskPage(visitId: String, page: Int, size: Int) async throws -> V2TaskList
+    /// Aggregates all pages; rejects observable metadata drift and duplicate IDs.
     func listTasks(visitId: String) async throws -> [V2Task]
     /// 【草案】D01 GET /api/v2/tasks/{taskId}/executions（未實作）。
     func listExecutions(taskId: String) async throws -> [V2Execution]
@@ -92,14 +98,28 @@ public struct RemoteStaffV2Repository: StaffV2Repository {
         try planned("受檢者名冊（未規劃）")
     }
 
+    public func listVisitPage(sessionId: String, page: Int = 0, size: Int = 20) async throws -> V2VisitList {
+        let (header, client) = try authorized()
+        return try await client.listVisits(authorization: header, sessionId: sessionId, page: page, size: size)
+    }
+
     public func listVisits(sessionId: String) async throws -> [V2Visit] {
         let (header, client) = try authorized()
-        return try await client.listVisits(authorization: header, sessionId: sessionId).items
+        return try await V2Pagination.collect { page, size in
+            try await client.listVisits(authorization: header, sessionId: sessionId, page: page, size: size)
+        }
+    }
+
+    public func listTaskPage(visitId: String, page: Int = 0, size: Int = 20) async throws -> V2TaskList {
+        let (header, client) = try authorized()
+        return try await client.listTasks(authorization: header, visitId: visitId, page: page, size: size)
     }
 
     public func listTasks(visitId: String) async throws -> [V2Task] {
         let (header, client) = try authorized()
-        return try await client.listTasks(authorization: header, visitId: visitId).items
+        return try await V2Pagination.collect { page, size in
+            try await client.listTasks(authorization: header, visitId: visitId, page: page, size: size)
+        }
     }
 
     public func listExecutions(taskId: String) async throws -> [V2Execution] {
@@ -124,5 +144,45 @@ public struct RemoteStaffV2Repository: StaffV2Repository {
 
     public func abortExecution(executionId: String, reason: String) async throws -> V2Execution {
         try planned("D08 POST /api/v2/executions/{executionId}/abort")
+    }
+}
+
+public extension StaffV2Repository {
+    func listTaskPage(visitId: String) async throws -> V2TaskList {
+        try await listTaskPage(visitId: visitId, page: 0, size: 20)
+    }
+
+    /// Use known Visit/session context whenever available; Tasks have no patientId.
+    func listTaskPage(visit: V2Visit, session: V2Session, page: Int = 0, size: Int = 20) async throws -> V2TaskList {
+        try V2Pagination.requireContext(visit: visit, session: session)
+        let result = try await listTaskPage(visitId: visit.visitId, page: page, size: size)
+        try V2Pagination.requireContext(result, visit: visit, session: session)
+        return result
+    }
+
+    func listTasks(visit: V2Visit, session: V2Session) async throws -> [V2Task] {
+        try await V2Pagination.collect { page, size in
+            try await listTaskPage(visit: visit, session: session, page: page, size: size)
+        }
+    }
+}
+
+public extension StaffV2Repository {
+    func listVisitPage(sessionId: String) async throws -> V2VisitList {
+        try await listVisitPage(sessionId: sessionId, page: 0, size: 20)
+    }
+
+    func listVisits(session: V2Session) async throws -> [V2Visit] {
+        try await V2Pagination.collect { page, size in
+            try await listVisitPage(session: session, page: page, size: size)
+        }
+    }
+
+    func listVisitPage(session: V2Session, page: Int = 0, size: Int = 20) async throws -> V2VisitList {
+        let result = try await listVisitPage(sessionId: session.sessionId, page: page, size: size)
+        guard result.rulesetId == session.rulesetId, result.versionCode == session.versionCode else {
+            throw V2Error.server(status: 200)
+        }
+        return result
     }
 }

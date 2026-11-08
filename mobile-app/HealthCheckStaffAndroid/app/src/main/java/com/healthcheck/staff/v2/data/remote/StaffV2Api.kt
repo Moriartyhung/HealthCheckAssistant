@@ -39,12 +39,12 @@ interface StaffV2Api {
     @GET("api/v2/rulesets/{versionCode}/offerings")
     suspend fun offerings(@Header("Authorization") authorization: String, @Path("versionCode") versionCode: String): Response<V2Collection<V2Offering>>
 
-    /** 規劃中（未實作）：C02、C04、D01。 */
+    /** Visit/Task backend read contracts aligned; production Android access remains blocked. */
     @GET("api/v2/sessions/{sessionId}/visits")
-    suspend fun listVisits(@Header("Authorization") authorization: String, @Path("sessionId") sessionId: String): Response<V2Page<V2Visit>>
+    suspend fun listVisits(@Header("Authorization") authorization: String, @Path("sessionId") sessionId: String, @Query("page") page: Int = 0, @Query("size") size: Int = 20): Response<V2VisitPage>
 
     @GET("api/v2/visits/{visitId}/tasks")
-    suspend fun listTasks(@Header("Authorization") authorization: String, @Path("visitId") visitId: String): Response<V2Page<V2Task>>
+    suspend fun listTasks(@Header("Authorization") authorization: String, @Path("visitId") visitId: String, @Query("page") page: Int = 0, @Query("size") size: Int = 20): Response<V2TaskPage>
 
     @GET("api/v2/tasks/{taskId}/executions")
     suspend fun listExecutions(@Header("Authorization") authorization: String, @Path("taskId") taskId: String): Response<V2Page<V2Execution>>

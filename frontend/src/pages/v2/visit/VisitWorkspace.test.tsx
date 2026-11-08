@@ -7,7 +7,7 @@ import {MemoryRouter, Route, Routes} from 'react-router-dom'
 import {fromHttpStatus} from '../../../api/v2/v2Errors'
 import type {VisitRepository} from '../../../api/v2/visitRepository'
 import {createDemoVisitRepository} from '../../../demo/v2/demoVisitRepository'
-import type {VisitDetail} from '../../../types/v2Visit'
+import type {Visit, VisitPage} from '../../../types/v2Visit'
 import {VisitWorkspaceContext} from './visitContext'
 import {VisitWorkspaceRoutes} from './VisitWorkspaceRoutes'
 
@@ -23,19 +23,23 @@ function renderWith(repository: VisitRepository, path = '/w?session=DEMO-S2') {
   </VisitWorkspaceContext.Provider></QueryClientProvider>)
 }
 /** 以 Demo 資料為基礎、指定方法回傳錯誤的測試替身（只在測試中使用）。 */
+async function emptyVisits(id: string): Promise<VisitPage> {
+  const parent = await createDemoVisitRepository().getSession(id)
+  return {sessionId: id, rulesetId: parent.rulesetId, versionCode: parent.versionCode, items: [], total: 0, page: 0, size: 20}
+}
 function failing(overrides: Partial<VisitRepository>): VisitRepository {
   return {...createDemoVisitRepository({now: () => new Date('2026-11-02T01:30:00Z')}), ...overrides}
 }
 
 it.each([
-  [403, '權限不足'], [404, '找不到資料'], [409, '資料衝突'], [422, '資料不符合條件'], [500, '伺服器錯誤'], [0, '網路失敗'],
+  [401, '尚未認證'], [403, '權限不足'], [404, '找不到資料'], [409, '資料衝突'], [422, '資料不符合條件'], [500, '伺服器錯誤'], [0, '網路失敗'],
 ])('shows a clear %s state for the visit list', async (status, title) => {
   renderWith(failing({listVisits: () => Promise.reject(fromHttpStatus(status))}))
   expect((await screen.findByText(`${title}：`)).closest('[role="alert"]')).toBeTruthy()
 }, SLOW)
 
 it('shows an empty state and a session-list failure', async () => {
-  renderWith(failing({listVisits: async () => []}))
+  renderWith(failing({listVisits: emptyVisits}))
   expect(await screen.findByText('沒有符合條件的受檢者。')).toBeTruthy()
   cleanup()
   renderWith(failing({listSessions: () => Promise.reject(fromHttpStatus(0))}))
@@ -48,10 +52,10 @@ it('shows an empty state and a session-list failure', async () => {
 it('searches, filters and paginates the visit list', async () => {
   const base = createDemoVisitRepository()
   const one = await base.getVisit('DEMO-V1')
-  const many: VisitDetail[] = Array.from({length: 12}, (_, i) => ({...one, visitId: `V${i + 1}`, patientId: `PT-${String(i + 1).padStart(2, '0')}`,
+  const many: Visit[] = Array.from({length: 12}, (_, i) => ({...one, visitId: `V${i + 1}`, patientId: `PT-${String(i + 1).padStart(2, '0')}`,
     status: i % 3 === 0 ? 'PLANNED' : 'CHECKED_IN'}))
   const user = userEvent.setup()
-  renderWith(failing({listVisits: async () => many, listPatients: async () => []}))
+  renderWith(failing({listVisits: async id => ({...await emptyVisits(id), items: many, total: many.length}), listTasks: async id => ({...await emptyVisits('DEMO-S2'), visitId: id, items: []}), listPatients: async () => []}))
   expect(await screen.findByText('第 1 ／ 2 頁')).toBeTruthy()
   expect(screen.getAllByRole('link', {name: /的檢查進度$/})).toHaveLength(10)
   await user.click(screen.getByRole('button', {name: '下一頁'}))
@@ -91,7 +95,7 @@ async function manySessions() {
     return found
   })
   const listSessions = vi.fn(async (page: number) => ({items: all.slice(page * 20, page * 20 + 20), total: all.length, page, size: 20}))
-  return {repo: failing({listSessions, getSession, listVisits: async () => [], listPatients: async () => []}), listSessions, getSession}
+  return {repo: failing({listSessions, getSession, listVisits: async id => ({sessionId: id, rulesetId: open.rulesetId, versionCode: open.versionCode, items: [], total: 0, page: 0, size: 20}), listPatients: async () => []}), listSessions, getSession}
 }
 
 it('pages through more than 20 sessions and lets the user select a later one', async () => {
