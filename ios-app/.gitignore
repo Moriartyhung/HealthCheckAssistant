@@ -1,0 +1,8 @@
+# Xcode／SwiftPM 建置產物與驗證紀錄（不進版控）
+build/
+build-logs/
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate
+xcuserdata/

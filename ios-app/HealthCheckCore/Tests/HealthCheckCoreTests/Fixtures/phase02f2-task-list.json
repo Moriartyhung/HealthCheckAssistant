@@ -1,0 +1,29 @@
+{
+  "visitId": "9007199254740995",
+  "sessionId": "9007199254740993",
+  "rulesetId": "9007199254740994",
+  "versionCode": "fixture-rules",
+  "items": [
+    {
+      "taskId": "9999999999999999999",
+      "visitId": "9007199254740995",
+      "sessionId": "9007199254740993",
+      "rulesetId": "9007199254740994",
+      "examDefId": "9007199254740996",
+      "examCode": "REGISTRATION",
+      "examName": "合成櫃檯",
+      "occurrenceNo": "9999999999",
+      "variantCode": "UNKNOWN",
+      "required": true,
+      "status": "PENDING",
+      "earliestStartAt": null,
+      "latestEndAt": null,
+      "completedAt": null,
+      "sourceKind": "LIVE",
+      "rowVersion": "9999999999999999998"
+    }
+  ],
+  "total": 1,
+  "page": 0,
+  "size": 20
+}

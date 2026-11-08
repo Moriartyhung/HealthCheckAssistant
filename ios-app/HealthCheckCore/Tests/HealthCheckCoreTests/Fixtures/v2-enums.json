@@ -1,0 +1,24 @@
+{
+  "_comment": "Web／Android 共用的 V2 列舉與草案欄位清單。列舉值取自 V2000_003_checks.sql；visit/task/execution 欄位取自 docs/v2/phase-02f/03_frontend_shared_api_contract.md 的草案（尚未核定的正式 DTO）。React 與兩個 Android App 的單元測試都會比對這份檔案。",
+  "enums": {
+    "sessionStatus": ["DRAFT", "OPEN", "CLOSED", "ARCHIVED"],
+    "rulesetStatus": ["DRAFT", "APPROVED", "RETIRED", "ARCHIVE"],
+    "visitStatus": ["PLANNED", "CHECKED_IN", "FINISHED", "CANCELLED", "ARCHIVED"],
+    "flowMode": ["ADVANCED", "LEGACY_COMPAT", "ARCHIVE"],
+    "taskStatus": ["PENDING", "QUEUED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "SKIPPED"],
+    "variantCode": ["UNKNOWN", "GENERAL", "ABDOMEN"],
+    "sourceKind": ["LIVE", "LEGACY_IMPORT"],
+    "executionStatus": ["QUEUED", "IN_PROGRESS", "COMPLETED", "ABORTED"],
+    "flowRole": ["FIRST", "NORMAL", "LAST"],
+    "examKind": ["EXAM", "SERVICE"],
+    "fastingMode": ["UNKNOWN", "NONE", "REQUIRED"],
+    "preparationCheckStatus": ["PASS", "BLOCKED", "UNKNOWN", "NOT_EVALUATED"]
+  },
+  "fields": {
+    "visit": ["visitId", "sessionId", "rulesetId", "patientId", "occurrenceNo", "flowMode", "status", "arrivalSeq", "checkedInAt", "releaseAt", "dueAt", "mobilityProfile", "rowVersion"],
+    "task": ["taskId", "visitId", "sessionId", "rulesetId", "examDefId", "examCode", "examName", "occurrenceNo", "variantCode", "required", "status", "earliestStartAt", "latestEndAt", "completedAt", "sourceKind", "rowVersion"],
+    "execution": ["executionId", "taskId", "visitId", "sessionId", "rulesetId", "examDefId", "offeringId", "attemptNo", "status", "queuedAt", "startedAt", "endedAt", "sourceKind", "rowVersion"],
+    "preparationReport": ["sessionId", "versionCode", "rulesetRowVersion", "sessionRowVersion", "stateRev", "activeCalRev", "evaluatedAt", "assessmentStatus", "readiness", "checks"],
+    "preparationCheck": ["code", "feature", "field", "status", "reasonCode", "sourceRef"]
+  }
+}
