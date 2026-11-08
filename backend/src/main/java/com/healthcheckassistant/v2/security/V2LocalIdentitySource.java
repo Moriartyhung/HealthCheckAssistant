@@ -32,7 +32,7 @@ public final class V2LocalIdentitySource {
                 || password == null || password.isBlank() || password.length() < 12 || password.length() > 256
                 || permissions == null || permissions.isBlank()) throw invalid();
         String[] roles = Arrays.stream(permissions.split(",",-1)).map(String::strip).toArray(String[]::new);
-        if (Arrays.stream(roles).anyMatch(r -> !Set.of("V2_READ","V2_PREVIEW","V2_SESSION_MANAGE").contains(r))
+        if (Arrays.stream(roles).anyMatch(r -> !Set.of("V2_READ","V2_PREVIEW","V2_SESSION_MANAGE","V2_VISIT_READ").contains(r))
                 || Arrays.stream(roles).distinct().count() != roles.length) throw invalid();
         var user = User.withUsername(username).password(encoder.encode(password)).roles(roles).build();
         return new Identity(true,user);

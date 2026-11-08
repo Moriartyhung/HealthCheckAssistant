@@ -1,11 +1,22 @@
 # PROJECT_STATUS
 
-更新：2026-10-22（Asia/Taipei；整合文件更新，非新增 Oracle 驗收）
+更新：2026-11-07（Asia/Taipei；F2 Git 整理，保留 F1 人工驗收紀錄）
 
-## 目前進度：Phase 02E-7 完成，Git 整合待人工審核
+## 目前進度：Phase 02F-2 唯讀 API 已實作，可信身分與資料範圍尚未接通
 
-React 場次唯讀列表、詳情與 readiness 已完成；保留規則查閱與 V1／Android。Phase 02F 與 V2.1 OR-Tools 尚未開始。整合副本已完成離線測試，沒有重新連線 Oracle 或執行寫入。工作樹測試姓名已替換；歷史空設定已精確分類，V1兩筆來源已獲人工確認，已核准最終檢查後的一次本機提交，尚未核准推送，詳見[整合報告](docs/v2/integration/02_integration_report.md)。
+Phase 02F-2 已以 commit 9256fee8a5e055c95df83f3d5da747f264d740a1 完成 Visit／Task 兩個 GET 實作；2026-10-23 歷史離線驗證為 477 項測試通過、0 failures/errors/skipped，Maven package 成功，尚未進行 F2 正式 Oracle 驗收。產品 scope resolver 預設拒絕，已認證且具角色仍回 403；匿名請求為 401。Phase 02F-3 可信身分與資料範圍尚未實作。V2 營運寫入保持關閉，V2.1 OR-Tools 未開始。
 
+- 使用者於2026-10-23 17:16:28 Asia/Taipei執行GET /api/v2/sessions/1/preparation-report，取得HTTP200。
+- sessionId="1"，規則DRAFT；規則／場次／狀態revision均字串"0"；activeCalRev=null；assessmentStatus=PARTIALLY_EVALUATED。
+- canSaveDraft、canRegisterVisit、canOpen、canExecute、schedulingReady全為false；checks正確呈現已見缺件與未完成項目。RULESET_REVISION: PASS僅表示版本可讀取，不是規則核可。
+- 先前寫入關閉檢查：GET /api/v2/security/csrf為HTTP503／FEATURE_DISABLED；不將它的執行時間補造成17:16:28。
+- 完整JSON尾端未核對，不得宣稱逐欄完整驗收、全部checks核對或完整營運驗收。離線415例與package為先前證據，本輪未重跑。
+
+詳見[Phase 02F-1最終驗收紀錄](docs/v2/phase-02f/02_preparation_report_test_results.md)、[F2 實作](docs/v2/phase-02f/06_visit_task_readonly_implementation.md)、[F2 歷史測試](docs/v2/phase-02f/07_visit_task_readonly_test_results.md)與[正式唯讀契約](docs/v2/phase-02f/08_visit_task_shared_api_contract.md)。477 項為歷史執行證據，本次整合驗證另以 GitHub PR 記錄，不冒稱重跑結果。
+
+Git 整理基線：遠端 main 7c9d32c 已包含 PR #5 的 React Web 與兩個 Android App 成果；本次將在既有 F2 分支以 merge 整合，不重寫 9256fee。前端尚未串接 F2 兩個 GET，Visit detail／Execution 與正式 Visit／Execution 寫入未開放。原三份文件與既有 ignored 備份 SHA-256 一致後，才進行本次文件更新；此更新獨立提交，不混入 F2 功能 commit。
+
+以下保留先前各階段歷史紀錄；其中「尚未開始／待推送」描述當時情況，不取代本節目前進度。
 ## 歷史驗收紀錄：Phase 02E-6單筆受控寫入驗收完成
 
 依使用者實際執行回報：CheckDisabled為503／PostAttempts=0；Preflight為PREFLIGHT_ONLY／RulesetRowVersion=`"0"`／PostAttempts=0；離線確認演練為OFFLINE_CONFIRMATION_PASSED／ApiCalls=0。正式Submit為 **CREATED_201_AND_READONLY_VERIFIED、HTTP 201、SessionId=`"1"`、PostAttempts=1**。這是人工執行結果登錄，本次文件更新沒有重新呼叫API、連線Oracle或執行POST。

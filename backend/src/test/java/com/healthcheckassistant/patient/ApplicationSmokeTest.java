@@ -33,9 +33,16 @@ class ApplicationSmokeTest {
     String snapshot = System.getProperty("openapi.snapshot");
     if (snapshot != null) java.nio.file.Files.writeString(java.nio.file.Path.of(snapshot), result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.UTF_8);
    })
-   // Eight existing V1 paths, eight V2 definition paths and four read-only session paths.
-   .andExpect(jsonPath("$.paths.length()").value(20))
+   // Eight existing V1 paths, eight V2 definition paths and four read-only session paths plus two Visit/Task paths.
+   .andExpect(jsonPath("$.paths.length()").value(22))
    .andExpect(jsonPath("$.paths['/api/v2/sessions'].get").exists())
+   .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}/visits'].get.responses['200'].content['*/*'].schema['$ref']").value("#/components/schemas/VisitListResponse"))
+   .andExpect(jsonPath("$.paths['/api/v2/visits/{visitId}/tasks'].get.responses['200'].content['*/*'].schema['$ref']").value("#/components/schemas/TaskListResponse"))
+   .andExpect(jsonPath("$.components.schemas.TaskResponse.properties.required.type").value("boolean"))
+   .andExpect(jsonPath("$.components.schemas.VisitResponse.properties.occurrenceNo.type").value("string"))
+   .andExpect(jsonPath("$.components.schemas.VisitResponse.properties.checkedInAt.type",org.hamcrest.Matchers.containsInAnyOrder("string","null")))
+   .andExpect(jsonPath("$.components.schemas.TaskResponse.properties.completedAt.type",org.hamcrest.Matchers.containsInAnyOrder("string","null")))
+   .andExpect(jsonPath("$.components.schemas.VisitListResponse.required",org.hamcrest.Matchers.containsInAnyOrder("sessionId","rulesetId","versionCode","items","total","page","size")))
    .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}'].get").exists())
    .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}/readiness'].get").exists())
    .andExpect(jsonPath("$.paths['/api/v2/sessions/{sessionId}/preparation-report'].get.responses['200'].content['*/*'].schema['$ref']").value("#/components/schemas/PreparationReportResponse"))
