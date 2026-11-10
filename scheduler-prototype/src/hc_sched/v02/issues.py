@@ -35,6 +35,33 @@ class ValidationStatus(str, Enum):
     INFEASIBLE_PREPROCESS = "INFEASIBLE_PREPROCESS"
 
 
+# Python 細部代碼 → 共用契約代碼（shared-contract-fixtures/hc-scheduler-0.2 manifest 與 Java 實作所用詞彙）。
+# 28 號文件尚未列出完整代碼表；這裡只做命名對照，不改變任何 category／status。
+# 「fixture」= 已由共用 fixture 驗證；「java-src」= 依 Java 2f38ee9 原始碼推定，尚無 fixture。
+CONTRACT_CODES: dict[str, str] = {
+    "DUPLICATE_KEY": "INVALID_JSON",                    # fixture F17
+    "NON_FINITE_NUMBER": "INVALID_JSON",                # fixture F22-nan
+    "JSON_SYNTAX": "INVALID_JSON",                      # java-src
+    "NON_INTEGER_NUMBER": "INTEGER_LEXEME_INVALID",     # fixture F22
+    "LONE_SURROGATE": "INVALID_UNICODE",                # java-src
+    "DUPLICATE_NATURAL_KEY": "DUPLICATE_TASK_KEY",      # fixture F02
+    "REQUIRED_NOT_SELECTED": "SELECTION_CONFLICT",      # fixture F03
+    "TIMEZONE_OFFSET_MISMATCH": "TIMEZONE_MISMATCH",    # fixture F15
+    "TIMESTAMP_INVALID": "TIME_FORMAT_INVALID",         # java-src
+    "EPOCH_NOT_SESSION_START": "EPOCH_MISMATCH",        # java-src
+    "INTEGER_OUT_OF_RANGE": "VALUE_INVALID",            # fixture F22-zero-capacity
+    "ID_FORMAT_INVALID": "VALUE_INVALID",               # java-src（schema pattern）
+    "HASH_FORMAT_INVALID": "VALUE_INVALID",             # java-src（schema pattern）
+    "TEXT_INVALID": "VALUE_INVALID",                    # java-src（schema length）
+    "DECIMAL_FORMAT_INVALID": "VALUE_INVALID",          # java-src（schema pattern）
+    "FIELD_MISSING": "MISSING_FACT",                    # java-src（schema required）
+    "NULL_NOT_ALLOWED": "MISSING_FACT",                 # java-src（schema null）
+    "INITIAL_OBSERVATIONS_INCOMPLETE": "MISSING_FACT",  # java-src
+    "RESOURCE_LIMIT_EXCEEDED": "RESOURCE_LIMIT",        # java-src
+    "DURATION_SOURCE_MISMATCH": "DURATION_MISMATCH",    # java-src
+}
+
+
 @dataclass(frozen=True)
 class Issue:
     code: str
@@ -47,9 +74,17 @@ class Issue:
     def blocking(self) -> bool:
         return self.category is not Category.WARNING
 
+    @property
+    def contract_code(self) -> str:
+        """共用契約代碼；有 failureCode（UNSUPPORTED_CONTRACT／UNSUPPORTED_CAPABILITY）時以它為準。"""
+        if self.failure_code is not None:
+            return self.failure_code.value
+        return CONTRACT_CODES.get(self.code, self.code)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "code": self.code,
+            "contractCode": self.contract_code,
             "category": self.category.value,
             "blocking": self.blocking,
             "path": self.path,

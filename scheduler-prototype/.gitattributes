@@ -1,0 +1,2 @@
+# 共用 fixture 必須與 Codex Git blob 逐 byte 相同：不做換行轉換
+tests/v02/shared/** -text

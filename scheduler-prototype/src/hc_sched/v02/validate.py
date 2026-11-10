@@ -52,6 +52,9 @@ class ValidationReport:
     def codes(self) -> set[str]:
         return {i.code for i in self.issues}
 
+    def contract_codes(self, category: Category | None = None) -> set[str]:
+        return {i.contract_code for i in self.issues if category is None or i.category is category}
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "status": self.status.value,
@@ -537,6 +540,10 @@ class _Semantic:
             by_exam.setdefault(o.exam_def_id, []).append(o)
         for idx, t in enumerate(p.tasks):
             if not t.selected:
+                continue
+            if not t.required and t.selection_evidence_ref is None:
+                # 選做項目的 SELECTED 尚未成立（SELECTION_EVIDENCE_MISSING）；候選集合是否完整無從判斷，
+                # 不再疊加 CANDIDATE_SET_INCOMPLETE 把缺件誤升為 INPUT_INVALID（共用 fixture F03）
                 continue
             v = visits.get(t.visit_id)
             if v is None:

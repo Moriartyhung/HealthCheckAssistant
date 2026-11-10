@@ -338,3 +338,26 @@ def test_report_never_echoes_subject_values():
     rep = V(lambda p: p["visits"].append(dict(p["visits"][0], visitId="4")))
     text = dumps(rep.to_dict())
     assert "SYN-SUBJECT-1" not in text
+
+
+# ---- 共用 fixture 一致性後的修正（2f38ee9） ----
+
+def test_unverified_optional_selection_without_candidates_is_only_data_incomplete():
+    # 對應共用 fixture F03-optional-selected-without-evidence：不得疊加 CANDIDATE_SET_INCOMPLETE
+    rep = V(lambda p: p["tasks"][2].update(selectionDecision="SELECTED"))
+    assert rep.status is ValidationStatus.DATA_INCOMPLETE
+    assert "SELECTION_EVIDENCE_MISSING" in rep.codes()
+    assert "CANDIDATE_SET_INCOMPLETE" not in rep.codes()
+
+
+def test_verified_optional_selection_still_requires_complete_candidates():
+    rep = V(lambda p: p["tasks"][2].update(selectionDecision="SELECTED", selectionEvidenceRef="SYN-SEL-42"))
+    assert "CANDIDATE_SET_INCOMPLETE" in rep.codes() and rep.status is ValidationStatus.INPUT_INVALID
+
+
+def test_contract_codes_mapping():
+    rep = V(lambda p: p["tasks"][1].update(occurrenceNo="1"))
+    assert "DUPLICATE_TASK_KEY" in rep.contract_codes()
+    rep = V(lambda p: p.update(executionMode="FULL_EXECUTION"))
+    assert rep.contract_codes() == {"UNSUPPORTED_CAPABILITY"}
+    assert rep.to_dict()["issues"][0]["contractCode"] == "UNSUPPORTED_CAPABILITY"

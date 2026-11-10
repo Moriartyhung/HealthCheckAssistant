@@ -162,3 +162,10 @@ def test_raw_text_roundtrip_is_not_required_for_parse():
     a = loads_strict(INPUT_PATH.read_bytes())
     b = loads_strict(json.dumps(a, sort_keys=True))
     assert a == b
+
+
+def test_string_length_follows_shared_schema_512():
+    assert _check(lambda e: e["payload"]["visits"][0].update(subjectRef="S" * 512)) == []
+    assert "TEXT_INVALID" in codes(_check(lambda e: e["payload"]["visits"][0].update(subjectRef="S" * 513)))
+    assert _check(lambda e: e.update(correlationId="C" * 512)) == []
+    assert "TEXT_INVALID" in codes(_check(lambda e: e.update(correlationId="C" * 513)))

@@ -24,8 +24,8 @@ from .timebase import TimeError, parse_timestamp
 MAX_SAFE_INTEGER = 9007199254740991
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024        # 暫定本機上限；正式值待雙方協調
 MAX_ROWS = 20000                           # 對齊 Java draft1 SchedulingInputValidator.MAX_ROWS
-MAX_TEXT = 1000                            # 對齊 Java draft1 text() 上限
-MAX_REGION = 64
+MAX_TEXT = 512                             # 對齊共用 schema（hc-scheduler-0.2/schema/input.schema.json）maxLength
+MAX_REGION = 512                           # 同上；實際 region 另由 zoneinfo 驗證
 
 ENVELOPE_KEYS = ("contractVersion", "hashProfile", "correlationId", "snapshotId",
                  "snapshotHash", "inputHash", "payload")
@@ -336,7 +336,7 @@ def check_envelope(obj: Any) -> list[Issue]:
     if issues:
         return issues
     for k in ("correlationId", "snapshotId"):
-        err = _scalar("text", obj[k], 256)
+        err = _scalar("text", obj[k], MAX_TEXT)
         if err:
             issues.append(invalid(err[0], f"$.{k}", err[1]))
     for k in ("snapshotHash", "inputHash"):
