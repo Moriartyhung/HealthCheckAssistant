@@ -343,7 +343,7 @@ def build_envelope(obj: Mapping[str, Any]) -> Envelope:
     lim = run["solverLimits"]
     payload = Payload(
         data_class=p["dataClass"],
-        scenario_id=p["scenarioId"],
+        scenario_id=p.get("scenarioId"),      # 省略與 null 在 domain 皆為 None；Hash 仍依原 JSON 區分
         captured_at=parse_timestamp(p["capturedAt"]),
         time=TimeAxis(t["unit"], t["tickSec"], parse_timestamp(t["epochAt"]), t["horizonSec"], t["timezoneRegion"]),
         session=Session(s["sessionId"], s["rulesetId"], s["mode"], s["status"], parse_timestamp(s["startsAt"]),

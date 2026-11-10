@@ -252,3 +252,9 @@ scheduler-prototype/
 
 `tests/v02/local_data/` 的兩個 JSON 是從 28 號文件 §8／§9 原樣複製的範例，只供 Python 本地測試，**不是 Java／Python 共用 golden fixture**；
 共用 fixture 待 Codex 依 29 號文件建立後再做跨語言一致性測試。
+
+### v0.2 共用 fixture 驗證（`tests/v02/shared/`）
+
+`tests/v02/shared/hc-scheduler-0.2/` 是 Codex 分支 `385adde` 的 `shared-contract-fixtures/hc-scheduler-0.2/` 原始 Git bytes（`-text`，不得修改）。
+`tests/v02/test_v02_shared_fixtures.py` 逐案比對 manifest 預期與 Python 結果；`scripts\v02_shared_fixture_report.py` 產生 `out\v02_shared_fixture_report.json`。
+選做項目的 `selectionEvidenceRef` 只有在呼叫端注入非 wire 的 `SyntheticSelectionEvidence`（測試 harness）時才算核實；Python 驗證通過不代表 Java 的可信 Snapshot 核定。

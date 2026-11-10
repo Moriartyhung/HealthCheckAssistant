@@ -23,6 +23,7 @@ KNOWN_CAPABILITIES = (
 SUPPORTED_EXECUTION_MODES = ("INITIAL_PENDING_ONLY",)
 SUPPORTED_CONSTRAINTS = {("PRECEDENCE", "HARD")}
 SUPPORTED_SOFT_TYPES = ("END_BY",)
+ACCEPTED_APPROVAL_STATUS = ("APPROVED", "SYNTHETIC_TEST_ONLY")   # 僅 dataClass=SYNTHETIC 的 wire 接受條件
 OBJECTIVE_OVERFLOW_LIMIT = 2 ** 62     # 暫定：目標加權總和的保守上限
 
 
@@ -65,29 +66,54 @@ class ValidationReport:
         }
 
 
-def validate_json(data: bytes | str) -> ValidationReport:
+class SyntheticSelectionEvidence:
+    """非 wire 的選做核實 port（僅供合成測試）。
+
+    對應 Java SyntheticSelectionEvidence：預設不提供（None）即一律未核實。
+    只接受呼叫端明確注入的 taskId → ref 對照；payload 或 manifest 自報的 APPROVED 不構成核實，
+    也不會讓 Envelope.trusted 變成 True。
+    """
+
+    def __init__(self, verified_refs: dict[str, str]):
+        self._refs = dict(verified_refs)
+
+    def verified(self, task_id: str, ref: str) -> bool:
+        return self._refs.get(task_id) == ref
+
+
+def validate_json(data: bytes | str, *, selection_evidence: SyntheticSelectionEvidence | None = None
+                  ) -> ValidationReport:
     try:
         obj = loads_strict(data)
     except WireError as exc:
         return ValidationReport([invalid(exc.code, exc.path, str(exc))])
-    return validate_object(obj)
+    return validate_object(obj, selection_evidence=selection_evidence)
 
 
-def validate_object(obj: Any) -> ValidationReport:
+def validate_object(obj: Any, *, selection_evidence: SyntheticSelectionEvidence | None = None
+                    ) -> ValidationReport:
+    """28 §11.1 驗證分層：strict parse → schema／profile／time → hash → parent／source／selection／candidate。
+
+    Python 會收集所有問題再依 INPUT_INVALID > DATA_INCOMPLETE > INFEASIBLE 決定狀態；
+    共用 fixture 以單一缺陷子案驗 code，不依賴多重錯誤的列舉順序。
+    """
     rep = ValidationReport(check_envelope(obj))
     if rep.issues:
         return rep
     env = build_envelope(obj)
     rep.envelope = env
-    _Semantic(env, obj, rep).run()
+    _Semantic(env, obj, rep, selection_evidence).run()
     return rep
 
 
 # --------------------------------------------------------------------------- 語意檢查
 
 class _Semantic:
-    def __init__(self, env: Envelope, obj: dict, rep: ValidationReport):
+    def __init__(self, env: Envelope, obj: dict, rep: ValidationReport,
+                 evidence: "SyntheticSelectionEvidence | None"):
         self.env, self.obj, self.rep = env, obj, rep
+        self.evidence = evidence
+        self.unestablished_selection: set[int] = set()
         self.p: Payload = env.payload
         self.horizon = self.p.time.horizon_sec
 
@@ -95,8 +121,8 @@ class _Semantic:
         self.rep.issues.append(issue)
 
     def run(self) -> None:
-        steps = (self.profile, self.hashes, self.time, self.uniqueness, self.parents, self.revisions,
-                 self.references, self.selection, self.bounds, self.capacity, self.effective_windows,
+        steps = (self.profile, self.time, self.hashes, self.uniqueness, self.parents, self.revisions,
+                 self.references, self.sources, self.selection, self.bounds, self.capacity, self.effective_windows,
                  self.travel, self.constraints, self.soft_and_objective, self.candidates)
         for step in steps:
             step()
@@ -260,6 +286,27 @@ class _Semantic:
                 self.add(invalid("REVISION_VECTOR_MISMATCH", f"$.payload.revisionVector.{k}",
                                  "revisionVector 與對應實體版本不一致"))
 
+    # ---- 來源狀態（28 §11.1）：只是合成 wire 的接受條件，不是可信核定 ----
+    def sources(self) -> None:
+        p = self.p
+        if p.ruleset.status != "APPROVED":
+            self.add(incomplete("SOURCE_UNAPPROVED", "$.payload.ruleset.status", "Ruleset.status 必須精確為 APPROVED"))
+        if p.calendar.status != "PUBLISHED":
+            self.add(incomplete("SOURCE_UNAPPROVED", "$.payload.calendar.status",
+                                "Calendar.status 必須精確為 PUBLISHED"))
+
+        def walk(node: Any, path: str) -> None:
+            if isinstance(node, dict):
+                if "approvalStatus" in node and node["approvalStatus"] not in ACCEPTED_APPROVAL_STATUS:
+                    self.add(incomplete("SOURCE_UNAPPROVED", f"{path}.approvalStatus",
+                                        "approvalStatus 只接受 APPROVED 或 SYNTHETIC_TEST_ONLY"))
+                for k, x in node.items():
+                    walk(x, f"{path}.{k}")
+            elif isinstance(node, list):
+                for i, x in enumerate(node):
+                    walk(x, f"{path}[{i}]")
+        walk(self.obj["payload"], "$.payload")
+
     # ---- 參照完整性 ----
     def references(self) -> None:
         p = self.p
@@ -316,15 +363,23 @@ class _Semantic:
     # ---- required／selection ----
     def selection(self) -> None:
         p = self.p
+        port = self.evidence
         for i, t in enumerate(p.tasks):
             path = f"$.payload.tasks[{i}]"
             n_cand = len(p.candidates_of(t.task_id))
             if t.required and t.selection_decision != "SELECTED":
                 self.add(invalid("REQUIRED_NOT_SELECTED", f"{path}.selectionDecision",
                                  "required=true 必須為 SELECTED"))
-            if not t.required and t.selected and t.selection_evidence_ref is None:
-                self.add(incomplete("SELECTION_EVIDENCE_MISSING", f"{path}.selectionEvidenceRef",
-                                    "選做項目 SELECTED 必須有 Java 核實的 selectionEvidenceRef"))
+            if not t.required and t.selected:
+                if t.selection_evidence_ref is None:
+                    self.unestablished_selection.add(i)
+                    self.add(incomplete("SELECTION_EVIDENCE_MISSING", f"{path}.selectionEvidenceRef",
+                                        "選做項目 SELECTED 必須有 selectionEvidenceRef"))
+                elif port is None or not port.verified(t.task_id, t.selection_evidence_ref):
+                    # wire 上有 ref 不代表可信；必須由非 wire 的可信 port 核實（預設不可用）
+                    self.unestablished_selection.add(i)
+                    self.add(incomplete("SELECTION_EVIDENCE_UNVERIFIED", f"{path}.selectionEvidenceRef",
+                                        "selectionEvidenceRef 未經可信來源核實"))
             if not t.selected and n_cand:
                 self.add(invalid("CANDIDATE_FOR_UNSELECTED_TASK", f"{path}",
                                  "UNDECIDED／EXCLUDED 的 task 不得有 candidate"))
@@ -448,6 +503,9 @@ class _Semantic:
                 elif not t.selected:
                     self.add(invalid("CONSTRAINT_ON_UNSELECTED_TASK", f"{path}.{k}",
                                      "HARD 限制引用未選中的 task；語意未定義"))
+            a, b = tasks.get(c.from_task_id), tasks.get(c.to_task_id)
+            if a is not None and b is not None and a.visit_id != b.visit_id:
+                self.add(invalid("CONSTRAINT_CROSS_VISIT", path, "PRECEDENCE 的兩個 task 必須屬於同一 Visit"))
             if c.from_task_id == c.to_task_id:
                 self.add(invalid("CONSTRAINT_SELF_REFERENCE", path, "from 與 to 不可為同一 task"))
             if c.max_lag_sec is not None and c.max_lag_sec < c.min_lag_sec:
@@ -468,6 +526,9 @@ class _Semantic:
             for j, tid in enumerate(sp.task_ids):
                 if tid not in tasks:
                     self.add(invalid("REFERENCE_UNKNOWN", f"{path}.taskIds[{j}]", "未定義的 task"))
+        if p.objective.direction != "MINIMIZE" or p.objective.aggregation != "WEIGHTED_SUM":
+            self.add(invalid("OBJECTIVE_POLICY_UNSUPPORTED", "$.payload.objective",
+                             "本版只支援 MINIMIZE + WEIGHTED_SUM", FailureCode.UNSUPPORTED_CAPABILITY))
         weight_sum = 0
         used_prefs: set[str] = set()
         for i, comp in enumerate(p.objective.components):
@@ -523,52 +584,55 @@ class _Semantic:
             if v is None:
                 continue
             lo, hi = _source_bounds(v, t, w, hz)
-            if c.earliest_sec < lo or c.latest_end_sec > hi:
-                self.add(invalid("CANDIDATE_BOUNDS_WIDER_THAN_SOURCES", path,
-                                 "candidate 界線不可比 Visit／Task／有效時窗的交集更寬"))
-            elif c.earliest_sec > lo or c.latest_end_sec < hi:
-                self.add(warning("CANDIDATE_BOUNDS_NARROWED", path,
-                                 "candidate 界線比 wire 上可見的交集更窄；縮窄理由需由 Java 證明"))
-            L = max(lo, c.earliest_sec)
-            U = min(hi, c.latest_end_sec)
-            if L + c.duration_sec > U:
+            # 28 §11.1：candidate 必須精確等於不含 candidate 自身的交集；擴大或縮小都拒絕
+            if c.earliest_sec != lo or c.latest_end_sec != hi:
+                self.add(invalid("CANDIDATE_BOUNDS_NOT_INTERSECTION", path,
+                                 "candidate 界線必須精確等於 Visit／Task／horizon／有效時窗的交集"))
+            elif lo > hi or c.duration_sec > hi - lo:
                 self.add(invalid("CANDIDATE_EMPTY_INTERVAL", path,
-                                 "L + durationSec > U 的 candidate 不應產生"))
-        # 每個選中 task：可行的 (offering, window) 必須都有 candidate；全部不可行則前處理無解
+                                 "交集放不下 durationSec 的 candidate 不應產生"))
+        # 選中 task 的 candidate 缺漏分類（28 §11.1；與 Java SchedulerCandidateAvailability 同一充分條件）
         by_exam: dict[str, list] = {}
         for o in p.offerings:
             by_exam.setdefault(o.exam_def_id, []).append(o)
         for idx, t in enumerate(p.tasks):
-            if not t.selected:
-                continue
-            if not t.required and t.selection_evidence_ref is None:
-                # 選做項目的 SELECTED 尚未成立（SELECTION_EVIDENCE_MISSING）；候選集合是否完整無從判斷，
-                # 不再疊加 CANDIDATE_SET_INCOMPLETE 把缺件誤升為 INPUT_INVALID（共用 fixture F03）
+            if not t.selected or idx in self.unestablished_selection:
+                # 選做 SELECTED 尚未成立（缺 ref 或未經可信 port 核實）時，候選集合無從判斷
                 continue
             v = visits.get(t.visit_id)
             if v is None:
                 continue
             path = f"$.payload.tasks[{idx}]"
             have = {(c.offering_id, c.window_no) for c in p.candidates_of(t.task_id)}
-            feasible, any_window = [], False
-            for o in by_exam.get(t.exam_def_id, []):
-                for w in p.effective_windows:
-                    if w.offering_id != o.offering_id:
-                        continue
-                    any_window = True
-                    lo, hi = _source_bounds(v, t, w, hz)
-                    if lo + o.duration_sec <= hi:
-                        feasible.append((o.offering_id, w.window_no))
-            missing = [k for k in feasible if k not in have]
-            if missing:
-                self.add(invalid("CANDIDATE_SET_INCOMPLETE", path,
-                                 f"有 {len(missing)} 組可行的 offering／window 沒有 candidate；不得隱藏可行選擇"))
-            if not have and not feasible:
-                if any_window:
+            lo0, hi0 = _visit_task_bounds(v, t, hz)
+            fits: list[tuple[str, str]] = []
+            offers = by_exam.get(t.exam_def_id, [])
+            complete = bool(offers)
+            for o in offers:
+                ws = [w for w in p.effective_windows if w.offering_id == o.offering_id]
+                if not ws:
+                    complete = False          # 缺有效窗／排除證據：不得推定此 offering 無解
+                for w in ws:
+                    lo, hi = max(lo0, w.start_sec), min(hi0, w.end_sec)
+                    if lo <= hi and o.duration_sec <= hi - lo:
+                        fits.append((o.offering_id, w.window_no))
+            if not have:
+                if lo0 >= hi0 or (complete and not fits):
                     self.add(infeasible("HARD_WINDOW_EMPTY", path,
-                                     "已知 HARD 界線交集放不下 duration；前處理即可證明無解"))
+                                        "明列的 HARD 界線已證明沒有任何候選可容納 duration；前處理無解（solver 未執行）"))
                 else:
-                    self.add(incomplete("NO_CANDIDATE", path, "選中 task 沒有任何 offering／有效時窗"))
+                    self.add(incomplete("CANDIDATE_MISSING", path,
+                                        "選中 task 缺 candidate，且不能由明列事實證明無解"))
+            elif any(k not in have for k in fits):
+                # Python 比 Java 嚴格：Java 只檢查 task 至少有一個 candidate
+                self.add(incomplete("CANDIDATE_MISSING", path,
+                                    "仍有可容納 duration 的 offering／window 沒有 candidate"))
+
+
+def _visit_task_bounds(v, t, horizon: int) -> tuple[int, int]:
+    lo = max(0, *(x for x in (v.release_sec, t.earliest_start_sec) if x is not None))
+    hi = min(horizon, *(x for x in (v.due_sec, t.latest_end_sec) if x is not None))
+    return lo, hi
 
 
 def _source_bounds(v, t, w, horizon: int) -> tuple[int, int]:

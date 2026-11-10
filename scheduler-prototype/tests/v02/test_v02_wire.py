@@ -71,7 +71,10 @@ def test_unknown_contract_version_stops_with_unsupported_contract():
 
 def test_envelope_keys_are_exact():
     assert "UNKNOWN_FIELD" in codes(_check(lambda e: e.update(extra=1)))
-    assert "ENVELOPE_FIELD_MISSING" in codes(_check(lambda e: e.pop("inputHash")))
+    iss = _check(lambda e: e.pop("inputHash"))
+    assert {(i.code, i.category) for i in iss} == {("FIELD_MISSING", Category.DATA_INCOMPLETE)}
+    iss = _check(lambda e: e.update(snapshotId=None))
+    assert {(i.code, i.category) for i in iss} == {("NULL_NOT_ALLOWED", Category.DATA_INCOMPLETE)}
     assert "HASH_FORMAT_INVALID" in codes(_check(lambda e: e.update(inputHash=e["inputHash"].upper())))
 
 
@@ -169,3 +172,19 @@ def test_string_length_follows_shared_schema_512():
     assert "TEXT_INVALID" in codes(_check(lambda e: e["payload"]["visits"][0].update(subjectRef="S" * 513)))
     assert _check(lambda e: e.update(correlationId="C" * 512)) == []
     assert "TEXT_INVALID" in codes(_check(lambda e: e.update(correlationId="C" * 513)))
+
+
+
+@pytest.mark.parametrize("value,ok", [
+    ("\U0001F600" * 512, True),          # 512 個非 BMP scalar（Java UTF-16 為 1024 code units）
+    ("\U0001F600" * 513, False),
+    ("SYN\u0085X", False),               # C1 控制字元
+    ("SYN\u007fX", False),               # DEL
+    ("\u3000\u2028 \t", False),          # 純 White_Space（固定集合）
+    ("\u200b", True),                    # ZERO WIDTH SPACE 不在 White_Space 集合
+    (" SYN ", True),                      # 前後空白保留，不 trim
+    ("e\u0301", True),                   # 不 normalize
+])
+def test_wire_string_rules(value, ok):
+    iss = _check(lambda e: e["payload"]["visits"][0].update(subjectRef=value))
+    assert (iss == []) is ok, iss

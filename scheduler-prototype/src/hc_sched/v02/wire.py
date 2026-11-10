@@ -118,10 +118,18 @@ def _is_int(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+# 28 §11.1：固定的 Unicode White_Space 集合（不使用 str.isspace／strip，避免隨 runtime 改變）
+WHITE_SPACE = frozenset([*range(0x09, 0x0E), 0x20, 0x85, 0xA0, 0x1680, *range(0x2000, 0x200B),
+                         0x2028, 0x2029, 0x202F, 0x205F, 0x3000])
+
+
 def _text_ok(v: str, limit: int = MAX_TEXT) -> bool:
-    # 對齊 Java：非空白、長度上限、無 ISO control（U+0000–001F、U+007F–009F）
-    return bool(v.strip()) and len(v) <= limit and not any(
-        ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F for c in v)
+    """wire-domain 字串：長度以 Unicode scalar 計 1..limit；拒絕 C0／DEL／C1 控制字元與純空白；不 trim、不 normalize。"""
+    if not 1 <= len(v) <= limit:          # Python str 長度即 code point 數（lone surrogate 已在解析時拒絕）
+        return False
+    if any(ord(c) <= 0x1F or 0x7F <= ord(c) <= 0x9F for c in v):
+        return False
+    return not all(ord(c) in WHITE_SPACE for c in v)
 
 
 @dataclass(frozen=True)
@@ -129,6 +137,7 @@ class F:
     kind: str
     nullable: bool = False
     spec: Any = None        # obj: dict[str, F]；arr: F；enum: tuple；lit: value
+    optional: bool = False  # key 可省略（目前只有 payload.scenarioId）
 
 
 def _scalar(kind: str, v: Any, spec: Any) -> tuple[str, str] | None:
@@ -216,7 +225,8 @@ class Checker:
                     self.issues.append(invalid("UNKNOWN_FIELD", f"{path}.{k}", "契約未定義的欄位"))
             for k, sub in f.spec.items():
                 if k not in v:
-                    self.issues.append(incomplete("FIELD_MISSING", f"{path}.{k}", "缺少必需鍵"))
+                    if not sub.optional:
+                        self.issues.append(incomplete("FIELD_MISSING", f"{path}.{k}", "缺少必需鍵"))
                 else:
                     self.check(v[k], sub, f"{path}.{k}")
             return
@@ -258,16 +268,16 @@ DEMAND_SOURCE = O(reference=TEXT, revision=REV, contentHash=HASH, generation=REV
 
 PAYLOAD = O(
     dataClass=TEXT,
-    scenarioId=NTEXT,
+    scenarioId=F("text", True, None, True),     # 選填診斷：可省略、可 null；只進 inputHash
     capturedAt=F("ts"),
     time=O(unit=TEXT, tickSec=POS, epochAt=F("ts"), horizonSec=POS, timezoneRegion=F("text", False, MAX_REGION)),
     session=O(sessionId=ID, rulesetId=ID, mode=E("LIVE", "ARCHIVE"),
               status=E("DRAFT", "OPEN", "CLOSED", "ARCHIVED"), startsAt=F("ts"), endsAt=F("ts"),
               rowVersion=REV, stateRev=REV, activeCalRev=REV),
-    ruleset=O(rulesetId=ID, versionCode=TEXT, status=E("DRAFT", "APPROVED", "RETIRED", "ARCHIVE"),
+    ruleset=O(rulesetId=ID, versionCode=TEXT, status=TEXT,          # 精確 APPROVED 由語意層判 SOURCE_UNAPPROVED
               rowVersion=REV, source=SOURCE),
     calendar=O(sessionId=ID, rulesetId=ID, calRev=REV, rowVersion=REV,
-               status=E("DRAFT", "PUBLISHED", "RETIRED"), source=SOURCE),
+               status=TEXT, source=SOURCE),                     # 精確 PUBLISHED 由語意層判
     revisionVector=O(sessionRowVersion=REV, stateRev=REV, rulesetRowVersion=REV, calendarRev=REV,
                      calendarRowVersion=REV, scopeGeneration=REV, writerGeneration=REV,
                      observationRevision=REV, lockRevision=REV, policyRevision=REV),
@@ -284,7 +294,7 @@ PAYLOAD = O(
     tasks=A(O(sessionId=ID, rulesetId=ID, taskId=ID, visitId=ID, examDefId=ID, occurrenceNo=ID10,
               variantCode=E("UNKNOWN", "GENERAL", "ABDOMEN"), required=BOOL,
               selectionDecision=E("SELECTED", "EXCLUDED", "UNDECIDED"), selectionEvidenceRef=NTEXT,
-              status=E("PENDING", "QUEUED", "IN_PROGRESS", "COMPLETED", "CANCELLED", "SKIPPED"),
+              status=TEXT,                                      # 非 PENDING → UNSUPPORTED_CAPABILITY
               sourceKind=E("LIVE", "LEGACY_IMPORT"), rowVersion=REV,
               earliestStartSec=NINT, latestEndSec=NINT, completedSec=NINT)),
     locations=A(O(locationId=ID, rulesetId=ID)),
@@ -301,7 +311,7 @@ PAYLOAD = O(
                     fromAnchor=E("START", "END"), toAnchor=E("START", "END"), minLagSec=INT,
                     maxLagSec=NINT, source=SOURCE)),
     softPreferences=A(O(preferenceId=ID, type=TEXT, taskIds=A(ID), targetSec=INT, source=SOURCE)),
-    objective=O(policyRef=TEXT, direction=E("MINIMIZE"), aggregation=E("WEIGHTED_SUM"),
+    objective=O(policyRef=TEXT, direction=TEXT, aggregation=TEXT,
                 components=A(O(componentId=TEXT, unit=E("SECOND"), weight=F("decint")))),
     locks=A(F("any")),
     initialObservationsComplete=BOOL,
@@ -330,10 +340,15 @@ def check_envelope(obj: Any) -> list[Issue]:
     for k in obj:
         if k not in ENVELOPE_KEYS:
             issues.append(invalid("UNKNOWN_FIELD", f"$.{k}", "envelope 只允許七個 key"))
+    missing = False
     for k in ENVELOPE_KEYS:
-        if k not in obj or obj[k] is None:
-            issues.append(invalid("ENVELOPE_FIELD_MISSING", f"$.{k}", "envelope 必填"))
-    if issues:
+        if k not in obj:
+            issues.append(incomplete("FIELD_MISSING", f"$.{k}", "envelope 必填"))
+            missing = True
+        elif obj[k] is None:
+            issues.append(incomplete("NULL_NOT_ALLOWED", f"$.{k}", "envelope 欄位不可為 null"))
+            missing = True
+    if missing or issues:
         return issues
     for k in ("correlationId", "snapshotId"):
         err = _scalar("text", obj[k], MAX_TEXT)

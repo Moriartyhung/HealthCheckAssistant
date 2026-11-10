@@ -10,9 +10,9 @@ from hc_sched.v02 import canonical, wire
 from hc_sched.v02.canonical import canonical_bytes
 from hc_sched.v02.domain import build_envelope
 from hc_sched.v02.timebase import parse_timestamp, restore
-from hc_sched.v02.validate import ValidationStatus, validate_json
+from hc_sched.v02.validate import SyntheticSelectionEvidence, ValidationStatus, validate_json
 from hc_sched.v02.wire import loads_strict
-from shared_fixtures import ROOT, manifest, raw_sha256_variants, run_case
+from shared_fixtures import ROOT, evidence_for, manifest, raw_sha256, run_case
 
 M = manifest()
 CASES = M["cases"]
@@ -28,8 +28,9 @@ def _ids(cases):
 def test_manifest_shape():
     assert M["contractVersion"] == "hc-scheduler/0.2-proposal"
     assert M["syntheticOnly"] is True
-    assert len(CASES) == 30
-    assert len({c["caseId"] for c in CASES}) == 30
+    assert len(CASES) == 50
+    assert len({c["caseId"] for c in CASES}) == 50
+    assert M["rawBytePolicy"]["normalization"] == "NONE"
     assert all(c["runPython"] is True for c in CASES)
     hp = M["hashProfiles"]
     assert hp["profile"] == "JCS-SHA256-V1"
@@ -43,10 +44,21 @@ def test_manifest_shape():
 
 @pytest.mark.parametrize("case", CASES, ids=_ids(CASES))
 def test_raw_sha256_matches_manifest(case):
-    raw = (ROOT / case["inputFile"]).read_bytes()
-    variants = raw_sha256_variants(raw)
-    # 多行 fixture 的 manifest 值是 CRLF 版本，單行 fixture 是 LF；內容本身相同（見回報的 fixture 問題）
-    assert case["rawSha256"] in variants.values()
+    # 28 §11.2：原始 bytes 直接計算，不做 LF／CRLF 轉換
+    assert raw_sha256(ROOT / case["inputFile"]) == case["rawSha256"]
+
+
+def test_artifacts_cover_whole_fixture_tree_byte_exact():
+    arts = {a["path"]: a["rawSha256"] for a in M["artifacts"]}
+    files = {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*") if p.is_file()}
+    assert files - set(arts) == {"manifest.json"}          # manifest 不自我 hash
+    assert set(arts) - files == set()
+    bad = [path for path, digest in arts.items() if raw_sha256(ROOT / path) != digest]
+    assert bad == []
+
+
+def test_fixture_tree_is_marked_minus_text():
+    assert (ROOT / ".gitattributes").read_bytes().splitlines()[-1].strip() == b"* -text"
 
 
 # ---------------------------------------------------------------- 逐案預期結果
@@ -101,13 +113,39 @@ def test_f04_cross_location_candidates_preserved():
         assert len({c.location_id for c in env.payload.candidates_of(t.task_id)}) >= 2
 
 
-def test_f03_verified_fixture_uses_wire_ref_only():
-    # Java 透過非 wire 的 SyntheticSelectionEvidence 核實；Python 只能檢查 ref 存在，不能核實
+def test_f03_verified_requires_non_wire_harness_evidence():
+    # Java 用非 wire 的 SyntheticSelectionEvidence 核實；Python 同樣需要呼叫端注入，wire ref 本身不算可信
     case = next(c for c in CASES if c["caseId"] == "F03-optional-selected-verified")
-    obj = loads_strict((ROOT / case["inputFile"]).read_bytes())
-    task = next(t for t in obj["payload"]["tasks"] if t["taskId"] == "42")
-    assert task["selectionEvidenceRef"] == case["syntheticSelectionEvidence"]["42"]
-    assert validate_json((ROOT / case["inputFile"]).read_bytes()).status is ValidationStatus.VALID
+    raw = (ROOT / case["inputFile"]).read_bytes()
+    assert validate_json(raw, selection_evidence=evidence_for(case)).status is ValidationStatus.VALID
+    without = validate_json(raw)
+    assert without.status is ValidationStatus.DATA_INCOMPLETE
+    assert "SELECTION_EVIDENCE_UNVERIFIED" in without.contract_codes()
+    wrong = validate_json(raw, selection_evidence=SyntheticSelectionEvidence({"42": "SYN-OTHER"}))
+    assert "SELECTION_EVIDENCE_UNVERIFIED" in wrong.contract_codes()
+    assert validate_json(raw, selection_evidence=evidence_for(case)).envelope.trusted is False
+
+
+def test_f03_selected_reference_unverified_has_same_wire_as_verified():
+    a = loads_strict((ROOT / "F03/optional-selected-verified.json").read_bytes())
+    b = loads_strict((ROOT / "F03/selected-reference-unverified.json").read_bytes())
+    assert a == b
+
+
+def test_f01_scenario_null_and_omitted_hashes():
+    objs = {n: loads_strict((ROOT / f"F01/{n}.json").read_bytes())
+            for n in ("normal", "scenario-null", "scenario-omitted")}
+    assert "scenarioId" not in objs["scenario-omitted"]["payload"]
+    assert objs["scenario-null"]["payload"]["scenarioId"] is None
+    snaps = {canonical.snapshot_hash(o["payload"]) for o in objs.values()}
+    inputs = {canonical.input_hash(o) for o in objs.values()}
+    assert len(snaps) == 1 and len(inputs) == 3
+
+
+def test_f22_unicode_scalar_length():
+    for name, ok in (("unicode-512-scalars", True), ("unicode-513-scalars", False)):
+        rep = validate_json((ROOT / f"F22/{name}.json").read_bytes())
+        assert (rep.status is ValidationStatus.VALID) is ok
 
 
 # ---------------------------------------------------------------- canonical golden vectors
@@ -155,10 +193,7 @@ _KIND = {"id": "string", "id10": "string", "rev": "string", "text": "string", "h
          "int": "integer", "posint": "integer", "bool": "boolean", "enum": "string", "decint": "string",
          "decimal": "string", "ts": "string"}
 # 已知且已列入回報的差異（不是在此修正的項目）
-KNOWN_DIFFERENCES = {
-    ("payload", "required", "scenarioId"),        # Java schema 非 required
-    ("payload.scenarioId", "nullable"),            # Java 不允許 null，Python 允許
-}
+KNOWN_DIFFERENCES: set = set()                    # 385adde 起 scenarioId 兩端一致（可省略、可 null）
 
 
 def _types(js):
@@ -182,7 +217,10 @@ def _walk(js, f, path, out):
         if props != set(f.spec):
             out.append((path, "properties", tuple(sorted(props ^ set(f.spec)))))
         for k in set(f.spec) - set(js.get("required", [])):
-            out.append((path, "required", k))
+            if not f.spec[k].optional:
+                out.append((path, "required", k))
+        for k in set(js.get("required", [])) & {k for k, v in f.spec.items() if v.optional}:
+            out.append((path, "optional-in-python-only", k))
         if js.get("additionalProperties") is not False:
             out.append((path, "additionalProperties"))
         for k in props & set(f.spec):

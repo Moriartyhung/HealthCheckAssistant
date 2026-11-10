@@ -5,12 +5,13 @@
 import pytest
 
 from hc_sched.v02.issues import Category, FailureCode, ValidationStatus
-from hc_sched.v02.validate import validate_json, validate_object
+from hc_sched.v02.validate import SyntheticSelectionEvidence, validate_json, validate_object
 from v02_helpers import INPUT_PATH, by_id, dumps, example, mutated
 
 
-def V(fn, **kw):
-    return validate_object(mutated(fn, **kw))
+def V(fn, evidence=None, **kw):
+    ev = None if evidence is None else SyntheticSelectionEvidence(evidence)
+    return validate_object(mutated(fn, **kw), selection_evidence=ev)
 
 
 def cats(rep, code):
@@ -99,10 +100,14 @@ def test_f03_optional_selected_needs_evidence():
     rep = V(missing)
     assert rep.status is ValidationStatus.DATA_INCOMPLETE and "SELECTION_EVIDENCE_MISSING" in rep.codes()
 
-    def with_evidence(p):
+    def with_ref(p):
         missing(p)
         p["tasks"][2]["selectionEvidenceRef"] = "SYN-SELECTION-EVIDENCE-1"
-    assert V(with_evidence).status is ValidationStatus.VALID
+    # 385adde：wire 上有 ref 但沒有可信 port → UNVERIFIED；注入合成 port 才 VALID
+    rep = V(with_ref)
+    assert rep.status is ValidationStatus.DATA_INCOMPLETE and "SELECTION_EVIDENCE_UNVERIFIED" in rep.codes()
+    assert V(with_ref, evidence={"42": "SYN-SELECTION-EVIDENCE-1"}).status is ValidationStatus.VALID
+    assert "SELECTION_EVIDENCE_UNVERIFIED" in V(with_ref, evidence={"42": "OTHER"}).codes()
 
 
 def test_f03_undecided_must_not_have_candidates():
@@ -161,7 +166,8 @@ def test_time_axis(fn, code):
 
 # ---- 界線（F30） ----
 
-def _f30(p, cand_100_latest=200):
+def _f30(p, cand_100=(30, 200)):
+    """29 F30 的界線組合：release20/due240、task40 earliest30/latest220、offering8 有效窗[10,200)。"""
     v = p["visits"][0]
     v.update(releaseSec=20, dueSec=240)
     by_id(p["tasks"], "taskId", "40").update(earliestStartSec=30, latestEndSec=220)
@@ -173,19 +179,20 @@ def _f30(p, cand_100_latest=200):
             c.update(earliestSec=30, latestEndSec=200 if c["offeringId"] == "8" else 220)
         else:
             c.update(earliestSec=20, latestEndSec=200 if c["offeringId"] == "8" else 240)
-    by_id(p["candidates"], "candidateId", "100").update(earliestSec=40, latestEndSec=cand_100_latest)
+    by_id(p["candidates"], "candidateId", "100").update(earliestSec=cand_100[0], latestEndSec=cand_100[1])
 
 
-def test_f30_candidate_wider_than_sources_rejected():
-    rep = V(lambda p: _f30(p, cand_100_latest=210))
-    assert "CANDIDATE_BOUNDS_WIDER_THAN_SOURCES" in rep.codes()
-    assert rep.status is ValidationStatus.INPUT_INVALID
-
-
-def test_f30_candidate_narrowed_is_warning_only():
+def test_f30_candidate_equal_to_intersection_is_valid():
     rep = V(_f30)
     assert rep.status is ValidationStatus.VALID, [i.to_dict() for i in rep.issues]
-    assert cats(rep, "CANDIDATE_BOUNDS_NARROWED") == {Category.WARNING}
+
+
+@pytest.mark.parametrize("bounds", [(30, 210), (40, 200), (30, 199), (29, 200)])
+def test_f30_candidate_wider_or_narrower_rejected(bounds):
+    # 385adde 28 §11.1：不允許擴大，也不允許縮小
+    rep = V(lambda p: _f30(p, cand_100=bounds))
+    assert rep.status is ValidationStatus.INPUT_INVALID
+    assert "CANDIDATE_BOUNDS_INVALID" in rep.contract_codes()
 
 
 def test_f30_known_empty_intersection_is_infeasible_not_incomplete():
@@ -205,14 +212,37 @@ def test_candidate_with_empty_interval_rejected():
     assert "CANDIDATE_EMPTY_INTERVAL" in rep.codes()
 
 
-def test_hidden_feasible_choice_rejected():
+def test_hidden_feasible_choice_is_candidate_missing():
+    # Python 比 Java 嚴格：部分可行 offering／window 沒列 candidate 也回 CANDIDATE_MISSING（DATA_INCOMPLETE）
     rep = V(lambda p: p["candidates"].remove(by_id(p["candidates"], "candidateId", "101")))
-    assert "CANDIDATE_SET_INCOMPLETE" in rep.codes()
+    assert rep.status is ValidationStatus.DATA_INCOMPLETE and "CANDIDATE_MISSING" in rep.codes()
 
 
-def test_no_offering_window_is_data_incomplete():
+def test_no_offering_window_is_candidate_missing_not_infeasible():
     rep = V(lambda p: (p["effectiveOfferWindows"].clear(), p["candidates"].clear()))
-    assert rep.status is ValidationStatus.DATA_INCOMPLETE and "NO_CANDIDATE" in rep.codes()
+    assert rep.status is ValidationStatus.DATA_INCOMPLETE and "CANDIDATE_MISSING" in rep.codes()
+
+
+def test_hard_window_empty_needs_every_offering_window_known():
+    def short(p):
+        by_id(p["tasks"], "taskId", "40").update(latestEndSec=50)
+        p["candidates"][:] = [c for c in p["candidates"] if c["taskId"] != "40"]
+    rep = V(short)
+    assert rep.status is ValidationStatus.INFEASIBLE_PREPROCESS and "HARD_WINDOW_EMPTY" in rep.codes()
+
+    def short_and_window_missing(p):
+        short(p)
+        p["effectiveOfferWindows"][:] = [w for w in p["effectiveOfferWindows"] if w["offeringId"] != "8"]
+        p["candidates"][:] = [c for c in p["candidates"] if c["offeringId"] != "8"]
+    rep = V(short_and_window_missing)
+    assert rep.status is ValidationStatus.DATA_INCOMPLETE and "CANDIDATE_MISSING" in rep.codes()
+
+
+def test_hard_window_empty_from_visit_task_bounds_alone():
+    def fn(p):
+        by_id(p["tasks"], "taskId", "40").update(earliestStartSec=3600, latestEndSec=3600)
+        p["candidates"][:] = [c for c in p["candidates"] if c["taskId"] != "40"]
+    assert V(fn).status is ValidationStatus.INFEASIBLE_PREPROCESS
 
 
 @pytest.mark.parametrize("fn,code", [
@@ -347,12 +377,13 @@ def test_unverified_optional_selection_without_candidates_is_only_data_incomplet
     rep = V(lambda p: p["tasks"][2].update(selectionDecision="SELECTED"))
     assert rep.status is ValidationStatus.DATA_INCOMPLETE
     assert "SELECTION_EVIDENCE_MISSING" in rep.codes()
-    assert "CANDIDATE_SET_INCOMPLETE" not in rep.codes()
+    assert "CANDIDATE_MISSING" not in rep.codes()
 
 
-def test_verified_optional_selection_still_requires_complete_candidates():
-    rep = V(lambda p: p["tasks"][2].update(selectionDecision="SELECTED", selectionEvidenceRef="SYN-SEL-42"))
-    assert "CANDIDATE_SET_INCOMPLETE" in rep.codes() and rep.status is ValidationStatus.INPUT_INVALID
+def test_verified_optional_selection_still_requires_candidates():
+    rep = V(lambda p: p["tasks"][2].update(selectionDecision="SELECTED", selectionEvidenceRef="SYN-SEL-42"),
+            evidence={"42": "SYN-SEL-42"})
+    assert rep.status is ValidationStatus.DATA_INCOMPLETE and "CANDIDATE_MISSING" in rep.codes()
 
 
 def test_contract_codes_mapping():
@@ -361,3 +392,57 @@ def test_contract_codes_mapping():
     rep = V(lambda p: p.update(executionMode="FULL_EXECUTION"))
     assert rep.contract_codes() == {"UNSUPPORTED_CAPABILITY"}
     assert rep.to_dict()["issues"][0]["contractCode"] == "UNSUPPORTED_CAPABILITY"
+
+
+# ---- 第二次跨語言修正（385adde 28 §11） ----
+
+@pytest.mark.parametrize("fn", [
+    lambda p: p["ruleset"].update(status="DRAFT"),
+    lambda p: p["ruleset"].update(status="approved"),          # 必須精確
+    lambda p: p["calendar"].update(status="DRAFT"),
+    lambda p: p["calendar"].update(status="UNKNOWN_STATE"),
+    lambda p: p["policies"]["travel"].update(approvalStatus="REVOKED"),
+    lambda p: p["offerings"][0]["source"].update(approvalStatus="PENDING"),
+])
+def test_source_unapproved_is_data_incomplete(fn):
+    rep = V(fn)
+    assert rep.status is ValidationStatus.DATA_INCOMPLETE
+    assert "SOURCE_UNAPPROVED" in rep.contract_codes()
+
+
+def test_approved_label_is_wire_acceptance_not_trust():
+    rep = V(lambda p: p["policies"]["travel"].update(approvalStatus="APPROVED"))
+    assert rep.status is ValidationStatus.VALID
+    assert rep.envelope.trusted is False and rep.to_dict()["snapshotTrusted"] is False
+
+
+def test_scenario_id_omitted_or_null():
+    rep = V(lambda p: p.pop("scenarioId"))
+    assert rep.status is ValidationStatus.VALID and rep.envelope.payload.scenario_id is None
+    assert V(lambda p: p.update(scenarioId=None)).status is ValidationStatus.VALID
+    rep = V(lambda p: p.update(scenarioId="   "))
+    assert rep.status is ValidationStatus.INPUT_INVALID and "VALUE_INVALID" in rep.contract_codes()
+
+
+def test_cross_visit_precedence_rejected_like_java():
+    def fn(p):
+        v2 = dict(p["visits"][0], visitId="4", subjectRef="SYN-SUBJECT-2")
+        p["visits"].append(v2)
+        t = by_id(p["tasks"], "taskId", "41")
+        t["visitId"] = "4"
+        for c in p["candidates"]:
+            if c["taskId"] == "41":
+                c["visitId"] = "4"
+    rep = V(fn)
+    assert "CONSTRAINT_CROSS_VISIT" in rep.codes() and "PARENT_MISMATCH" in rep.contract_codes()
+
+
+@pytest.mark.parametrize("field", ["direction", "aggregation"])
+def test_objective_policy_unsupported_capability(field):
+    rep = V(lambda p: p["objective"].update({field: "LEXICOGRAPHIC"}))
+    assert rep.failure_code is FailureCode.UNSUPPORTED_CAPABILITY
+
+
+def test_unknown_task_status_is_unsupported_capability():
+    rep = V(lambda p: p["tasks"][0].update(status="PAUSED"))
+    assert rep.contract_codes() >= {"UNSUPPORTED_CAPABILITY"}
