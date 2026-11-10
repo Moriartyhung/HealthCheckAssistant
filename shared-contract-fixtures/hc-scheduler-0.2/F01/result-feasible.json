@@ -1,0 +1,97 @@
+{
+  "contractVersion": "hc-scheduler/0.2-proposal",
+  "correlationId": "SYN-REQUEST-1",
+  "snapshotId": "SYN-SNAPSHOT-1",
+  "inputHash": "9ba74a1cddecd3fd5c2e8dbc3f189d04294fbd02832de6ad83aa5d2858057737",
+  "run": {
+    "sessionId": "9007199254740993",
+    "rulesetId": "2",
+    "runId": "900",
+    "calRev": "1",
+    "baseStateRev": "7",
+    "baseRevisionHash": "8fd56cfb31d9c4c859e640d3ad69ba3756cc63e35a9cc06ebe92c9d731e30b7f",
+    "parentRunId": null
+  },
+  "resultStatus": "FEASIBLE",
+  "solver": {
+    "solveStatus": "FEASIBLE",
+    "terminationReason": "UNSPECIFIED",
+    "engine": "CP-SAT",
+    "engineVersion": "SYN-ILLUSTRATION-NOT-EXECUTED",
+    "objectiveValue": "435",
+    "bestBound": null,
+    "relativeGap": null,
+    "gapFormula": "ABS_OBJ_BOUND_OVER_MAX_1_ABS_OBJ",
+    "components": [
+      {
+        "componentId": "MAKESPAN",
+        "value": "265",
+        "weight": "1",
+        "weightedValue": "265"
+      },
+      {
+        "componentId": "END_BY:81",
+        "value": "85",
+        "weight": "2",
+        "weightedValue": "170"
+      }
+    ],
+    "diagnostics": {
+      "wallTimeSec": null,
+      "deterministicTime": null,
+      "limits": {
+        "wallTimeSec": 10,
+        "numWorkers": 1,
+        "randomSeed": 1,
+        "maxDeterministicTime": null
+      },
+      "terminationEvidence": null
+    }
+  },
+  "pythonCheck": {
+    "status": "PASSED",
+    "violations": []
+  },
+  "javaValidation": {
+    "status": "NOT_RUN"
+  },
+  "acceptanceStatus": "PENDING_JAVA_VALIDATION",
+  "publishStatus": "NOT_PUBLISHED",
+  "assignments": [
+    {
+      "runId": "900",
+      "taskId": "40",
+      "visitId": "3",
+      "candidateId": "100",
+      "offeringId": "8",
+      "checkpointId": "6",
+      "locationId": "10",
+      "orderNo": "1",
+      "startSec": 0,
+      "endSec": 105
+    },
+    {
+      "runId": "900",
+      "taskId": "41",
+      "visitId": "3",
+      "candidateId": "103",
+      "offeringId": "9",
+      "checkpointId": "7",
+      "locationId": "11",
+      "orderNo": "2",
+      "startSec": 160,
+      "endSec": 265
+    }
+  ],
+  "omissions": [
+    {
+      "taskId": "42",
+      "reason": "OPTIONAL_UNDECIDED"
+    }
+  ],
+  "failure": null,
+  "issues": [],
+  "isOfficialSchedule": false,
+  "hashProfile": "JCS-SHA256-V1",
+  "snapshotHash": "ba2a22d92d440b8abad9a5424f8a3d3023218e3e2add952c4f896eb05ead8eb5"
+}
