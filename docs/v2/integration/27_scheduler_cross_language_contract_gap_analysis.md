@@ -4,7 +4,7 @@
 
 ## 1. 證據與範圍
 
-正式專案分支 feature/v2-phase02f4c-demand-import，HEAD 399682401667eb7da5bee01b0b72fb2f21e8d067，檢查前工作目錄乾淨。
+初版程式分析基底為399682401667eb7da5bee01b0b72fb2f21e8d067；本次文件修訂基底為996e1e5a848be46b3022912f0202bf9ed8c939d5，分支feature/v2-phase02f4c-demand-import，檢查前工作目錄乾淨。使用者提供Claude審查結論，本輪未直接讀取其工作目錄。
 Java 依據 backend/src/main/java/com/healthcheckassistant/v2/scheduling/ 的 SchedulingInput.java、SchedulingResult.java，以及文件24～26。
 Python 依據使用者提供 C:/Users/USER/Downloads/py-data.zip 中八份完整原始碼，ZIP SHA-256：621f473c7cb6dcbfb6bc0dc6a4fd0b7fd9e3dde8455fdef69bb720666f616667。
 ZIP 沒有 Git metadata，不能證明等於組員所述 fdcf6a2；未檢查另一台電腦的分支／工作目錄。下列 Python 路徑皆指 ZIP 內 py-data/，不是本機 scheduler-prototype checkout。
@@ -25,7 +25,7 @@ Java 190項、Python 87項及5／20／50人 FEASIBLE 是既有紀錄／使用者
 | contractVersion:String=draft1 | schemaVersion:str=hc-sched-input/0.1 | 不一致，兩邊都不接受共同版本 | P1 N/J：新版本 hc-scheduler/0.2-proposal，兩端新 adapter；不冒充既有相容 |
 | correlationId:String | 無；scenarioId:str 是情境名 | 不一致，情境不是一次呼叫 | P1 N/J：保留 correlationId；scenarioId 選填診斷，不能當 runId |
 | snapshotId:String | 無 | 不一致 | P1 N：Java 配發不可變 snapshotId |
-| inputHash:String 64hex；capturedAt:OffsetDateTime | Problem.input_hash:str；對 raw 做 canonical_hash；無 capturedAt | hash 範圍／算法未共同定義 | P1 N/J：28的 payload hash；capturedAt 為採集時間，不等於有效期限或核定 |
+| inputHash:String 64hex；capturedAt:OffsetDateTime | Problem.input_hash:str；對 raw 做 canonical_hash；無 capturedAt | hash 範圍／算法未共同定義 | P1 N/J：28第5節snapshot/input兩層Hash；capturedAt 為採集時間，不等於有效期限或核定 |
 | tickSec:Long | 無 wire；模型分鐘 | 不一致 | P1 N：tickSec=1、整數秒偏移，精度不符拒絕 |
 | 無 dataClass wire | dataClass:str 必須 SYNTHETIC | 安全方向相容，wire 不同 | P1 N：共同範例只 SYNTHETIC；正式類別不在本輪支援，保留 Python guard |
 | session.sessionId:String NUMBER19 | session.sessionId:str，缺值會補 SYN-SESSION | 不一致，正式識別不可合成 fallback | P1 N：Java 配發十進位字串；合成資料也用隔離數字 ID；Python不得生成 |
@@ -35,7 +35,7 @@ Java 190項、Python 87項及5／20／50人 FEASIBLE 是既有紀錄／使用者
 | session.rowVersion/stateRev/activeCalRev:String | 無 | 不一致 | P1 N：精確字串比較，不用 Python inputHash 取代 |
 | calendar.sessionId/rulesetId/calRev/status/contentHash/sourceRef/rowVersion:String | 無 calendar | 不一致 | P1 N：Java有效日曆投影與版本必填 |
 | visits.visitId/sessionId/rulesetId:String | patients[].patientId:str | 不一致，病人不等於一次 Visit | P1 N：visitId 與subjectRef分離，不能 patientId→visitId 直接改名 |
-| visits.subjectRef:String；匿名映射尚未實作 | patientId 必須 SYN- 開頭 | 不一致，合成名稱不是正式匿名政策 | P1 J/T：Java負責 scope內 alias，Python不拿 PATIENT主檔鍵；重訪共享alias仍用不同visitId |
+| visits.subjectRef:String；匿名映射尚未實作 | patientId 必須 SYN- 開頭 | 不一致，合成名稱不是正式匿名政策 | P1 J/T：Java負責 scope內 alias，Python不拿 PATIENT主檔鍵；初版run內同subjectRef超過一Visit拒絕；不同run重訪仍用不同visitId |
 | visits.occurrenceNo:String NUMBER10 | 無，同patientId重複拒絕 | 不一致 | P1 N：Visit occurrence與Task occurrence分開 |
 | visits.flowMode/status/mobilityProfile:String | 無；一個 Patient arrivalLocal:str | 不一致，arrival不是完整狀態／行動能力 | P1 J/T：明列 mobility、初始位置／觀察；arrival與release不得未核對就等同 |
 | visits.rowVersion:String | 無 | 不一致 | P1 N：包含在 snapshot revision集合 |
@@ -107,4 +107,24 @@ P2：部分issue category=WARNING卻blocking=true；共同schema不得從WARNING
 Python：接受Java既定Task/candidate/parent ID；改秒與候選位置；明確支援或拒絕硬規則、optional選取、calendar/demand/locks；新hash/envelope；checker全binding；失敗gate；狀態與termination分層；輸出run refs及數字字串。
 Java：可信snapshot exporter與alias／approval／版本projection；有效calendar與candidate生成；共同schema/hash；選做政策gate；完整result validator與live freshness重驗；目標重算與溢位界線；不得把現有STRUCTURALLY_VALID_DRAFT當solver-ready。
 共同工程決策：版本與canonical規範、ID生命週期、capabilities、null／上限、停機／逾時原因、結果診斷保存。老師／使用者：個人需求／次數／variant、optional政策、首末例外、臨床HARD、容量／travel／資源真值、目標優先序與鎖定修訂。
-詳28共同草案與29 fixture計畫。本輪只新增27～29，不修改任何業務碼、既有文件或Git歷史。
+詳28收斂規範與29 fixture計畫。本次僅修改27～29、另新增30 handoff；不修改業務碼或Git歷史。
+
+
+## 8. Claude審查P1收斂紀錄（本次文件修訂，不代表程式已修）
+
+| 項目 | 原本缺口／Python原型證據 | 本次規格決定 | 離線驗收 |
+|---|---|---|---|
+| P1-1 Visit／subject | Python依Patient作NoOverlap，Java新Visit結構未明訂同主體多Visit | 每Visit HARD NoOverlap；run內subjectRef唯一，超出INPUT_INVALID；Java可信alias同一人不可多alias繞過 | F25，兩端獨立 |
+| P1-2 相鄰移動 | model.py對normal task pairs套直接travel，假設可傳遞會誤擋非三角路徑；首站未用observation | 只實際相鄰＋首站觀察；不加回程；不推三角閉包；精確path/AddCircuit待Claude選 | F26、F27與F06 |
+| P1-3 時間交集 | release/due/null/candidate latestEnd等語意未明 | 28第3.2節L/U同式、null僅已確認不適用；缺件與已知空交集無解分開 | F30與F12 |
+| P1-4 Hash | 舊input只hash payload，未分facts與run | 28第5節snapshotProfile facts白名單；input hash明列envelope＋完整payload；baseRevision單獨，無自參照 | F17、F08 |
+| P1-5 精度 | 只有保留6位措辭，parser可能先截斷7位 | raw timestamp >6位一律拒絕，包括尾端0；整數秒差與跨日／offset同式 | F28、F13～15 |
+| P1-6 停止原因 | solve.py UNKNOWN一律TIME_LIMIT | 原生solveStatus與reason分開；wall/deterministic/limits保診斷，缺可靠原因UNSPECIFIED | F11故障注入 |
+
+SnapshotHash不代表可信；Java仍核實source/scope/freshness。程式級P1尚待實作，不因文件收斂而宣稱Python／Java已相容。strict duplicate keys、NaN/Infinity、bool-as-int、完整Assignment parents與checker失敗gate列跨語言必測，兩端不能共用同一checker來冒稱獨立驗收。
+
+### 決策A／B／C
+
+A 已直接採定：hc-scheduler/0.2-proposal合成profile、十進位ID、秒／微秒語法、Visit不重疊、subject限制、L/U/null、Hash白名單/JCS、status與diagnostics、容量端點掃描語意。這是工程離線實作基準，不是正式政策。
+B 需Claude確認：AddCircuit或等價精確successor編碼、不同Offering位置與arc聯動、跨容量分段的CP-SAT編碼／整數溢位與能力宣告。可先做parser/hash/checker/fixtures，不因模型選擇阻擋它們；solver整合前需證實F25～30。
+C 需老師／使用者：正式需求、選做決定與核定者、variant、首末與臨床HARD、duration/capacity/resource單位／mobility/travel真值、目標優先與權重、實際觀察與鎖修改、正式身份與發布。無核定繼續synthetic-only，不補正式值。
