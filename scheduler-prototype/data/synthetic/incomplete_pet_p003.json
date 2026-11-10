@@ -1,0 +1,974 @@
+{
+  "schemaVersion": "hc-sched-input/0.1",
+  "dataClass": "SYNTHETIC",
+  "scenarioId": "SYN-INCOMPLETE-PET-P003",
+  "provenance": {
+    "generator": "synthetic/0.1",
+    "seed": 20261110,
+    "catalogSourceRef": "docs/v2/reference/checkpoint_utf8.txt",
+    "catalogSha256Lf": "0460494096178b1e0a3d86339e76ec534e9d78fd79bb854cac4c909fda926683",
+    "assumptions": [
+      {
+        "id": "A1",
+        "text": "每站容量 = 1（合成）"
+      },
+      {
+        "id": "A2",
+        "text": "同位置移動 = 1 分鐘（合成）"
+      },
+      {
+        "id": "A3",
+        "text": "跨位置移動明確指定 10 或 15 分鐘（合成，取老師提示區間上限）"
+      },
+      {
+        "id": "A4",
+        "text": "場次 08:00–17:00，日期虛構（合成）"
+      },
+      {
+        "id": "A5",
+        "text": "受檢者、需求、到達時間全部為固定種子合成資料"
+      },
+      {
+        "id": "A6",
+        "text": "每人需求明列櫃檯與後櫃檯（首末補齊政策尚未核定）"
+      },
+      {
+        "id": "A7",
+        "text": "預設不安排 PET（位置未知）"
+      },
+      {
+        "id": "A8",
+        "text": "MRI variant 隨機；UNKNOWN 不視為 ABDOMEN"
+      },
+      {
+        "id": "A9",
+        "text": "目標權重 PROTOTYPE_ONLY，非正式政策"
+      }
+    ],
+    "note": "全部為合成資料；不是老師核定的正式營運規則，也不是真實受檢者"
+  },
+  "session": {
+    "sessionId": "SYN-SESSION-20261110",
+    "date": "2099-01-01",
+    "timezone": "Asia/Taipei",
+    "startLocal": "08:00",
+    "endLocal": "17:00"
+  },
+  "examDefs": [
+    {
+      "examCode": "REGISTRATION",
+      "name": "櫃檯",
+      "kind": "SERVICE",
+      "flowRole": "FIRST",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "BONE_DENSITY",
+      "name": "骨密度",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "XRAY",
+      "name": "X光",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "ENT",
+      "name": "耳鼻喉科",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "HEARING",
+      "name": "聽力",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "OPHTHALMOLOGY",
+      "name": "眼科",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "DENTAL",
+      "name": "牙科",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "BODY_FAT",
+      "name": "體脂肪",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "GYNECOLOGY",
+      "name": "婦產科",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "INTERNAL_SURGERY",
+      "name": "內外科",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "ARTERIAL_STIFFNESS",
+      "name": "動脈硬化",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "BREAST_US",
+      "name": "乳超",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "THYROID_US",
+      "name": "甲超",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "CHECKOUT",
+      "name": "後櫃檯",
+      "kind": "SERVICE",
+      "flowRole": "LAST",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "ANTHROPOMETRY_BP",
+      "name": "身高體重血壓",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "VISION",
+      "name": "視力",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "BLOOD_DRAW",
+      "name": "抽血",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": true,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "PULMONARY_FUNCTION",
+      "name": "肺功能",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "ECG",
+      "name": "心電圖",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "BREAKFAST",
+      "name": "領早餐",
+      "kind": "SERVICE",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "ABDOMINAL_US",
+      "name": "腹部超音波",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": true,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "SEDATED_GI_ENDOSCOPY",
+      "name": "麻醉腸胃鏡",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "CT",
+      "name": "CT",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "CORONARY_CT",
+      "name": "冠狀動脈CT",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": true,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "MRI",
+      "name": "MRI",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": true,
+      "fastingVariant": "ABDOMEN"
+    },
+    {
+      "examCode": "ECHO",
+      "name": "心超",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "CAROTID_US",
+      "name": "頸動脈超音波",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": false,
+      "fastingVariant": null
+    },
+    {
+      "examCode": "PET",
+      "name": "PET",
+      "kind": "EXAM",
+      "flowRole": "NORMAL",
+      "fastingPreferred": true,
+      "fastingVariant": null
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpointCode": "11",
+      "name": "櫃檯1",
+      "examCode": "REGISTRATION",
+      "durationMin": 5,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 1
+    },
+    {
+      "checkpointCode": "12",
+      "name": "櫃檯2",
+      "examCode": "REGISTRATION",
+      "durationMin": 5,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 2
+    },
+    {
+      "checkpointCode": "13",
+      "name": "櫃檯3",
+      "examCode": "REGISTRATION",
+      "durationMin": 5,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 3
+    },
+    {
+      "checkpointCode": "21",
+      "name": "骨密度1",
+      "examCode": "BONE_DENSITY",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 4
+    },
+    {
+      "checkpointCode": "22",
+      "name": "骨密度2",
+      "examCode": "BONE_DENSITY",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 5
+    },
+    {
+      "checkpointCode": "31",
+      "name": "X光1",
+      "examCode": "XRAY",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 6
+    },
+    {
+      "checkpointCode": "32",
+      "name": "X光2",
+      "examCode": "XRAY",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 7
+    },
+    {
+      "checkpointCode": "41",
+      "name": "耳鼻喉科",
+      "examCode": "ENT",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 8
+    },
+    {
+      "checkpointCode": "51",
+      "name": "眼科",
+      "examCode": "OPHTHALMOLOGY",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 9
+    },
+    {
+      "checkpointCode": "61",
+      "name": "牙科",
+      "examCode": "DENTAL",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 10
+    },
+    {
+      "checkpointCode": "42",
+      "name": "聽力",
+      "examCode": "HEARING",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 11
+    },
+    {
+      "checkpointCode": "71",
+      "name": "體脂肪",
+      "examCode": "BODY_FAT",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 12
+    },
+    {
+      "checkpointCode": "81",
+      "name": "婦產科",
+      "examCode": "GYNECOLOGY",
+      "durationMin": 15,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 13
+    },
+    {
+      "checkpointCode": "91",
+      "name": "內外科",
+      "examCode": "INTERNAL_SURGERY",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 14
+    },
+    {
+      "checkpointCode": "111",
+      "name": "動脈硬化",
+      "examCode": "ARTERIAL_STIFFNESS",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 15
+    },
+    {
+      "checkpointCode": "121",
+      "name": "乳超",
+      "examCode": "BREAST_US",
+      "durationMin": 15,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 16
+    },
+    {
+      "checkpointCode": "131",
+      "name": "甲超",
+      "examCode": "THYROID_US",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 17
+    },
+    {
+      "checkpointCode": "141",
+      "name": "後櫃檯1",
+      "examCode": "CHECKOUT",
+      "durationMin": 5,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 18
+    },
+    {
+      "checkpointCode": "142",
+      "name": "後櫃檯2",
+      "examCode": "CHECKOUT",
+      "durationMin": 5,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 19
+    },
+    {
+      "checkpointCode": "143",
+      "name": "後櫃檯3",
+      "examCode": "CHECKOUT",
+      "durationMin": 5,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 20
+    },
+    {
+      "checkpointCode": "151",
+      "name": "身高體重血壓1",
+      "examCode": "ANTHROPOMETRY_BP",
+      "durationMin": 8,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 21
+    },
+    {
+      "checkpointCode": "152",
+      "name": "身高體重血壓2",
+      "examCode": "ANTHROPOMETRY_BP",
+      "durationMin": 8,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 22
+    },
+    {
+      "checkpointCode": "153",
+      "name": "身高體重血壓3",
+      "examCode": "ANTHROPOMETRY_BP",
+      "durationMin": 8,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 23
+    },
+    {
+      "checkpointCode": "154",
+      "name": "身高體重血壓4",
+      "examCode": "ANTHROPOMETRY_BP",
+      "durationMin": 8,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 24
+    },
+    {
+      "checkpointCode": "161",
+      "name": "視力1",
+      "examCode": "VISION",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 25
+    },
+    {
+      "checkpointCode": "162",
+      "name": "視力2",
+      "examCode": "VISION",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 26
+    },
+    {
+      "checkpointCode": "163",
+      "name": "視力3",
+      "examCode": "VISION",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 27
+    },
+    {
+      "checkpointCode": "164",
+      "name": "視力4",
+      "examCode": "VISION",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 28
+    },
+    {
+      "checkpointCode": "171",
+      "name": "抽血",
+      "examCode": "BLOOD_DRAW",
+      "durationMin": 5,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 29
+    },
+    {
+      "checkpointCode": "181",
+      "name": "肺功能",
+      "examCode": "PULMONARY_FUNCTION",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 30
+    },
+    {
+      "checkpointCode": "191",
+      "name": "心電圖1",
+      "examCode": "ECG",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 31
+    },
+    {
+      "checkpointCode": "192",
+      "name": "心電圖2",
+      "examCode": "ECG",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 32
+    },
+    {
+      "checkpointCode": "201",
+      "name": "領早餐",
+      "examCode": "BREAKFAST",
+      "durationMin": 3,
+      "capacity": 1,
+      "locationCode": "HC_10F",
+      "sourceLine": 34
+    },
+    {
+      "checkpointCode": "301",
+      "name": "腹部超音波1",
+      "examCode": "ABDOMINAL_US",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_11F",
+      "sourceLine": 36
+    },
+    {
+      "checkpointCode": "302",
+      "name": "腹部超音波2",
+      "examCode": "ABDOMINAL_US",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_11F",
+      "sourceLine": 37
+    },
+    {
+      "checkpointCode": "303",
+      "name": "腹部超音波3",
+      "examCode": "ABDOMINAL_US",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "HC_11F",
+      "sourceLine": 38
+    },
+    {
+      "checkpointCode": "311",
+      "name": "麻醉腸胃鏡",
+      "examCode": "SEDATED_GI_ENDOSCOPY",
+      "durationMin": 90,
+      "capacity": 1,
+      "locationCode": "HC_11F",
+      "sourceLine": 40
+    },
+    {
+      "checkpointCode": "401",
+      "name": "CT",
+      "examCode": "CT",
+      "durationMin": 10,
+      "capacity": 1,
+      "locationCode": "RADIOLOGY",
+      "sourceLine": 42
+    },
+    {
+      "checkpointCode": "402",
+      "name": "冠狀動脈CT",
+      "examCode": "CORONARY_CT",
+      "durationMin": 60,
+      "capacity": 1,
+      "locationCode": "RADIOLOGY",
+      "sourceLine": 43
+    },
+    {
+      "checkpointCode": "501",
+      "name": "MRI",
+      "examCode": "MRI",
+      "durationMin": 30,
+      "capacity": 1,
+      "locationCode": "RADIOLOGY",
+      "sourceLine": 45
+    },
+    {
+      "checkpointCode": "601",
+      "name": "心超",
+      "examCode": "ECHO",
+      "durationMin": 25,
+      "capacity": 1,
+      "locationCode": "HC_7F",
+      "sourceLine": 47
+    },
+    {
+      "checkpointCode": "701",
+      "name": "頸動脈超音波",
+      "examCode": "CAROTID_US",
+      "durationMin": 30,
+      "capacity": 1,
+      "locationCode": "HC_8F",
+      "sourceLine": 48
+    },
+    {
+      "checkpointCode": "801",
+      "name": "PET",
+      "examCode": "PET",
+      "durationMin": 180,
+      "capacity": 1,
+      "locationCode": null,
+      "sourceLine": 50
+    }
+  ],
+  "travel": {
+    "sameLocationMin": 1,
+    "edges": [
+      {
+        "fromLocation": "HC_10F",
+        "toLocation": "HC_11F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_10F",
+        "toLocation": "HC_7F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_10F",
+        "toLocation": "HC_8F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_10F",
+        "toLocation": "RADIOLOGY",
+        "minutes": 15,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_11F",
+        "toLocation": "HC_10F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_11F",
+        "toLocation": "HC_7F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_11F",
+        "toLocation": "HC_8F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_11F",
+        "toLocation": "RADIOLOGY",
+        "minutes": 15,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_7F",
+        "toLocation": "HC_10F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_7F",
+        "toLocation": "HC_11F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_7F",
+        "toLocation": "HC_8F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_7F",
+        "toLocation": "RADIOLOGY",
+        "minutes": 15,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_8F",
+        "toLocation": "HC_10F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_8F",
+        "toLocation": "HC_11F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_8F",
+        "toLocation": "HC_7F",
+        "minutes": 10,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "HC_8F",
+        "toLocation": "RADIOLOGY",
+        "minutes": 15,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "RADIOLOGY",
+        "toLocation": "HC_10F",
+        "minutes": 15,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "RADIOLOGY",
+        "toLocation": "HC_11F",
+        "minutes": 15,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "RADIOLOGY",
+        "toLocation": "HC_7F",
+        "minutes": 15,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      },
+      {
+        "fromLocation": "RADIOLOGY",
+        "toLocation": "HC_8F",
+        "minutes": 15,
+        "source": "SYNTHETIC_ASSUMPTION_A3"
+      }
+    ]
+  },
+  "softRules": [
+    {
+      "ruleCode": "T05_10F_BEFORE_NOON",
+      "kind": "LOCAL_END_PREF",
+      "strength": "SOFT",
+      "localTime": "12:00",
+      "locationCode": "HC_10F",
+      "examCodes": [],
+      "source": "老師規則 5：編號 299 以前項目位於 10F，建議中午前完成"
+    },
+    {
+      "ruleCode": "T10_ABDOMINAL_US_BEFORE_0930",
+      "kind": "LOCAL_END_PREF",
+      "strength": "SOFT",
+      "localTime": "09:30",
+      "locationCode": null,
+      "examCodes": [
+        "ABDOMINAL_US"
+      ],
+      "source": "老師規則 10：腹部超音波建議 09:30 前完成"
+    },
+    {
+      "ruleCode": "T11_FASTING_PRIORITY",
+      "kind": "PRIORITY_PREF",
+      "strength": "SOFT",
+      "localTime": null,
+      "locationCode": null,
+      "examCodes": [
+        "BLOOD_DRAW",
+        "ABDOMINAL_US",
+        "MRI",
+        "PET",
+        "CORONARY_CT"
+      ],
+      "source": "老師規則 11：空腹項目建議優先（MRI 僅限腹部）；第一階段不建模"
+    }
+  ],
+  "patients": [
+    {
+      "patientId": "SYN-P001",
+      "arrivalLocal": "08:05",
+      "demands": [
+        {
+          "examCode": "REGISTRATION"
+        },
+        {
+          "examCode": "PET"
+        },
+        {
+          "examCode": "ANTHROPOMETRY_BP"
+        },
+        {
+          "examCode": "BLOOD_DRAW"
+        },
+        {
+          "examCode": "BODY_FAT"
+        },
+        {
+          "examCode": "PULMONARY_FUNCTION"
+        },
+        {
+          "examCode": "VISION"
+        },
+        {
+          "examCode": "XRAY"
+        },
+        {
+          "examCode": "CHECKOUT"
+        }
+      ]
+    },
+    {
+      "patientId": "SYN-P002",
+      "arrivalLocal": "08:10",
+      "demands": [
+        {
+          "examCode": "REGISTRATION"
+        },
+        {
+          "examCode": "ANTHROPOMETRY_BP"
+        },
+        {
+          "examCode": "BLOOD_DRAW"
+        },
+        {
+          "examCode": "BONE_DENSITY"
+        },
+        {
+          "examCode": "DENTAL"
+        },
+        {
+          "examCode": "ECG"
+        },
+        {
+          "examCode": "INTERNAL_SURGERY"
+        },
+        {
+          "examCode": "MRI",
+          "variant": "GENERAL"
+        },
+        {
+          "examCode": "VISION"
+        },
+        {
+          "examCode": "XRAY"
+        },
+        {
+          "examCode": "CHECKOUT"
+        }
+      ]
+    },
+    {
+      "patientId": "SYN-P003",
+      "arrivalLocal": "08:15",
+      "demands": [
+        {
+          "examCode": "REGISTRATION"
+        },
+        {
+          "examCode": "ANTHROPOMETRY_BP"
+        },
+        {
+          "examCode": "BLOOD_DRAW"
+        },
+        {
+          "examCode": "BODY_FAT"
+        },
+        {
+          "examCode": "BONE_DENSITY"
+        },
+        {
+          "examCode": "BREAKFAST"
+        },
+        {
+          "examCode": "ECG"
+        },
+        {
+          "examCode": "ECHO"
+        },
+        {
+          "examCode": "HEARING"
+        },
+        {
+          "examCode": "INTERNAL_SURGERY"
+        },
+        {
+          "examCode": "OPHTHALMOLOGY"
+        },
+        {
+          "examCode": "VISION"
+        },
+        {
+          "examCode": "XRAY"
+        },
+        {
+          "examCode": "CHECKOUT"
+        }
+      ]
+    }
+  ],
+  "objective": {
+    "policy": "PROTOTYPE_ONLY",
+    "weights": {
+      "makespan": 1,
+      "totalFlow": 0,
+      "waiting": 1,
+      "softRules": {
+        "T05_10F_BEFORE_NOON": 2,
+        "T10_ABDOMINAL_US_BEFORE_0930": 5
+      }
+    }
+  },
+  "solver": {
+    "maxTimeSec": 10.0,
+    "numWorkers": 8,
+    "randomSeed": 61110
+  }
+}
