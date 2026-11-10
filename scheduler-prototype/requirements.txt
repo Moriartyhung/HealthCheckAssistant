@@ -1,2 +1,4 @@
 ortools==9.15.6755
 pytest==8.4.2
+# v0.2 timebase 在 Windows 需要 IANA 時區資料（zoneinfo）
+tzdata==2026.6

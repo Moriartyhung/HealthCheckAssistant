@@ -231,3 +231,24 @@ scheduler-prototype/
 - 同類候選站必須位在同一位置（目前老師資料皆如此）。
 - 未建模：空腹優先、檢查間前置／間隔、休息與時段例外、跨場共用資源、行動能力別移動時間、先到先排公平性。
 - 100 人效能測試留待下一階段。
+
+## 9. v0.2 契約層（第一階段，`src/hc_sched/v02/`）
+
+依 `docs/v2/integration/28_scheduler_unified_contract_proposal.md`（遠端分支 `feature/v2-phase02f4c-demand-import` @ `d605519f`）實作
+**JSON → 嚴格解析 → Domain → Hash／時間驗證 → 結構驗證**。v0.1 的 model／objective／checker／solve 完全未改；v0.2 尚無求解模型、checker 或 solve。
+
+| 模組 | 內容 |
+|---|---|
+| `wire.py` | 嚴格 JSON：重複 key、NaN／Infinity、非整數 lexeme（1.0、1e0、-0）、BOM、非法 UTF-8、lone surrogate、大小上限；契約 schema（未知欄位拒絕、缺鍵／不可 null → DATA_INCOMPLETE、bool 不冒充 int、ID 為十進位字串）；未知 contractVersion／hashProfile → UNSUPPORTED_CONTRACT |
+| `canonical.py` | JCS-SHA256-V1（RFC 8785 子集：UTF-16 key 排序、JCS escaping、不 normalize）；`snapshotHash`（facts 白名單）、`inputHash`（六個 envelope key）、`baseRevisionHash` |
+| `timebase.py` | 原始字串先驗（小數最多 6 位）、整數微秒 Instant、整數秒差、region／offset 一致、跨午夜與 DST、還原保留原精度；`lossless_scale()` 為無損 GCD 縮放預留介面 |
+| `domain.py` | Visit／Task／Offering／Candidate／Run 等；ID 原樣保存、occurrence 獨立、required 與 selectionDecision 分開；`trusted` 永遠 False |
+| `validate.py` | profile／capability／executionMode、三層 Hash 重算、時間軸、唯一性與自然鍵、每 run 每 subjectRef 一個 Visit、父子與 revisionVector、參照完整性、選做規則、L／U 界線、容量與有效時窗、有向移動邊覆蓋、HARD／SOFT／目標分量、candidate 一致與完整性 |
+| `issues.py` | `INPUT_INVALID`／`DATA_INCOMPLETE`／`INFEASIBLE`（前處理 HARD_WINDOW_EMPTY）／`WARNING`（一律不阻擋）與 failureCode |
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\v02
+```
+
+`tests/v02/local_data/` 的兩個 JSON 是從 28 號文件 §8／§9 原樣複製的範例，只供 Python 本地測試，**不是 Java／Python 共用 golden fixture**；
+共用 fixture 待 Codex 依 29 號文件建立後再做跨語言一致性測試。
