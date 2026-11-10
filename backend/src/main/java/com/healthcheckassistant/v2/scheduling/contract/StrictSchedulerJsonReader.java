@@ -20,9 +20,10 @@ public final class StrictSchedulerJsonReader {
   if(!p.get("executionMode").asText().equals("INITIAL_PENDING_ONLY")||!p.get("locks").isEmpty())bad("UNSUPPORTED_CAPABILITY");
   for(var c:p.get("run").get("requiredCapabilities"))if(!CAPS.contains(c.asText()))bad("UNSUPPORTED_CAPABILITY");
   if(!p.get("initialObservationsComplete").booleanValue())throw new SchedulerContractException("DATA_INCOMPLETE","MISSING_FACT","$/payload/initialObservationsComplete");
-  SchedulerTimeBounds.validate(p);SchedulerCandidateValidator.validate(p,selectionEvidence);
+  SchedulerTimeBounds.validate(p);
   if(!SchedulerContractHashes.snapshotHash(p).equals(n.get("snapshotHash").asText()))bad("SNAPSHOT_HASH_MISMATCH");
   if(!SchedulerContractHashes.inputHash(n).equals(n.get("inputHash").asText()))bad("INPUT_HASH_MISMATCH");
+  SchedulerCandidateValidator.validate(p,selectionEvidence);
   return new UnifiedSchedulingInput(n);
  }
  /** Structural output DTO only. This method deliberately does NOT accept or publish a schedule. */

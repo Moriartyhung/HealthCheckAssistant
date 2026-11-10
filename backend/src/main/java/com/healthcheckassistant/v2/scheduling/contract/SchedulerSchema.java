@@ -9,14 +9,14 @@ final class SchedulerSchema {
   JsonNode type=s.get("type");boolean ok=false;if(type.isArray()){for(var t:type)ok|=matches(n,t.asText());}else ok=matches(n,type.asText());
   if(!ok){if(n.isNull())throw new SchedulerContractException("DATA_INCOMPLETE","MISSING_FACT",path);bad("TYPE_INVALID",path);}
   if(n.isObject()){
-   var props=s.get("properties");for(var it=n.fieldNames();it.hasNext();){String k=it.next();SchedulerContractHashes.unicode(k);if(!props.has(k))bad("UNKNOWN_FIELD",path+"/"+k);}
+   var props=s.get("properties");for(var it=n.fieldNames();it.hasNext();){String k=it.next();SchedulerWireStrings.validate(k,1,512,path);if(!props.has(k))bad("UNKNOWN_FIELD",path+"/"+k);}
    for(var k:s.get("required"))if(!n.has(k.asText()))throw new SchedulerContractException("DATA_INCOMPLETE","MISSING_FACT",path+"/"+k.asText());
    for(var it=n.fields();it.hasNext();){var e=it.next();check(e.getValue(),props.get(e.getKey()),path+"/"+e.getKey());}
   }else if(n.isArray()){
    if(n.size()>s.path("maxItems").asInt(20000))bad("RESOURCE_LIMIT",path);for(int i=0;i<n.size();i++)check(n.get(i),s.get("items"),path+"/"+i);
   }else if(n.isTextual()){
-   String v=n.textValue();SchedulerContractHashes.unicode(v);
-   if(v.length()<s.path("minLength").asInt(0)||v.length()>s.path("maxLength").asInt(4096))bad("VALUE_INVALID",path);
+   String v=n.textValue();
+   SchedulerWireStrings.validate(v,s.path("minLength").asInt(0),s.path("maxLength").asInt(4096),path);
    if(s.has("pattern")&&!v.matches(s.get("pattern").asText()))bad("VALUE_INVALID",path);
   }else if(n.isIntegralNumber()){
    if(n.bigIntegerValue().compareTo(s.path("minimum").bigIntegerValue())<0||n.bigIntegerValue().compareTo(s.path("maximum").bigIntegerValue())>0)bad("VALUE_INVALID",path);

@@ -3,3 +3,6 @@
 
 # Maven Wrapper must remain runnable on Unix after cloning.
 backend/mvnw text eol=lf
+
+# Runtime mirrors must match shared byte-exact scheduler schemas on every platform.
+backend/src/main/resources/scheduler-v02/*.json -text

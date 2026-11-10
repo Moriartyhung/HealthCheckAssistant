@@ -36,7 +36,10 @@
           "maxLength": 512
         },
         "scenarioId": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "minLength": 1,
           "maxLength": 512
         },

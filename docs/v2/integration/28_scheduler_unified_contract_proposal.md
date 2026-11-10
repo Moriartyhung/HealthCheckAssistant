@@ -50,8 +50,8 @@ Session.startsAt/endsAt及epoch與IANA timezoneRegion的實際當刻offset必須
 | PRECEDENCE minLagSec／maxLagSec | min非負整數必填；max非負整數或null | toAnchor−fromAnchor>=min且<=max（max=null=無額外上限）；lag與travel互相獨立 |
 
 對選中candidate c，w為其offeringId/windowNo所指唯一effective window：
-L=max(0, Visit.releaseSec若非null, Task.earliestStartSec若非null, c.earliestSec, w.startSec)。
-U=min(horizon, Visit.dueSec若非null, Task.latestEndSec若非null, c.latestEndSec, w.endSec)。
+L=max(0, Visit.releaseSec若非null, Task.earliestStartSec若非null, w.startSec)。c.earliestSec必須等於這個由原始事實算出的L，不把c自己的值放回公式。
+U=min(horizon, Visit.dueSec若非null, Task.latestEndSec若非null, w.endSec)。c.latestEndSec必須等於U；同樣禁止以c本身定義U。
 HARD條件：start>=L、end=start+durationSec、end<=U。所有日曆、候選及Visit/Task上界採相同公式；SOURCE_MINUTES存在則durationSec必精確乘60。
 
 Java在candidate準備階段可把L/U物化成candidate界線，但兩端validator仍用原欄位重新計算交集；物化範圍不能比交集寬，也不可以無來源理由縮窄而漏掉可行解。僅此profile無額外隱藏pruning，candidate須與該task/offering/window可用交集相等；L+duration>U的候選不產生，列有界diagnostic。該task若所有候選都由**完整已知HARD事實**排除，是可證明的INFEASIBLE（可由前處理回solveStatus=NOT_RUN、terminationReason=NOT_STARTED、failure=null、issues=HARD_WINDOW_EMPTY），不是DATA_INCOMPLETE。若候選因缺資料而不明，則DATA_INCOMPLETE，不得謊報無解。重複/非法interval或越域值仍INPUT_INVALID。
@@ -812,3 +812,64 @@ issues為有界code/path/severity/blocking，不攜真病人值或原始exceptio
 3. 初版只INITIAL_PENDING_ONLY。完整execution／共享resource／lexicographic未定前需明確拒絕，不能自動降級。
 4. 老師提供需求／variant／首末／HARD、容量／位置／mobility／travel、optional與目標政策；使用者決定alias／source registry／IdP／writer／部署／保留。正式snapshot provider與發布另案。
 5. 所有結果先未發布候選；新契約／fixture通過都不啟用正式V2讀寫。Java F4C occurrence1等現有限制本輪未改，新DTO設計不宣稱既有登記已支援重訪。
+
+
+## 11. 第一次跨語言測試後的收斂修補（v0.2不改版、不重新設計）
+
+基底2f38ee9。使用者提供Python 4d644bd27c633101e8c3b0d283180f772d149753（尚未Push）的第一次測試紀錄：原30案8接受/22拒絕與Java manifest吻合、4 canonical vectors一致、336 tests通過；本輪未讀該未Push程式或重跑Python。以下是雙端後續需共同遵循的技術決定，不代表正式醫療來源／政策核定。
+
+### 11.1 六項差異的唯一判定
+
+| 差異 | 本輪明確決定 | 拒絕／責任 |
+|---|---|---|
+| Ruleset/Calendar/source status | Ruleset.status只接受精確APPROVED；Calendar.status只接受精確PUBLISHED；非null非空但其他字串（包含未知值）拒絕SOURCE_UNAPPROVED。source.approvalStatus只接受APPROVED或SYNTHETIC_TEST_ONLY，且**目前parser整體只收dataClass=SYNTHETIC** | DATA_INCOMPLETE/SOURCE_UNAPPROVED；錯型別、空白、控制字元先按schema拒絕。這只是合成wire接受條件，不是可信registry/approval驗收；APPROVED字樣也不自授權。production仍deny，本機標籤不擴大到正式環境 |
+| Candidate L/U | 必須精確等於3.2節不含candidate本身的交集，不允許擴大或縮小；不因仍可放入duration就接受隱藏pruning | INPUT_INVALID/CANDIDATE_BOUNDS_INVALID；若有額外核定HARD限制，先用已有task/Visit/window表示，不能在candidate暗縮 |
+| 已選task缺candidate | 尚有可用已知窗卻漏列candidate、缺匹配Offering、缺其有效窗或排除證據：DATA_INCOMPLETE/CANDIDATE_MISSING。null/缺必需facts先MISSING_FACT，缺travel仍TRAVEL_EDGE_MISSING。只有明確HARD facts可數學證明不可能時用HARD_WINDOW_EMPTY | INFEASIBLE是前處理結果，solveStatus=NOT_RUN，非CP-SAT回INFEASIBLE；不把來源不明、缺清單或缺核定當無解。具體充分條件見下段 |
+| optional selectionEvidenceRef | wire只保留opaque reference；optional+SELECTED缺ref→SELECTION_EVIDENCE_MISSING；有ref但可信non-wire port未驗證→SELECTION_EVIDENCE_UNVERIFIED。default port unavailable | 兩者DATA_INCOMPLETE；required=true必SELECTED但不要求optional專用ref。Python若只驗wire必另標可信核定未完成；若聲稱共同驗收通過，必跑同manifest明確合成test evidence harness。不能拿payload/manifest自報批准作正式授權 |
+| scenarioId | 選填診斷欄位：可省略或顯式null；非null須合法非空白字串。省略/null/字串保持不同JSON狀態，不互相補值 | 不進snapshotHash；完整payload進inputHash，三種狀態Hash可不同。不能拿scenarioId當run/Visit/patient identity |
+| 字串 | wire字串（含key）拒絕C0 U+0000..001F、DEL/C1 U+007F..009F與純空白；不trim、不normalize。schema min/max長度按Unicode scalar/code point計，通常1..512；opaque字串保留有效前後空白而ID/enum仍精確match | INPUT_INVALID/VALUE_INVALID；lone surrogate仍INVALID_UNICODE。JSON parser資源上限與field長度不同，不能以Java String.length或Python各自isspace取代共同規則 |
+
+純空白判定固定Unicode White_Space集合：U+0009..000D、0020、0085、00A0、1680、2000..200A、2028、2029、202F、205F、3000。控制字元先拒絕；這個集合保持固定，不隨語言runtime版本改變。512個非BMP emoji是512個scalar（Java UTF16是1024 code units），應接受；513拒絕。此規則只適用**wire-domain schema**：JCS canonicalizer仍能忠實escape合法JSON控制字元，不可改動F17已有4個canonical golden vectors，也不對hash資料偷偷刪字元。
+
+HARD_WINDOW_EMPTY目前實作的保守充分條件：對缺candidate的selected task，(a) Visit/Task/horizon原始L>=U，任意正duration皆無法容納；或(b) 有匹配Offering，每個匹配Offering都有已明列並驗過capacity來源覆蓋的有效窗，逐一交集後全部小於其duration。缺任何Offering的有效窗／排除證據時不走(b)。只因candidate list空、可能資源不足、travel可能太長、或來源已撤銷，不足以作此證明。這是對明列合成facts的數學判斷，仍不代表snapshot可信或正式無解；沒有新增wire completeness/approved旗標。
+
+驗證分層順序為strict parse→schema/profile/time→snapshot/input hash→parent/source/selection/candidate分類；若同案多個非法條件，應用單一缺陷子案驗code，不能靠任意字典迭代順序建立多重錯誤golden。
+
+### 11.2 rawSha256是Git原始bytes，不是canonical Hash
+
+rawSha256=小寫SHA256(檔案原始bytes)，不做任何LF/CRLF、BOM、空白或UTF8正規化。它與snapshotHash/inputHash/baseRevisionHash及Git blob object ID都不同；Git object ID不能當raw SHA256。
+shared-contract-fixtures/hc-scheduler-0.2/.gitattributes用`* -text`，固定checkout/checkin bytes；classpath schema mirrors亦以root .gitattributes的精確json路徑設-text，避免Windows來源變CRLF而與共用副本不同。既有30個input固定為2f38ee9實際blob bytes，只改manifest中24個錯誤raw digest；不改其業務欄位、expectedStatus/code或canonical hashes。新檔在此policy下以原始bytes產生，暫存後必與index blob再核對。
+manifest.cases逐案rawSha256，manifest.artifacts涵蓋整個fixture樹的原始檔（包括schema/result/vector/README/attributes），唯獨manifest本身不自hash，避免循環；CI測全部digest與inventory，不能遇到CRLF就自動normalize通過。Windows另用git checkout-index到全新target子目錄核對checkout/index/manifest三者，不切換分支、不覆寫工作檔。
+
+### 11.3 v0.2 contractCode分類表
+
+contractCode在Java對應SchedulerContractException.code()，status對應status()；這裡是共同技術診斷語意，**不新增或猜測failure/issue JSON object欄位shape**。Python可保留內部例外名稱，但對共享案例回此code/status。這些不是HTTP status。
+
+| 類別 | status | contractCode | 定義 |
+|---|---|---|---|
+| 解析錯誤 | INPUT_INVALID | INVALID_JSON | malformed JSON、duplicate/escape後同名key、invalid UTF8、NaN/Infinity、trailing root |
+| 解析錯誤 | INPUT_INVALID | INVALID_UNICODE | lone surrogate／非法Unicode sequence |
+| 解析錯誤 | INPUT_INVALID | INTEGER_LEXEME_INVALID | 浮點lexeme、指數、-0或禁止的有號整數寫法 |
+| 資源界線 | INPUT_INVALID | RESOURCE_LIMIT | bytes/depth/token/string/array等已配置上限；parser底層受限亦可能先投INVALID_JSON，不能當醫療缺件 |
+| 結構無效 | INPUT_INVALID | TYPE_INVALID、UNKNOWN_FIELD、VALUE_INVALID | 型別／未知key／值域、字串與pattern；bool不能當int |
+| 結構無效 | INPUT_INVALID | DUPLICATE_ID、DUPLICATE_TASK_KEY | entity ID重複／(visit,examDef,occurrence)重複 |
+| 結構無效 | INPUT_INVALID | PARENT_MISMATCH、REFERENCE_UNKNOWN | 父資源跨session/ruleset/cal/run或找不到ID |
+| 結構無效 | INPUT_INVALID | SELECTION_CONFLICT | required與decision矛盾／未選task卻有candidate |
+| 結構無效 | INPUT_INVALID | MULTIPLE_VISITS_PER_SUBJECT | 初版run內subjectRef對多Visit |
+| 結構無效 | INPUT_INVALID | CANDIDATE_BOUNDS_INVALID、DURATION_MISMATCH | candidate不是精確交集／放不下正duration，或sourceMinutes與秒不符 |
+| 結構無效 | INPUT_INVALID | CAPACITY_WINDOW_OVERLAP、WINDOW_COVERAGE_INVALID | capacity來源區間重疊或effective window缺連續來源覆蓋 |
+| 時間無效 | INPUT_INVALID | TIME_FORMAT_INVALID、TIME_PRECISION_UNSUPPORTED、TIME_WINDOW_INVALID | timestamp語法／>6位／相對差非整秒／範圍錯 |
+| 時間無效 | INPUT_INVALID | TIMEZONE_MISMATCH、EPOCH_MISMATCH | region-offset矛盾／epoch與session起始Instant不等 |
+| 完整性無效 | INPUT_INVALID | SNAPSHOT_HASH_MISMATCH、INPUT_HASH_MISMATCH | 指定projection的SHA256不符 |
+| 完整性無效 | INPUT_INVALID | INTEGER_RANGE_INVALID | standalone canonical helper超出安全整數範圍；wire通常先VALUE_INVALID |
+| 資料缺漏 | DATA_INCOMPLETE | MISSING_FACT | 必需key/null未知、initialObservationsComplete=false；直接對不完整tree呼叫hash helper屬錯誤API使用，helper可回INPUT_INVALID/MISSING_FACT，不能當已驗證wire結果 |
+| 資料缺漏 | DATA_INCOMPLETE | SOURCE_UNAPPROVED | Ruleset/Calendar/approval status未達精確條件；不是已正式核定 |
+| 資料缺漏 | DATA_INCOMPLETE | SELECTION_EVIDENCE_MISSING、SELECTION_EVIDENCE_UNVERIFIED | 選做ref缺少／存在但可信port未核實 |
+| 資料缺漏 | DATA_INCOMPLETE | CANDIDATE_MISSING、TRAVEL_EDGE_MISSING、EMPTY_SELECTED_TASKS | candidate缺列且尚不能證明無解／必要有向邊缺失／初版無selected task |
+| 版本不支援 | INPUT_INVALID | UNSUPPORTED_CONTRACT | contractVersion或hashProfile不支援，不降級 |
+| 能力不支援 | INPUT_INVALID | UNSUPPORTED_CAPABILITY、UNSUPPORTED_STAGE1_SHAPE | executionMode、tick/capability/constraint/objective或stage1尚未定完整的非空shape；不能改報無解 |
+| 前處理無解 | INFEASIBLE | HARD_WINDOW_EMPTY | 明列HARD窗數學證明空；solver未執行。不是缺資料或求解器INFEASIBLE |
+| 結果拒絕 | INPUT_INVALID | RESULT_NOT_ACCEPTED、RESULT_BINDING_MISMATCH、BASE_REVISION_HASH_MISMATCH、TERMINATION_EVIDENCE_MISSING | 狀態／正式發布宣稱、原輸入關聯、revision摘要或停止證據不符；stage1不等於完整結果驗收 |
+| 正式資料拒絕 | INPUT_INVALID | NON_SYNTHETIC_DATA_REJECTED | 目前不接受任何非SYNTHETIC資料，不以source字樣繞過 |
+
+上述表按Java既有實際code整理；HARD_WINDOW_EMPTY為本次補上的明確前處理分類。DATA_INCOMPLETE不等於等待時間到就可忽略；能力不支援也不可略過HARD繼續求解。正式身份、核定來源、writer fence及發布仍維持未實作／拒絕。

@@ -79,3 +79,23 @@ F29增加capacity-window重疊來源拒絕及gap關閉；F30增加due==release�
 ## 7. 尚缺的實測與交付記錄
 
 本輪只有文件／JSON／算術核對，30組fixture尚未落地、Java/Python adapter/checker/model未實作；未跑新cross-language suite或任何solver。下一輪依30 handoff分工各自跑，提交各自case-by-case evidence，兩端都通過才宣稱共同契約子集兼容。Unicode／lexical精度／動態容量／非三角route不能只做靜態文件檢查取代。
+
+
+## 8. 第一次跨語言驗證後的修補案例（不新增F編號）
+
+原30個input的業務內容／預期狀態與code／canonical Hash保持不變；24個manifest raw digest修為Git LF blob bytes。新增20子案，合計50 input cases；這不代表原計畫30個家族全部完成。
+
+| 家族 | 新增檔名（各有.json） | expectedStatus／code |
+|---|---|---|
+| F12 | ruleset-draft、calendar-draft、approval-revoked、ruleset-unrecognized-status、calendar-unrecognized-status | DATA_INCOMPLETE/SOURCE_UNAPPROVED |
+| F12 | approved-metadata-synthetic-only | STRUCTURALLY_VALID_DRAFT；只是合成metadata，非可信核定 |
+| F12 | selected-task-no-candidate、missing-window-exclusion-evidence、matching-offering-absent | DATA_INCOMPLETE/CANDIDATE_MISSING |
+| F04 | candidate-narrower-than-intersection | INPUT_INVALID/CANDIDATE_BOUNDS_INVALID |
+| F30 | known-hard-window-empty、all-known-windows-too-short | INFEASIBLE/HARD_WINDOW_EMPTY；NOT_RUN，非求解器回覆 |
+| F03 | selected-reference-unverified | DATA_INCOMPLETE/SELECTION_EVIDENCE_UNVERIFIED；雖與verified案有同樣wire，沒有non-wire可信test evidence |
+| F01 | scenario-null、scenario-omitted | STRUCTURALLY_VALID_DRAFT；snapshotHash同、inputHash不同 |
+| F22 | whitespace-only、escaped-control-character、c1-control-character、unicode-513-scalars | INPUT_INVALID/VALUE_INVALID |
+| F22 | unicode-512-scalars | STRUCTURALLY_VALID_DRAFT；不得用UTF16長度誤拒 |
+
+raw測試必讀byte[]做SHA256，不用readText再encode，也不在測試中換行normalize。manifest.artifacts必覆蓋所有fixture檔（排除manifest自己），包含4個canonical vectors、手工result與schema，不只30/50個input。Windows暫存後checkout-index到新target目錄逐檔比對index bytes與digest；CRLF故障注入必使rawHash失敗，而canonical Hash只對合法JSON內容按原profile判斷。
+Python下一輪需更新raw digest／-text後的bytes驗證，並獨立跑50案及4個原golden。schema string length以Unicode scalar計、控制字元／固定White_Space、scenario null、省略與Hash差異、精確candidate交集、來源status與non-wire optional evidence均依28第11節；保留wire-only結構通過與Java可信核定之別。Python未Push的4d644bd...與336 tests是使用者提供紀錄，不能說本輪已重新驗證該程式。

@@ -40,7 +40,7 @@ final class SchedulerCandidateValidator {
    if(lo>hi||c.get("durationSec").longValue()>hi-lo)bad("CANDIDATE_BOUNDS_INVALID");
    counts.merge(text(t,"taskId"),1,Integer::sum);candidateLocations.computeIfAbsent(text(t,"taskId"),x->new HashSet<>()).add(text(c,"locationId"));
   }
-  for(var t:tasks.values())if(text(t,"selectionDecision").equals("SELECTED")&&!counts.containsKey(text(t,"taskId")))missing("CANDIDATE_MISSING");
+  for(var t:tasks.values())if(text(t,"selectionDecision").equals("SELECTED")&&!counts.containsKey(text(t,"taskId")))SchedulerCandidateAvailability.missingCandidate(t,ref(visits,t,"visitId"),p,offers,effective);
   if(counts.isEmpty())missing("EMPTY_SELECTED_TASKS");
   Set<String> edges=new HashSet<>();for(var e:p.get("travelEdges")){ref(locations,e,"fromLocationId");ref(locations,e,"toLocationId");if(!edges.add(text(e,"fromLocationId")+":"+text(e,"toLocationId")+":"+text(e,"mobilityProfile")))bad("DUPLICATE_ID");long min=e.get("minSec").longValue(),max=e.get("maxSec").longValue(),sel=e.get("selectedSec").longValue();if(min>max||sel<min||sel>max)bad("VALUE_INVALID");}
   for(var v:visits.values()){List<JsonNode> selected=tasks.values().stream().filter(t->text(t,"visitId").equals(text(v,"visitId"))&&text(t,"selectionDecision").equals("SELECTED")).toList();for(var t:selected)for(var loc:candidateLocations.get(text(t,"taskId"))){edge(edges,text(v.get("initialObservation"),"locationId"),loc,text(v,"mobilityProfile"));for(var u:selected)if(t!=u)for(var to:candidateLocations.get(text(u,"taskId")))edge(edges,loc,to,text(v,"mobilityProfile"));}}
