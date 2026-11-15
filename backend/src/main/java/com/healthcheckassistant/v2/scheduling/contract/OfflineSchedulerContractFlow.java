@@ -23,7 +23,7 @@ public final class OfflineSchedulerContractFlow {
         try {
             var input = reader.readInputEnvelope(inputJson);
             stage = Stage.SNAPSHOT_EVIDENCE;
-            verifyEvidence(input, evidence);
+            SyntheticSnapshotEvidence.requireValid(input, evidence, clock.instant());
             stage = Stage.CANDIDATES;
             reader.validateCandidates(input);
             stage = Stage.RESULT;
@@ -31,27 +31,11 @@ public final class OfflineSchedulerContractFlow {
             stage = Stage.JAVA_VERIFICATION;
             SchedulerIndependentResultValidator.verifyBoundResult(input, result);
             stage = Stage.SNAPSHOT_EVIDENCE;
-            verifyEvidence(input, evidence);
+            SyntheticSnapshotEvidence.requireValid(input, evidence, clock.instant());
             return new Verdict(Decision.ACCEPTED, Stage.JAVA_VERIFICATION, null, null, null);
         } catch (SchedulerContractException rejection) {
 
             return new Verdict(Decision.REJECTED, stage, rejection.code(), rejection.status(), rejection.path());
-        }
-    }
-
-    private void verifyEvidence(UnifiedSchedulingInput input, SyntheticSnapshotEvidence evidence) {
-        if (evidence == null) {
-            throw new SchedulerContractException("DATA_INCOMPLETE", "SNAPSHOT_EVIDENCE_MISSING", "$/payload");
-        }
-        if (!input.snapshotId().equals(evidence.snapshotId())
-                || !input.snapshotHash().equals(evidence.snapshotHash())
-                || !input.inputHash().equals(evidence.inputHash())
-                || !SchedulerContractHashes.baseRevisionHash(input.payload()).equals(evidence.baseRevisionHash())) {
-            throw new SchedulerContractException("INPUT_INVALID", "SNAPSHOT_EVIDENCE_MISMATCH", "$/payload");
-        }
-        var now = clock.instant();
-        if (now.isBefore(evidence.validFrom()) || !now.isBefore(evidence.expiresAt())) {
-            throw new SchedulerContractException("STALE_SNAPSHOT", "SNAPSHOT_EVIDENCE_OUTSIDE_VALIDITY", "$/payload");
         }
     }
 }

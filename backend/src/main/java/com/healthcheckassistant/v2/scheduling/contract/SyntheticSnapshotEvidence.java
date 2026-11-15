@@ -20,4 +20,20 @@ public record SyntheticSnapshotEvidence(String snapshotId, String snapshotHash, 
             throw new IllegalArgumentException("Evidence validity interval must be positive");
         }
     }
+
+    static void requireValid(UnifiedSchedulingInput input, SyntheticSnapshotEvidence evidence, Instant now) {
+        if (evidence == null) {
+            throw new SchedulerContractException("DATA_INCOMPLETE", "SNAPSHOT_EVIDENCE_MISSING", "$/payload");
+        }
+        if (!input.snapshotId().equals(evidence.snapshotId())
+                || !input.snapshotHash().equals(evidence.snapshotHash())
+                || !input.inputHash().equals(evidence.inputHash())
+                || !SchedulerContractHashes.baseRevisionHash(input.payload()).equals(evidence.baseRevisionHash())) {
+            throw new SchedulerContractException("INPUT_INVALID", "SNAPSHOT_EVIDENCE_MISMATCH", "$/payload");
+        }
+
+        if (now.isBefore(evidence.validFrom()) || !now.isBefore(evidence.expiresAt())) {
+            throw new SchedulerContractException("STALE_SNAPSHOT", "SNAPSHOT_EVIDENCE_OUTSIDE_VALIDITY", "$/payload");
+        }
+    }
 }
