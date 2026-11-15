@@ -23,12 +23,16 @@ public final class SchedulerIndependentResultValidator {
     public Verdict validate(byte[] inputBytes, byte[] resultBytes) {
         try {
             var input = reader.readInput(inputBytes);
-            var result = reader.readResult(resultBytes, input).document();
-            verify(input.payload(), result);
+            var result = reader.readResult(resultBytes, input);
+            verifyBoundResult(input, result);
             return new Verdict(true, null);
         } catch (SchedulerContractException rejection) {
             return new Verdict(false, rejection.code());
         }
+    }
+
+    static void verifyBoundResult(UnifiedSchedulingInput input, UnifiedSchedulingResult result) {
+        verify(input.payload(), result.document());
     }
 
     private static void verify(JsonNode payload, JsonNode result) {

@@ -15,6 +15,12 @@ public final class StrictSchedulerJsonReader {
  private static final Set<String> CAPS=Set.of("SECONDS","OCCURRENCE","CROSS_LOCATION_CANDIDATES","PRECEDENCE","CAPACITY_WINDOWS","UNSELECTED_OPTIONAL_EXCLUSION");
  private static final JsonNode INPUT=SchedulerSchema.load("input"),RESULT=SchedulerSchema.load("result");
  public UnifiedSchedulingInput readInput(byte[] bytes){
+  var input=readInputEnvelope(bytes);
+  validateCandidates(input);
+  return input;
+ }
+
+ UnifiedSchedulingInput readInputEnvelope(byte[] bytes){
   JsonNode n=parse(bytes);version(n);if(n.at("/payload/locks").isArray()&&!n.at("/payload/locks").isEmpty())bad("UNSUPPORTED_CAPABILITY");SchedulerSchema.check(n,INPUT,"$");JsonNode p=n.get("payload");
   if(!p.get("dataClass").asText().equals("SYNTHETIC"))bad("NON_SYNTHETIC_DATA_REJECTED");
   if(!p.get("executionMode").asText().equals("INITIAL_PENDING_ONLY")||!p.get("locks").isEmpty())bad("UNSUPPORTED_CAPABILITY");
@@ -23,8 +29,11 @@ public final class StrictSchedulerJsonReader {
   SchedulerTimeBounds.validate(p);
   if(!SchedulerContractHashes.snapshotHash(p).equals(n.get("snapshotHash").asText()))bad("SNAPSHOT_HASH_MISMATCH");
   if(!SchedulerContractHashes.inputHash(n).equals(n.get("inputHash").asText()))bad("INPUT_HASH_MISMATCH");
-  SchedulerCandidateValidator.validate(p,selectionEvidence);
   return new UnifiedSchedulingInput(n);
+ }
+
+ void validateCandidates(UnifiedSchedulingInput input){
+  SchedulerCandidateValidator.validate(input.payload(),selectionEvidence);
  }
  /** Structural output DTO only. This method deliberately does NOT accept or publish a schedule. */
  public UnifiedSchedulingResult readResult(byte[] bytes){var n=parse(bytes);version(n);SchedulerSchema.check(n,RESULT,"$");
