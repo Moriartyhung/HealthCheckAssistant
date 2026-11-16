@@ -123,6 +123,12 @@ public final class OfflineSolverFlow {
         if (cause instanceof TimeoutException) {
             return new Outcome(Status.SOLVER_TIMEOUT, "SOLVER_TIMEOUT", null, null);
         }
+        if (cause instanceof PythonSubprocessSolverAdapter.ProcessFailure failure) {
+            return new Outcome(Status.SOLVER_FAILED, failure.failure().name(), null, null);
+        }
+        if (cause instanceof InterruptedException) {
+            return new Outcome(Status.SOLVER_FAILED, "SOLVER_INTERRUPTED", null, null);
+        }
         String code = cause instanceof IOException ? "SOLVER_TRANSPORT_FAILED" : "SOLVER_EXECUTION_FAILED";
         return new Outcome(Status.SOLVER_FAILED, code, null, null);
     }
