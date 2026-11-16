@@ -174,6 +174,101 @@ class RealPythonCpsatIntegrationTest {
         assertRejected(reply, "HARD_PRECEDENCE");
     }
 
+    @Test void realCpsatFivePeople() throws Exception {
+        cohort(5);
+        solveCohort(5);
+    }
+
+    @Test void realCpsatTwentyPeople() throws Exception {
+        cohort(20);
+        solveCohort(20);
+    }
+
+    @Test void cohortVerifierRejectsFourCorruptionsOfARealReply() throws Exception {
+        cohort(5);
+        var actual = solveCohort(5);
+        var capacity = actual.deepCopy();
+        var first = assignment(capacity, "2000");
+        var otherAtSameStation = assignment(capacity, "2003");
+        long simultaneous = Math.max(first.get("startSec").asLong(), otherAtSameStation.get("startSec").asLong());
+        move(first, simultaneous);
+        move(otherAtSameStation, simultaneous);
+        assertRejected(capacity, "STATION_CAPACITY_EXCEEDED");
+
+        // Reposition the first route after all others to isolate overlap, travel and HARD lag.
+        long isolated = 1 + java.util.stream.StreamSupport.stream(
+                actual.path("assignments").spliterator(), false)
+                .mapToLong(a -> a.get("endSec").asLong()).max().orElseThrow();
+        assertTrue(isolated + 300 <= 3600);
+        assertRouteRejected(actual, isolated, -1, "VISIT_OVERLAP");
+        assertRouteRejected(actual, isolated, 44, "ADJACENT_TRAVEL_INSUFFICIENT");
+        assertRouteRejected(actual, isolated, 45, "HARD_PRECEDENCE");
+    }
+
+    private void assertRouteRejected(ObjectNode actual, long start, long gap, String code) {
+        var copy = actual.deepCopy();
+        move(assignment(copy, "2000"), start);
+        move(assignment(copy, "2001"), start + 105 + gap);
+        assertRejected(copy, code);
+    }
+
+    private static ObjectNode assignment(ObjectNode result, String id) {
+        for (var assignment : result.path("assignments")) {
+            if (assignment.path("taskId").asText().equals(id)) return (ObjectNode) assignment;
+        }
+        throw new AssertionError("Missing assignment " + id);
+    }
+
+    private static void move(ObjectNode assignment, long start) {
+        long duration = assignment.get("endSec").asLong() - assignment.get("startSec").asLong();
+        assignment.put("startSec", start).put("endSec", start + duration);
+    }
+
+    private void cohort(int people) {
+        input = SyntheticCpsatCohort.fromF01(input, people);
+        refreshHashes();
+    }
+
+    private ObjectNode solveCohort(int people) throws Exception {
+        var outcome = execute(cli(), BUDGET);
+        if (outcome.status() != ACCEPTED) {
+            Path repro = Path.of("target", "cpsat-cohort-" + people + "-repro");
+            Files.createDirectories(repro);
+            Files.write(repro.resolve("input.json"), SchedulerContractHashes.canonical(input));
+            if (outcome.resultReturned()) Files.write(repro.resolve("result.json"), outcome.resultJson());
+            fail("Cohort " + people + ": " + outcome.status() + " " + outcome.code() + ", repro " + repro);
+        }
+        var result = (ObjectNode) result(outcome);
+        assertEquals("PASSED", result.at("/pythonCheck/status").asText());
+        assertEquals("CP-SAT", result.at("/solver/engine").asText());
+        assertEquals("9.15.6755", result.at("/solver/engineVersion").asText());
+        assertTrue(java.util.Set.of("OPTIMAL", "FEASIBLE").contains(result.path("resultStatus").asText()));
+        assertEquals(people * 2, result.path("assignments").size());
+        for (int index = 0; index < people; index++) {
+            var first = assignment(result, Integer.toString(2000 + 2 * index));
+            var second = assignment(result, Integer.toString(2001 + 2 * index));
+            assertEquals(index % 2 == 0 ? "10" : "11", first.path("locationId").asText());
+            assertEquals(index % 2 == 0 ? "11" : "10", second.path("locationId").asText());
+            assertTrue(second.path("startSec").asLong() - first.path("endSec").asLong() >= 90);
+        }
+        var solver = result.path("solver");
+        var objective = new java.math.BigDecimal(solver.get("objectiveValue").asText());
+        var bound = new java.math.BigDecimal(solver.get("bestBound").asText());
+        var gap = new java.math.BigDecimal(solver.get("relativeGap").asText());
+        var wall = new java.math.BigDecimal(solver.at("/diagnostics/wallTimeSec").asText());
+        assertTrue(bound.compareTo(objective) <= 0);
+        assertTrue(gap.signum() >= 0);
+        assertTrue(wall.signum() > 0);
+        if (result.path("resultStatus").asText().equals("OPTIMAL")) {
+            assertEquals(0, objective.compareTo(bound));
+            assertEquals(0, gap.signum());
+        }
+        System.out.printf("CP-SAT cohort=%d %s objective=%s bound=%s gap=%s wall=%s Java=%s publish=%s%n",
+                people, result.path("resultStatus").asText(), objective, bound, gap.toPlainString(), wall, outcome.status(),
+                result.path("publishStatus").asText());
+        return result;
+    }
+
     private void assertRejected(ObjectNode response, String code) {
         byte[] prepared = SchedulerContractHashes.canonical(response);
         var outcome = execute((bytes, budget) -> prepared, BUDGET);
