@@ -235,7 +235,7 @@ scheduler-prototype/
 ## 9. v0.2 契約層（第一階段，`src/hc_sched/v02/`）
 
 依 `docs/v2/integration/28_scheduler_unified_contract_proposal.md`（遠端分支 `feature/v2-phase02f4c-demand-import` @ `d605519f`）實作
-**JSON → 嚴格解析 → Domain → Hash／時間驗證 → 結構驗證**。v0.1 的 model／objective／checker／solve 完全未改；v0.2 尚無求解模型、checker 或 solve。
+**JSON → 嚴格解析 → Domain → Hash／時間驗證 → 結構驗證**。v0.1 的 model／objective／checker／solve 完全未改；v0.2 求解器見第 10 節。
 
 | 模組 | 內容 |
 |---|---|
@@ -258,3 +258,33 @@ scheduler-prototype/
 `tests/v02/shared/hc-scheduler-0.2/` 是 Codex 分支 `385adde` 的 `shared-contract-fixtures/hc-scheduler-0.2/` 原始 Git bytes（`-text`，不得修改）。
 `tests/v02/test_v02_shared_fixtures.py` 逐案比對 manifest 預期與 Python 結果；`scripts\v02_shared_fixture_report.py` 產生 `out\v02_shared_fixture_report.json`。
 選做項目的 `selectionEvidenceRef` 只有在呼叫端注入非 wire 的 `SyntheticSelectionEvidence`（測試 harness）時才算核實；Python 驗證通過不代表 Java 的可信 Snapshot 核定。
+
+## 10. v0.2 CP-SAT 求解器（`model.py`／`objective.py`／`checker.py`／`solve.py`／`cli.py`）
+
+流程：`validate_json` → 求解前能力檢查 → 建模 → `CpSolver.solve` → 擷取（乘回 GCD 單位，精確整數秒）→ **獨立 checker** → result JSON。
+checker 不讀模型變數，只用輸入 envelope 與 result 重算；不通過時一律回 `CHECK_FAILED`、`assignments: []`、`acceptanceStatus: REJECTED`。
+
+| 模組 | 內容 |
+|---|---|
+| `model.py` | 只排 SELECTED task；每 task 恰一個 Java candidate（optional interval）；每 Visit `AddCircuit`（node 0 起點；首站移動、實際相鄰有向移動，不假設三角不等式）＋冗餘 NoOverlap；station 依容量時段的 Cumulative（固定占位區間）；HARD PRECEDENCE min／max lag（含 Java 展開的 FIRST／LAST）；無損 GCD 縮放 |
+| `objective.py` | `MAKESPAN`＝最大 endSec；`END_BY:<id>`＝Σ max(0, end − target)（`AddMaxEquality` 精確等式）；建模前 int64 上界檢查 |
+| `checker.py` | 身分與 Hash／revision／run 綁定、limits 回聲、覆蓋與 omission、candidate 綁定、時窗、orderNo／重疊／首站與相鄰移動、容量掃描、PRECEDENCE、FIRST／LAST、目標重算與 bound／gap（12 位 HALF_EVEN）；違規代碼與 Java 獨立驗證器同名 |
+| `solve.py` | 狀態對映：OPTIMAL→PROVEN_OPTIMAL、INFEASIBLE→PROVEN_INFEASIBLE、MODEL_INVALID→MODEL_REJECTED、FEASIBLE／UNKNOWN→UNSPECIFIED（**FEASIBLE 不是 OPTIMAL，UNKNOWN 不推定為 TIME_LIMIT**）；未安裝 OR-Tools → SOLVER_UNAVAILABLE |
+| `cli.py` | 程序邊界（下述） |
+
+```powershell
+# stdin：input JSON；stdout：只有 result JSON（exit 0 時一次寫出）；stderr：每行一個 JSON 診斷
+# 用 cmd 轉向，確保 stdin／stdout 是原始 bytes（PowerShell 管線會轉碼）
+$env:PYTHONPATH = "src"
+cmd /c ".venv\Scripts\python.exe -m hc_sched.v02.cli < tests\v02\shared\hc-scheduler-0.2\F01\normal.json > out\f01_result.json 2> out\f01_diag.jsonl"
+$LASTEXITCODE
+# 選項：--scale gcd|none（預設 gcd）、--synthetic-selection-evidence FILE（測試用選做核實 port）
+```
+
+exit 0＝已產生完整 result（任何 resultStatus，**不代表 Java 驗收**）；1＝程序異常；2＝輸入無法綁定成 result（stdout 空白）。
+
+不支援（明確拒絕，`UNSUPPORTED_CAPABILITY`／`INPUT_INVALID`）：非 PLANNED Visit、空腹規則、未展開的 FIRST／LAST、
+同一 task 重複出現在多個 END_BY、`INITIAL_PENDING_ONLY` 以外的 executionMode、PRECEDENCE 以外的 HARD 限制。
+
+測試：`tests\v02\test_v02_solve_offline.py`（不需 OR-Tools；checker、狀態、CLI 協定）、
+`tests\v02\test_v02_cpsat.py`（**真正 CP-SAT 求解**：F01、跨位置、有向移動、非三角、分時段容量、PRECEDENCE、FIRST／LAST、INFEASIBLE、CHECK_FAILED、UNKNOWN、CLI 子程序）。
