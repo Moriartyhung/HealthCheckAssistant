@@ -288,3 +288,13 @@ exit 0＝已產生完整 result（任何 resultStatus，**不代表 Java 驗收*
 
 測試：`tests\v02\test_v02_solve_offline.py`（不需 OR-Tools；checker、狀態、CLI 協定）、
 `tests\v02\test_v02_cpsat.py`（**真正 CP-SAT 求解**：F01、跨位置、有向移動、非三角、分時段容量、PRECEDENCE、FIRST／LAST、INFEASIBLE、CHECK_FAILED、UNKNOWN、CLI 子程序）。
+
+## 11. v0.2 合成情境產生器與 benchmark（SYNTHETIC）
+
+- `tests/v02/synth_v02.py`：可重現產生器（同 n／seed → byte-identical input）。12 種合成檢查、每人只排明確 SELECTED 項目，
+  另含 UNDECIDED／EXCLUDED task；明確的站點容量時段、服務時長、有效時窗、有向不對稱移動、HARD PRECEDENCE（含 maxLag）。
+  也提供負面情境：超載、移動不足、HARD 循環、maxLag 不可能。
+- `tests/v02/test_v02_synthetic_bench.py`：產生器合法性、5 人 × 3 真正求解、可重現、GCD 對照、負面情境不可行證明、
+  竄改真正解後 checker 抓到超載／移動不足／HARD 違反；20 人案例標 `slow`。
+- `scripts/v02_benchmark.py`：5／20／50 人 benchmark；紀錄與分析在 `benchmarks/v02/README.md`。
+  主表約需 65 分鐘（單執行緒、50 人每次跑滿 300 秒 wall 上限）；`--sizes 5` 快速版約 1 分鐘。

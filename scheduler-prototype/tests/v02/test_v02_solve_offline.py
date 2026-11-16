@@ -155,8 +155,24 @@ def test_check_failed_never_returns_acceptable_schedule():
 
 
 def test_solver_objective_disagreement_is_check_failed():
-    o = solve_fake(runner=fake_runner(obj=19.0, bound=18.0))
+    o = solve_fake(runner=fake_runner(obj=19.0, bound=18.0))      # OPTIMAL 卻與重算不符
     assert o.result["resultStatus"] == "CHECK_FAILED"
+
+
+def test_feasible_solver_objective_slack_keeps_valid_schedule():
+    """CP-SAT presolve 放鬆 max 等式時，FEASIBLE 回報值可能高於指派的真實目標（實測 34727 vs 34726）。"""
+    o = solve_fake(runner=fake_runner("FEASIBLE", obj=19.0, bound=17.0))
+    r = o.result
+    assert r["resultStatus"] == "FEASIBLE" and r["pythonCheck"]["status"] == "PASSED"
+    assert r["solver"]["objectiveValue"] == "270" and r["solver"]["bestBound"] == "255"
+    assert any(d.get("code") == "SOLVER_OBJECTIVE_SLACK" and d["solverObjective"] == "285" for d in o.diagnostics)
+    assert schema_errors(r) == []
+
+
+def test_feasible_solver_objective_below_recompute_is_check_failed():
+    o = solve_fake(runner=fake_runner("FEASIBLE", obj=17.0, bound=16.0))
+    assert o.result["resultStatus"] == "CHECK_FAILED" and o.result["assignments"] == []
+    assert any(d.get("code") == "SOLVER_OBJECTIVE_DIFFERS" for d in o.diagnostics)
 
 
 def test_first_last_unexpanded_rejected_before_solving():

@@ -309,9 +309,17 @@ def solve_bytes(data: bytes, *, selection_evidence: SyntheticSelectionEvidence |
     sv["components"] = [{"componentId": cid, "value": str(v), "weight": str(w), "weightedValue": str(wv)}
                         for cid, v, w, wv in exact]
     sv["objectiveValue"] = str(total)
+    # CP-SAT 回報值與「依指派精確重算」的比較：
+    #   相等                 正常
+    #   回報 > 重算且 FEASIBLE  presolve 可能把只出現在目標的 max 等式放鬆為 ≥，回報值帶 slack；
+    #                         指派本身有效，objectiveValue 一律用重算值，只記診斷（benchmark N=20 none 實測 +1 秒）
+    #   回報 < 重算，或 OPTIMAL 時不相等  模型低估目標或狀態矛盾 → 不可接受
     solver_obj = Decimal(repr(run.objective_value)) * g if run.objective_value is not None else None
+    objective_error = False
     if solver_obj is not None and solver_obj != total:
-        diags.append({"stage": "objective", "code": "SOLVER_OBJECTIVE_DIFFERS",
+        slack = solver_obj > total and run.status_name == "FEASIBLE"
+        objective_error = not slack
+        diags.append({"stage": "objective", "code": "SOLVER_OBJECTIVE_SLACK" if slack else "SOLVER_OBJECTIVE_DIFFERS",
                       "solverObjective": decimal_text(solver_obj), "recomputed": str(total)})
     if run.best_bound is not None:
         bound = Decimal(repr(run.best_bound)) * g
@@ -323,8 +331,8 @@ def solve_bytes(data: bytes, *, selection_evidence: SyntheticSelectionEvidence |
     if tamper is not None:
         tamper(result)
     report = check_result(env, result)
-    if solver_obj is not None and solver_obj != total:
-        report.add("OBJECTIVE_MISMATCH", "CP-SAT 回報的目標值與重算值不一致")
+    if objective_error:
+        report.add("OBJECTIVE_MISMATCH", "CP-SAT 回報的目標值低於重算值，或 OPTIMAL 時不一致")
     diags += [{"stage": "checker", **v} for v in report.violations]
     if report.passed:
         result["pythonCheck"]["status"] = "PASSED"

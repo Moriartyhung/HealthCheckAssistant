@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "generatedBy": "scripts/v02_benchmark.py",
+    "dataClass": "SYNTHETIC",
+    "python": "3.14.0",
+    "ortools": "9.15.6755",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "cpuCount": 8,
+    "workers": 1,
+    "solverSeed": 1,
+    "det": {
+      "5": "5",
+      "20": "20",
+      "50": "40"
+    },
+    "wall": {
+      "5": "30",
+      "20": "120",
+      "50": "300"
+    },
+    "startedAt": "2026-11-16T21:37:18+0800",
+    "finishedAt": "2026-11-16T21:40:50+0800"
+  },
+  "rows": [
+    {
+      "instance": {
+        "scenarioId": "SYN-BENCH-N20-S2",
+        "subjects": 20,
+        "instanceSeed": 2,
+        "selectedTasks": 163,
+        "unselectedTasks": 36,
+        "candidates": 188,
+        "hardConstraints": 290,
+        "softPreferences": 20,
+        "stations": 14,
+        "locations": 9,
+        "horizonSec": 21600,
+        "trivialMakespanLowerBound": 4860,
+        "inputHash": "c8690754b328b7ad6eaecc8d19428338880c1aaeea7f4c6743fb7daef48a941f",
+        "inputBytes": 321891,
+        "model": {
+          "buildSec": 0.0841,
+          "variables": 2405,
+          "constraints": 290,
+          "selectedTasks": 163,
+          "candidates": 188,
+          "routeArcs": 1526,
+          "capacityPlaceholders": 3,
+          "stations": 14,
+          "scaleUnitSec": 60
+        },
+        "modelNone": {
+          "buildSec": 0.0359,
+          "variables": 2405,
+          "constraints": 290,
+          "selectedTasks": 163,
+          "candidates": 188,
+          "routeArcs": 1526,
+          "capacityPlaceholders": 3,
+          "stations": 14,
+          "scaleUnitSec": 1
+        }
+      },
+      "runs": [
+        {
+          "scaleMode": "none",
+          "resultStatus": "FEASIBLE",
+          "solveStatus": "FEASIBLE",
+          "terminationReason": "UNSPECIFIED",
+          "objective": "34726",
+          "bestBound": "5551",
+          "relativeGap": "0.840148591833",
+          "components": {
+            "MAKESPAN": "9600"
+          },
+          "endBySum": "25126",
+          "solverWallSec": "89.9106792",
+          "solverDeterministicTime": "20.000047960339575",
+          "solveCallSec": 89.9134,
+          "pipelineSec": 90.0751,
+          "validateSec": 0.1183,
+          "overheadSec": 0.1618,
+          "pythonCheck": "PASSED",
+          "independentCheckViolations": 0,
+          "independentCheckCodes": [],
+          "assignments": 163,
+          "omissions": 36,
+          "assignmentHash": "39addc4719ceb535",
+          "scaleUnitSec": 1,
+          "diagnosticCodes": [
+            "MODEL_BUILT",
+            "SOLVER_OBJECTIVE_SLACK"
+          ],
+          "findings": [
+            {
+              "stage": "objective",
+              "code": "SOLVER_OBJECTIVE_SLACK",
+              "solverObjective": "34727",
+              "recomputed": "34726"
+            }
+          ],
+          "run": "none#1"
+        }
+      ]
+    },
+    {
+      "instance": {
+        "scenarioId": "SYN-BENCH-N20-S3",
+        "subjects": 20,
+        "instanceSeed": 3,
+        "selectedTasks": 164,
+        "unselectedTasks": 47,
+        "candidates": 191,
+        "hardConstraints": 293,
+        "softPreferences": 20,
+        "stations": 14,
+        "locations": 9,
+        "horizonSec": 21600,
+        "trivialMakespanLowerBound": 4380,
+        "inputHash": "9c0dd438c7ba3acdaa278bdc32ac29a3271a7f67ac12c3c5130c34e8b418ee83",
+        "inputBytes": 328464,
+        "model": {
+          "buildSec": 0.0368,
+          "variables": 2416,
+          "constraints": 293,
+          "selectedTasks": 164,
+          "candidates": 191,
+          "routeArcs": 1530,
+          "capacityPlaceholders": 3,
+          "stations": 14,
+          "scaleUnitSec": 60
+        },
+        "modelNone": {
+          "buildSec": 0.0637,
+          "variables": 2416,
+          "constraints": 293,
+          "selectedTasks": 164,
+          "candidates": 191,
+          "routeArcs": 1530,
+          "capacityPlaceholders": 3,
+          "stations": 14,
+          "scaleUnitSec": 1
+        }
+      },
+      "runs": [
+        {
+          "scaleMode": "none",
+          "resultStatus": "FEASIBLE",
+          "solveStatus": "FEASIBLE",
+          "terminationReason": "UNSPECIFIED",
+          "objective": "34793",
+          "bestBound": "4748",
+          "relativeGap": "0.863535768689",
+          "components": {
+            "MAKESPAN": "9420"
+          },
+          "endBySum": "25373",
+          "solverWallSec": "120.1297794",
+          "solverDeterministicTime": "19.170998773639393",
+          "solveCallSec": 120.1314,
+          "pipelineSec": 120.2952,
+          "validateSec": 0.1342,
+          "overheadSec": 0.1637,
+          "pythonCheck": "PASSED",
+          "independentCheckViolations": 0,
+          "independentCheckCodes": [],
+          "assignments": 164,
+          "omissions": 47,
+          "assignmentHash": "7a2e73c9af8459d0",
+          "scaleUnitSec": 1,
+          "diagnosticCodes": [
+            "MODEL_BUILT",
+            "SOLVER_OBJECTIVE_SLACK"
+          ],
+          "findings": [
+            {
+              "stage": "objective",
+              "code": "SOLVER_OBJECTIVE_SLACK",
+              "solverObjective": "35300",
+              "recomputed": "34793"
+            }
+          ],
+          "run": "none#1"
+        }
+      ]
+    }
+  ]
+}

@@ -24,7 +24,8 @@ def _src(ref: str) -> dict:
 
 
 def make_input(*, locations, stations, exams, offerings, capacity, visits, tasks, travel,
-               constraints=(), soft=(), components=(("MAKESPAN", 1),), wall_time=10, workers=1, seed=1):
+               constraints=(), soft=(), components=(("MAKESPAN", 1),), wall_time=10, workers=1, seed=1,
+               horizon=None, det_time=None, scenario_id=None):
     """
     locations: ["10", "11"]
     stations:  {"6": "10"}                         checkpoint -> location
@@ -37,9 +38,15 @@ def make_input(*, locations, stations, exams, offerings, capacity, visits, tasks
     constraints: [(cid, from, to, fromAnchor, toAnchor, minLag, maxLag)]
     soft:      [(pid, [taskIds], targetSec)]
     components: [(componentId, weight)]
+    horizon:   None＝沿用模板 3600；否則同步改 session.endsAt（startsAt + horizon 秒）
+    det_time:  solverLimits.maxDeterministicTime（十進位字串或 None）
     """
     env = copy.deepcopy(TEMPLATE)
     p = env["payload"]
+    if horizon is not None:
+        set_horizon(env, horizon)
+    if scenario_id is not None:
+        p["scenarioId"] = scenario_id
     p["locations"] = [{"locationId": l, "rulesetId": RID} for l in locations]
     p["stations"] = [{"checkpointId": c, "rulesetId": RID, "locationId": l, "source": _src(f"SYN-STATION-{c}")}
                      for c, l in stations.items()]
@@ -78,9 +85,18 @@ def make_input(*, locations, stations, exams, offerings, capacity, visits, tasks
                              "source": _src(f"SYN-SOFT-{pid}")} for pid, ids, tgt in soft]
     p["objective"]["components"] = [{"componentId": c, "unit": "SECOND", "weight": str(w)} for c, w in components]
     p["run"]["solverLimits"] = {"wallTimeSec": wall_time, "numWorkers": workers, "randomSeed": seed,
-                                "maxDeterministicTime": None}
+                                "maxDeterministicTime": det_time}
     materialize(env)
     return rehash(env)
+
+
+def set_horizon(env: dict, horizon: int) -> None:
+    """horizonSec 必須等於 session.endsAt − startsAt 的精確秒數（validate HORIZON_MISMATCH）。"""
+    from datetime import datetime, timedelta
+    p = env["payload"]
+    start = datetime.fromisoformat(p["session"]["startsAt"])
+    p["time"]["horizonSec"] = horizon
+    p["session"]["endsAt"] = (start + timedelta(seconds=horizon)).isoformat(timespec="microseconds")
 
 
 def materialize(env: dict) -> None:

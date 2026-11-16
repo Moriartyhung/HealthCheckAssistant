@@ -1,0 +1,114 @@
+{
+  "meta": {
+    "generatedBy": "scripts/v02_benchmark.py",
+    "dataClass": "SYNTHETIC",
+    "python": "3.14.0",
+    "ortools": "9.15.6755",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "cpuCount": 8,
+    "workers": 1,
+    "solverSeed": 1,
+    "det": {
+      "5": "5",
+      "20": "20",
+      "50": "40"
+    },
+    "wall": {
+      "5": "30",
+      "20": "120",
+      "50": "300"
+    },
+    "startedAt": "2026-11-16T21:26:18+0800",
+    "finishedAt": "2026-11-16T21:27:48+0800"
+  },
+  "rows": [
+    {
+      "instance": {
+        "scenarioId": "SYN-BENCH-N20-S2",
+        "subjects": 20,
+        "instanceSeed": 2,
+        "selectedTasks": 163,
+        "unselectedTasks": 36,
+        "candidates": 188,
+        "hardConstraints": 290,
+        "softPreferences": 20,
+        "stations": 14,
+        "locations": 9,
+        "horizonSec": 21600,
+        "trivialMakespanLowerBound": 4860,
+        "inputHash": "c8690754b328b7ad6eaecc8d19428338880c1aaeea7f4c6743fb7daef48a941f",
+        "inputBytes": 321891,
+        "model": {
+          "buildSec": 0.0438,
+          "variables": 2405,
+          "constraints": 290,
+          "selectedTasks": 163,
+          "candidates": 188,
+          "routeArcs": 1526,
+          "capacityPlaceholders": 3,
+          "stations": 14,
+          "scaleUnitSec": 60
+        },
+        "modelNone": {
+          "buildSec": 0.0442,
+          "variables": 2405,
+          "constraints": 290,
+          "selectedTasks": 163,
+          "candidates": 188,
+          "routeArcs": 1526,
+          "capacityPlaceholders": 3,
+          "stations": 14,
+          "scaleUnitSec": 1
+        }
+      },
+      "runs": [
+        {
+          "scaleMode": "none",
+          "resultStatus": "CHECK_FAILED",
+          "solveStatus": "FEASIBLE",
+          "terminationReason": "UNSPECIFIED",
+          "objective": "34726",
+          "bestBound": "5551",
+          "relativeGap": "0.840148591833",
+          "components": {
+            "MAKESPAN": "9600"
+          },
+          "endBySum": "25126",
+          "solverWallSec": "89.28376970000001",
+          "solverDeterministicTime": "20.000047960339575",
+          "solveCallSec": 89.2867,
+          "pipelineSec": 89.4619,
+          "validateSec": 0.1269,
+          "overheadSec": 0.1752,
+          "pythonCheck": "FAILED",
+          "independentCheckViolations": null,
+          "independentCheckCodes": null,
+          "assignments": 0,
+          "omissions": 36,
+          "assignmentHash": null,
+          "scaleUnitSec": 1,
+          "diagnosticCodes": [
+            "MODEL_BUILT",
+            "OBJECTIVE_MISMATCH",
+            "SOLVER_OBJECTIVE_DIFFERS"
+          ],
+          "findings": [
+            {
+              "stage": "objective",
+              "code": "SOLVER_OBJECTIVE_DIFFERS",
+              "solverObjective": "34727",
+              "recomputed": "34726"
+            },
+            {
+              "stage": "checker",
+              "code": "OBJECTIVE_MISMATCH",
+              "detail": "CP-SAT 回報的目標值與重算值不一致"
+            }
+          ],
+          "run": "none#1"
+        }
+      ]
+    }
+  ]
+}
