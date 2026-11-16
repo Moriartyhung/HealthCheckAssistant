@@ -23,7 +23,7 @@ from . import CONTRACT_VERSION, HASH_PROFILE, canonical
 from .checker import GAP_FORMULA, check_result, covers, gap_string, recompute_components
 from .domain import Envelope
 from .issues import Category, Issue, ValidationStatus
-from .model import BuiltModel, build_model, choose_scale, load_cp_model
+from .model import BuiltModel, ModelOptions, build_model, choose_scale, load_cp_model
 from .objective import ObjectiveOverflow, build_objective
 from .validate import SyntheticSelectionEvidence, validate_json
 
@@ -223,10 +223,29 @@ def _unsupported():
 
 # --------------------------------------------------------------------------- 主流程
 
+def _component_evidence(run: SolverRun, comps: list, exact: list, g: int) -> dict[str, Any]:
+    """逐分量比較 CP-SAT 解中的目標變數值與依指派精確重算的值。
+
+    evaluated=True 且 mismatches=[] 代表回傳解的每個目標變數都已精確等於重算值，差異只在 CP-SAT 的
+    objective_value（presolve 空間的放鬆目標）；evaluated=False 代表 runner 無法對運算式取值。"""
+    exact_by = {cid: v for cid, v, *_ in exact}
+    mismatches = []
+    for c in comps:
+        try:
+            model_value = int(c.expr) if isinstance(c.expr, int) else int(run.value(c.expr))
+        except Exception:  # noqa: BLE001 — 替身 runner 可能無法對運算式取值
+            return {"evaluated": False, "mismatches": []}
+        if model_value * g != exact_by[c.component_id]:
+            mismatches.append({"componentId": c.component_id, "solverValue": str(model_value * g),
+                               "recomputed": str(exact_by[c.component_id])})
+    return {"evaluated": True, "mismatches": mismatches}
+
+
 def solve_bytes(data: bytes, *, selection_evidence: SyntheticSelectionEvidence | None = None,
                 cp_loader: Callable[[], Any] = load_cp_model, scale_mode: str = "gcd",
                 runner: Callable[[Any, BuiltModel], SolverRun] = run_cp_sat,
-                tamper: Callable[[dict[str, Any]], None] | None = None) -> SolveOutcome:
+                tamper: Callable[[dict[str, Any]], None] | None = None,
+                model_options: ModelOptions | None = None) -> SolveOutcome:
     """tamper 只供測試故障注入：在 checker 之前改動擷取的結果，用來證明 checker 失敗時不會回傳可接受排程。"""
     diags: list[dict[str, Any]] = []
     rep = validate_json(data, selection_evidence=selection_evidence)
@@ -255,7 +274,7 @@ def solve_bytes(data: bytes, *, selection_evidence: SyntheticSelectionEvidence |
 
     scale = choose_scale(env, scale_mode)
     t0 = time.perf_counter()
-    bm = build_model(env, cp, scale)
+    bm = build_model(env, cp, scale, model_options)
     try:
         comps = build_objective(bm)
     except ObjectiveOverflow as exc:
@@ -320,7 +339,8 @@ def solve_bytes(data: bytes, *, selection_evidence: SyntheticSelectionEvidence |
         slack = solver_obj > total and run.status_name == "FEASIBLE"
         objective_error = not slack
         diags.append({"stage": "objective", "code": "SOLVER_OBJECTIVE_SLACK" if slack else "SOLVER_OBJECTIVE_DIFFERS",
-                      "solverObjective": decimal_text(solver_obj), "recomputed": str(total)})
+                      "solverObjective": decimal_text(solver_obj), "recomputed": str(total),
+                      "componentEvidence": _component_evidence(run, comps, exact, g)})
     if run.best_bound is not None:
         bound = Decimal(repr(run.best_bound)) * g
         sv["bestBound"] = decimal_text(bound)

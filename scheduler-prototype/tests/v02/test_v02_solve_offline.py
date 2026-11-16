@@ -165,7 +165,9 @@ def test_feasible_solver_objective_slack_keeps_valid_schedule():
     r = o.result
     assert r["resultStatus"] == "FEASIBLE" and r["pythonCheck"]["status"] == "PASSED"
     assert r["solver"]["objectiveValue"] == "270" and r["solver"]["bestBound"] == "255"
-    assert any(d.get("code") == "SOLVER_OBJECTIVE_SLACK" and d["solverObjective"] == "285" for d in o.diagnostics)
+    slack = next(d for d in o.diagnostics if d.get("code") == "SOLVER_OBJECTIVE_SLACK")
+    assert slack["solverObjective"] == "285" and slack["recomputed"] == "270"
+    assert slack["componentEvidence"] == {"evaluated": False, "mismatches": []}   # 替身無法對運算式取值
     assert schema_errors(r) == []
 
 

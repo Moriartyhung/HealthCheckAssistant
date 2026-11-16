@@ -91,3 +91,8 @@ ECG-A 前 1 小時容量 2 之後 1、腹超-A 有 600 秒空窗、抽血 600 �
 註：本目錄 JSON 由修正前的腳本產生，`instance.model.variables` 是 CP-SAT proto 變數數，
 `instance.model.constraints` 被 `bm.stats` 的 HARD 限制數覆蓋（不是 proto 限制數）；
 現行腳本改為 `protoVariables`／`protoConstraints` 以避免混淆。
+
+## 後續：模型瓶頸分析（`model_options.md`）
+
+目標函數檢查、模型結構分析與 `ModelOptions` 實驗（5 人 × 3、20 人 × 4 變體；結論：預設維持初版模型）。
+資料：`model_options_stage1_n5.json`、`model_options_stage2_n20.json`。

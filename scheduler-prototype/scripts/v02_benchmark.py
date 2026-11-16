@@ -33,7 +33,7 @@ for p in (ROOT / "src", ROOT / "tests", ROOT / "tests" / "v02"):
 import synth_v02 as S  # noqa: E402
 from builders import to_bytes  # noqa: E402
 from hc_sched.v02.checker import check_result  # noqa: E402
-from hc_sched.v02.model import build_model, choose_scale, load_cp_model  # noqa: E402
+from hc_sched.v02.model import ModelOptions, build_model, choose_scale, load_cp_model  # noqa: E402
 from hc_sched.v02.objective import build_objective  # noqa: E402
 from hc_sched.v02.solve import run_cp_sat, solve_bytes  # noqa: E402
 from hc_sched.v02.validate import validate_json  # noqa: E402
@@ -50,10 +50,27 @@ def _asg_hash(r: dict) -> str | None:
     return hashlib.sha256(json.dumps(sorted(rows)).encode()).hexdigest()[:16]
 
 
-def _model_size(cp, data: bytes, mode: str) -> dict:
+VARIANTS = {
+    "base": ModelOptions.baseline(),                  # v0.2 初版模型（ff80c63），目前預設
+    "prune": ModelOptions(prune_route_arcs=True, route_lower_bound=False),
+    "lb": ModelOptions(prune_route_arcs=False, route_lower_bound=True),
+    "full": ModelOptions.strengthened(),              # 實驗：兩項強化
+}
+
+
+def _token(tok: str) -> tuple[str, str]:
+    """'gcd' → ('gcd', 'base')；'gcd/full' → ('gcd', 'full')。"""
+    mode, _, variant = tok.partition("/")
+    variant = variant or "base"
+    if mode not in ("gcd", "none") or variant not in VARIANTS:
+        raise SystemExit(f"unknown run token {tok!r}")
+    return mode, variant
+
+
+def _model_size(cp, data: bytes, mode: str, variant: str = "base") -> dict:
     env = validate_json(data).envelope
     t = time.perf_counter()
-    bm = build_model(env, cp, choose_scale(env, mode))
+    bm = build_model(env, cp, choose_scale(env, mode), VARIANTS[variant])
     build_objective(bm)
     build_sec = time.perf_counter() - t
     proto = bm.model.proto if hasattr(bm.model, "proto") else bm.model.Proto()
@@ -61,7 +78,7 @@ def _model_size(cp, data: bytes, mode: str) -> dict:
             "protoConstraints": len(proto.constraints)}
 
 
-def run_one(data: bytes, mode: str, cp) -> dict:
+def run_one(data: bytes, mode: str, cp, variant: str = "base") -> dict:
     timing = {}
 
     def timed(cpm, bm):
@@ -74,13 +91,13 @@ def run_one(data: bytes, mode: str, cp) -> dict:
     rep = validate_json(data)
     validate_sec = time.perf_counter() - t0
     t1 = time.perf_counter()
-    o = solve_bytes(data, scale_mode=mode, runner=timed)
+    o = solve_bytes(data, scale_mode=mode, runner=timed, model_options=VARIANTS[variant])
     total = time.perf_counter() - t1
     r = o.result
     sv = r["solver"]
     indep = check_result(rep.envelope, r) if r["assignments"] else None
     return {
-        "scaleMode": mode,
+        "scaleMode": mode, "variant": variant,
         "resultStatus": r["resultStatus"], "solveStatus": sv["solveStatus"],
         "terminationReason": sv["terminationReason"],
         "objective": sv["objectiveValue"], "bestBound": sv["bestBound"], "relativeGap": sv["relativeGap"],
@@ -115,7 +132,8 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--solver-seed", type=int, default=1)
     ap.add_argument("--modes", nargs="+", default=["gcd", "gcd", "none"],
-                    help="每個情境依序執行的縮放模式；重複的模式用來檢查可重現性")
+                    help="每個情境依序執行的 縮放[/模型變體]（gcd|none ／ base|prune|lb|full，預設 base）；"
+                         "重複的項目用來檢查可重現性")
     ap.add_argument("--out", default=str(ROOT / "out" / "v02_benchmark"))
     a = ap.parse_args(argv)
     det, wall = _kv(a.det), _kv(a.wall)
@@ -134,13 +152,15 @@ def main(argv=None) -> int:
             env, summary = S.generate(prm)
             data = to_bytes(env)
             inst = {**summary, "inputHash": env["inputHash"], "inputBytes": len(data),
-                    "model": _model_size(cp, data, "gcd"), "modelNone": _model_size(cp, data, "none")}
+                    "model": {v: _model_size(cp, data, "gcd", v) for v in sorted({_token(t)[1] for t in a.modes})}}
             runs = []
             seen: dict[str, int] = {}
-            for mode in a.modes:
-                seen[mode] = seen.get(mode, 0) + 1
-                res = run_one(data, mode, cp)
-                res["run"] = f"{mode}#{seen[mode]}"
+            for tok in a.modes:
+                mode, variant = _token(tok)
+                key = f"{mode}/{variant}"
+                seen[key] = seen.get(key, 0) + 1
+                res = run_one(data, mode, cp, variant)
+                res["run"] = f"{key}#{seen[key]}"
                 runs.append(res)
                 print(f"N={n} seed={seed} {res['run']}: {res['resultStatus']} obj={res['objective']} "
                       f"bound={res['bestBound']} gap={res['relativeGap']} wall={res['solverWallSec']}s "
@@ -172,13 +192,14 @@ def markdown(meta: dict, rows: list[dict]) -> str:
                 r["objective"], r["bestBound"], r["relativeGap"], r["components"].get("MAKESPAN"), r["endBySum"],
                 r["solverWallSec"], r["solverDeterministicTime"], r["pipelineSec"], r["scaleUnitSec"],
                 r["independentCheckViolations"], r["assignmentHash"]))
-    lines += ["", "| N | seed | trivial makespan LB | vars(gcd) | cons(gcd) | routeArcs | build s (gcd/none) |",
-              "|---|---|---|---|---|---|---|"]
+    lines += ["", "| N | seed | variant | trivial makespan LB | proto vars | proto cons | routeArcs | pruned | build s |",
+              "|---|---|---|---|---|---|---|---|---|"]
     for row in rows:
         i = row["instance"]
-        lines.append(f"| {i['subjects']} | {i['instanceSeed']} | {i['trivialMakespanLowerBound']} | "
-                     f"{i['model']['protoVariables']} | {i['model']['protoConstraints']} | {i['model']['routeArcs']} | "
-                     f"{i['model']['buildSec']} / {i['modelNone']['buildSec']} |")
+        for v, ms in i["model"].items():
+            lines.append(f"| {i['subjects']} | {i['instanceSeed']} | {v} | {i['trivialMakespanLowerBound']} | "
+                         f"{ms['protoVariables']} | {ms['protoConstraints']} | {ms['routeArcs']} | "
+                         f"{ms['prunedRouteArcs']} | {ms['buildSec']} |")
     return "\n".join(lines) + "\n"
 
 
