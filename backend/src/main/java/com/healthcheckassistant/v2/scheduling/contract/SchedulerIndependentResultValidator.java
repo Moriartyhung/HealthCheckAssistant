@@ -94,7 +94,9 @@ public final class SchedulerIndependentResultValidator {
     private static void verifyStatus(JsonNode payload, JsonNode result) {
         String status = text(result, "resultStatus");
         var solver = result.get("solver");
-        require(text(result.get("pythonCheck"), "status").equals("PASSED"), "PYTHON_CHECK_FAILED");
+        String checkerStatus = text(result.get("pythonCheck"), "status");
+        // A no-assignment result can legitimately leave the checker NOT_RUN.
+        require(!checkerStatus.equals("FAILED"), "PYTHON_CHECK_FAILED");
         require(Set.of("FEASIBLE", "OPTIMAL").contains(status)
                 && status.equals(text(solver, "solveStatus"))
                 && text(result.get("javaValidation"), "status").equals("NOT_RUN")
@@ -102,6 +104,7 @@ public final class SchedulerIndependentResultValidator {
                 && text(result, "publishStatus").equals("NOT_PUBLISHED")
                 && !result.get("isOfficialSchedule").booleanValue()
                 && result.get("failure").isNull(), "RESULT_NOT_ACCEPTED");
+        require(checkerStatus.equals("PASSED"), "PYTHON_CHECK_FAILED");
         String reason = text(solver, "terminationReason");
         require(reason.equals("UNSPECIFIED") || status.equals("OPTIMAL") && reason.equals("PROVEN_OPTIMAL"),
                 "RESULT_NOT_ACCEPTED");
