@@ -79,9 +79,34 @@ class OracleSchedulingReadRepositoryTest {
         assertTrue(repository(true).read("101", version).issues().contains("SESSION_MISSING"));
     }
 
+    @Test void validatesSchemaAgainstExplicitProfile() {
+        assertEquals("HEALTH_CHECK_TEST", OracleSchedulingSchema.forEnvironment(
+                "scheduler-oracle-test", "HEALTH_CHECK_TEST").name());
+        assertEquals("HEALTH_CHECK", OracleSchedulingSchema.forEnvironment(
+                "scheduler-oracle-production", "HEALTH_CHECK").name());
+        for (String invalid : new String[]{null, "", "OTHER", "HEALTH_CHECK", "HEALTH_CHECK_TEST; DROP TABLE X"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> OracleSchedulingSchema.forEnvironment("scheduler-oracle-test", invalid));
+        }
+    }
+
+    @Test void testSchemaAppliesToAllTablesIncludingJoins() {
+        when(jdbc.queryForList(contains("FROM HEALTH_CHECK_TEST.HC_SESSION"), anyMap()))
+                .thenReturn(List.of(header("101", "APPROVED")));
+        var repo = new OracleSchedulingReadRepository(jdbc, TransactionOperations.withoutTransaction(),
+                session -> Optional.of(Map.of("INTERNAL", "ALIAS")), OracleSchedulingSchema.HEALTH_CHECK_TEST);
+        assertTrue(repo.read("101", version).facts().isPresent());
+        var calls = mockingDetails(jdbc).getInvocations();
+        assertEquals(12, calls.size());
+        assertTrue(calls.stream().allMatch(call -> {
+            String sql = call.getArgument(0);
+            return sql.startsWith("SELECT ") && sql.contains("HEALTH_CHECK_TEST.") && !sql.contains("HEALTH_CHECK.");
+        }));
+    }
+
     private OracleSchedulingReadRepository repository(boolean allowed) {
         return new OracleSchedulingReadRepository(jdbc, TransactionOperations.withoutTransaction(),
-                session -> allowed ? Optional.of(Map.of("INTERNAL", "ALIAS")) : Optional.empty());
+                session -> allowed ? Optional.of(Map.of("INTERNAL", "ALIAS")) : Optional.empty(), OracleSchedulingSchema.HEALTH_CHECK);
     }
 
     private void stub(String table, List<Map<String, Object>> rows) {

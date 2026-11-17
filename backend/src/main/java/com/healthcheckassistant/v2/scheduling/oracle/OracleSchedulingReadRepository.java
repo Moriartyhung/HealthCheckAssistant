@@ -20,7 +20,7 @@ import java.util.Optional;
 
 /** Reads Oracle facts for inspection. The result carries no formal source attestation. */
 public final class OracleSchedulingReadRepository {
-    private static final String SCHEMA = "HEALTH_CHECK.";
+    private static final String SCHEMA = "@OWNER@.";
     private static final String SESSION = """
             SELECT s.SESSION_ID, s.RULESET_ID, s."MODE" AS SESSION_MODE, s.STATUS AS SESSION_STATUS,
                    TO_CHAR(s.STARTS_AT, 'YYYY-MM-DD"T"HH24:MI:SS.FF6TZH:TZM') AS STARTS_AT,
@@ -33,9 +33,9 @@ public final class OracleSchedulingReadRepository {
                    r.SOURCE_HASH AS RULESET_HASH, r.SOURCE_REF AS RULESET_SOURCE_REF,
                    TO_CHAR(r.APPROVED_AT, 'YYYY-MM-DD"T"HH24:MI:SS.FF6TZH:TZM') AS APPROVED_AT,
                    r.ARRIVAL_ORDER_SCOPE, r.ARRIVAL_ORDER_STRENGTH, r.ARRIVAL_ORDER_PENALTY
-            FROM HEALTH_CHECK.HC_SESSION s
-            JOIN HEALTH_CHECK.HC_RULESET r ON r.RULESET_ID = s.RULESET_ID
-            LEFT JOIN HEALTH_CHECK.HC_CAL_REV c ON c.SESSION_ID = s.SESSION_ID
+            FROM @OWNER@.HC_SESSION s
+            JOIN @OWNER@.HC_RULESET r ON r.RULESET_ID = s.RULESET_ID
+            LEFT JOIN @OWNER@.HC_CAL_REV c ON c.SESSION_ID = s.SESSION_ID
                  AND c.RULESET_ID = s.RULESET_ID AND c.CAL_REV = s.ACTIVE_CAL_REV
             WHERE s.SESSION_ID = :session
             """;
@@ -49,10 +49,10 @@ public final class OracleSchedulingReadRepository {
                 + "CHECKED_IN_AT RELEASE_AT DUE_AT MOBILITY_PROFILE ROW_VERSION", "HC_VISIT v", VISIT_SCOPE),
         TASKS("e", "TASK_ID VISIT_ID SESSION_ID RULESET_ID EXAM_DEF_ID OCCURRENCE_NO VARIANT_CODE REQUIRED STATUS "
                 + "EARLIEST_START_AT LATEST_END_AT COMPLETED_AT SOURCE_KIND ROW_VERSION",
-                "HC_VISIT_EXAM e JOIN HEALTH_CHECK.HC_VISIT v ON e.VISIT_ID = v.VISIT_ID "
+                "HC_VISIT_EXAM e JOIN @OWNER@.HC_VISIT v ON e.VISIT_ID = v.VISIT_ID "
                         + "AND e.SESSION_ID = v.SESSION_ID AND e.RULESET_ID = v.RULESET_ID", VISIT_SCOPE),
         EVENTS("e", "VISIT_EVENT_ID VISIT_ID RULESET_ID EVENT_TYPE OCCURRED_AT LOCATION_ID SCOPE_GENERATION PAYLOAD_HASH SOURCE_REF",
-                "HC_VISIT_EVENT e JOIN HEALTH_CHECK.HC_VISIT v ON e.VISIT_ID = v.VISIT_ID AND e.RULESET_ID = v.RULESET_ID",
+                "HC_VISIT_EVENT e JOIN @OWNER@.HC_VISIT v ON e.VISIT_ID = v.VISIT_ID AND e.RULESET_ID = v.RULESET_ID",
                 VISIT_SCOPE.stripTrailing() + " AND e.EVENT_TYPE IN ('ARRIVED', 'LOCATION_OBSERVED')"),
         STATIONS("CHECKPOINT_ID RULESET_ID CHECKPOINT_CODE LOCATION_ID SOURCE_REF", "HC_CHECKPOINT"),
         LOCATIONS("LOCATION_ID RULESET_ID LOCATION_CODE", "HC_LOCATION"),
@@ -117,17 +117,19 @@ public final class OracleSchedulingReadRepository {
     private final NamedParameterJdbcOperations jdbc;
     private final TransactionOperations transaction;
     private final FormalScope authorization;
+    private final OracleSchedulingSchema schema;
 
     /** Deliberately unwired. Until formal authorization exists, every request is denied. */
-    public OracleSchedulingReadRepository(DataSource dataSource) {
-        this(new NamedParameterJdbcTemplate(dataSource), readOnlyTransaction(dataSource), session -> Optional.empty());
+    OracleSchedulingReadRepository(DataSource dataSource, OracleSchedulingSchema schema) {
+        this(new NamedParameterJdbcTemplate(dataSource), readOnlyTransaction(dataSource), session -> Optional.empty(), schema);
     }
 
     OracleSchedulingReadRepository(NamedParameterJdbcOperations jdbc, TransactionOperations transaction,
-                                  FormalScope authorization) {
+                                  FormalScope authorization, OracleSchedulingSchema schema) {
         this.jdbc = Objects.requireNonNull(jdbc);
         this.transaction = Objects.requireNonNull(transaction);
         this.authorization = Objects.requireNonNull(authorization);
+        this.schema = Objects.requireNonNull(schema);
     }
 
     private static TransactionTemplate readOnlyTransaction(DataSource dataSource) {
@@ -166,7 +168,7 @@ public final class OracleSchedulingReadRepository {
     }
 
     private Result readFacts(String sessionId, Version expected, Map<String, String> aliases) {
-        var headers = jdbc.queryForList(SESSION, Map.of("session", new BigDecimal(sessionId)));
+        var headers = jdbc.queryForList(schema.qualify(SESSION), Map.of("session", new BigDecimal(sessionId)));
         if (headers.isEmpty()) return reject("DATA_INCOMPLETE", "SESSION_MISSING");
         if (headers.size() != 1) return reject("INPUT_INVALID", "SESSION_NOT_UNIQUE");
         var session = headers.get(0);
@@ -185,7 +187,7 @@ public final class OracleSchedulingReadRepository {
         var visitIds = new java.util.HashSet<String>();
         for (var relation : Relation.values()) {
             var selected = new ArrayList<Map<String, Object>>();
-            for (var row : jdbc.queryForList(relation.sql, parameters)) {
+            for (var row : jdbc.queryForList(schema.qualify(relation.sql), parameters)) {
                 if (!actual.rulesetId().equals(number(row, "RULESET_ID"))
                         || (sessionScoped(relation) && !sessionId.equals(number(row, "SESSION_ID")))) {
                     return reject("ACCESS_DENIED", "SESSION_SCOPE_MISMATCH");
