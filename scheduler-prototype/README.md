@@ -306,3 +306,17 @@ exit 0＝已產生完整 result（任何 resultStatus，**不代表 Java 驗收*
 - `hint.py`：可解釋的貪婪排程，經獨立 checker 驗證可行；作為 CP-SAT hint（`SolveStrategy.greedy_hint`）實測沒有幫助，預設關閉。
 - `scripts/v02_diagnose.py`：SOLVER_OBJECTIVE_SLACK 逐解證據、容量／worker／hint／DP 對照。
 - 證據與數據：`benchmarks/v02/optimization_evidence.md`。
+
+## 13. 實驗性動態重新排程（`src/hc_sched/v02_reschedule/`，SYNTHETIC）
+
+`hc-reschedule/0.1-experimental`：**不是** v0.2 正式契約；不放寬 v0.2 parser、不改共用 schema、結果永遠 NOT_PUBLISHED。
+
+- 輸入：未修改的 v0.2 base input（currentTime 當下已套用事件後的事實）＋實驗 overlay（每個 task 的
+  COMPLETED／IN_PROGRESS／LOCKED／PENDING／CANCELLED、currentTimeSec、受檢者目前位置、原排程、穩定性權重）。
+- 已發生事實原樣保留；進行中任務剩餘占用計入容量；鎖定固定；PENDING 不早於 currentTime；路徑自目前位置起算；
+  HARD 以「已發生＋新排程」整體判定；事實本身違反 HARD 時回 INFEASIBLE 而不求解。
+- 目標：原 MAKESPAN／END_BY ＋ 穩定性（時間變動、換站、變動任務數；合成權重，不是醫療政策）。
+- 獨立 checker：`v02_reschedule/checker.py`（拒絕竄改歷史、移動鎖定、排入取消、排在過去）。
+- CLI（實驗）：`python -m hc_sched.v02_reschedule.cli < request.json`（request = {base, overlay}）。
+- 契約差異提案（供 Codex 審查）：`docs/dynamic_rescheduling_contract_proposal.md`。
+- 測試：`tests/v02/test_v02_reschedule.py`（1～2 人）。

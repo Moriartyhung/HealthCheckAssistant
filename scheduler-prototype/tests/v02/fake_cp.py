@@ -82,6 +82,9 @@ class CpModel:
     def add_max_equality(self, target, exprs):
         self._c("max")
 
+    def add_abs_equality(self, target, expr):
+        self._c("abs")
+
     def add_hint(self, var, value):
         assert isinstance(value, int)
         self._c("hint")
