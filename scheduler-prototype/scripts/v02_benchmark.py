@@ -51,10 +51,11 @@ def _asg_hash(r: dict) -> str | None:
 
 
 VARIANTS = {
-    "base": ModelOptions.baseline(),                  # v0.2 初版模型（ff80c63），目前預設
+    "base": ModelOptions.baseline(),                  # v0.2 初版模型（ff80c63）；與既有紀錄比較用
     "prune": ModelOptions(prune_route_arcs=True, route_lower_bound=False),
     "lb": ModelOptions(prune_route_arcs=False, route_lower_bound=True),
     "full": ModelOptions.strengthened(),              # 實驗：兩項強化
+    "dp": ModelOptions.dp_bound(),                    # 目前 solve.py 預設：初版＋路徑 DP 下界
 }
 
 
@@ -132,7 +133,7 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--solver-seed", type=int, default=1)
     ap.add_argument("--modes", nargs="+", default=["gcd", "gcd", "none"],
-                    help="每個情境依序執行的 縮放[/模型變體]（gcd|none ／ base|prune|lb|full，預設 base）；"
+                    help="每個情境依序執行的 縮放[/模型變體]（gcd|none ／ base|prune|lb|full|dp，預設 base 以便與既有紀錄比較）；"
                          "重複的項目用來檢查可重現性")
     ap.add_argument("--out", default=str(ROOT / "out" / "v02_benchmark"))
     a = ap.parse_args(argv)

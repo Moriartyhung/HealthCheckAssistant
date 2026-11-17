@@ -23,6 +23,7 @@ from . import CONTRACT_VERSION, HASH_PROFILE, canonical
 from .checker import GAP_FORMULA, check_result, covers, gap_string, recompute_components
 from .domain import Envelope
 from .issues import Category, Issue, ValidationStatus
+from .hint import apply_hint, greedy_schedule
 from .model import BuiltModel, ModelOptions, build_model, choose_scale, load_cp_model
 from .objective import ObjectiveOverflow, build_objective
 from .validate import SyntheticSelectionEvidence, validate_json
@@ -50,6 +51,16 @@ class SolveOutcome:
     result: dict[str, Any] | None
     exit_code: int
     diagnostics: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class SolveStrategy:
+    """不改模型限制與目標的求解策略（預設全部關閉＝與 9ca1866 相同）。
+
+    greedy_hint  以 hint.greedy_schedule 的完整排程作為 CP-SAT solution hint；
+                 只影響搜尋起點，bestBound 與狀態仍完全由 CP-SAT 證明，結果仍經獨立 checker。
+    """
+    greedy_hint: bool = False
 
 
 @dataclass
@@ -245,7 +256,8 @@ def solve_bytes(data: bytes, *, selection_evidence: SyntheticSelectionEvidence |
                 cp_loader: Callable[[], Any] = load_cp_model, scale_mode: str = "gcd",
                 runner: Callable[[Any, BuiltModel], SolverRun] = run_cp_sat,
                 tamper: Callable[[dict[str, Any]], None] | None = None,
-                model_options: ModelOptions | None = None) -> SolveOutcome:
+                model_options: ModelOptions | None = None,
+                strategy: SolveStrategy | None = None) -> SolveOutcome:
     """tamper 只供測試故障注入：在 checker 之前改動擷取的結果，用來證明 checker 失敗時不會回傳可接受排程。"""
     diags: list[dict[str, Any]] = []
     rep = validate_json(data, selection_evidence=selection_evidence)
@@ -283,6 +295,17 @@ def solve_bytes(data: bytes, *, selection_evidence: SyntheticSelectionEvidence |
         return SolveOutcome(result, EXIT_OK, diags)
     diags.append({"stage": "model", "code": "MODEL_BUILT", "stats": bm.stats,
                   "buildSec": round(time.perf_counter() - t0, 6)})
+    if (strategy or SolveStrategy()).greedy_hint:
+        t1 = time.perf_counter()
+        sched = greedy_schedule(env)
+        hinted = apply_hint(bm, comps, sched)
+        greedy_obj = None
+        if not sched.unplaced:
+            asg = {tid: {"endSec": sched.end(tid)} for tid in sched.start}
+            greedy_obj = str(sum(w for *_, w in recompute_components(env, asg)))
+        diags.append({"stage": "strategy", "code": "GREEDY_HINT", "hintedVariables": hinted,
+                      "unplacedTasks": len(sched.unplaced), "greedyObjective": greedy_obj,
+                      "hintSec": round(time.perf_counter() - t1, 6)})
 
     run = runner(cp, bm)
     if run.status_name not in _TERMINATION:

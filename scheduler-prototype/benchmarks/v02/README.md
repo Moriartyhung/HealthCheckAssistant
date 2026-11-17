@@ -96,3 +96,8 @@ ECG-A 前 1 小時容量 2 之後 1、腹超-A 有 600 秒空窗、抽血 600 �
 
 目標函數檢查、模型結構分析與 `ModelOptions` 實驗（5 人 × 3、20 人 × 4 變體；結論：預設維持初版模型）。
 資料：`model_options_stage1_n5.json`、`model_options_stage2_n20.json`。
+
+## 後續：最佳化證據與路徑 DP 下界（`optimization_evidence.md`）
+
+SOLVER_OBJECTIVE_SLACK 逐解證據、容量／worker／hint 瓶頸實驗，以及預設開啟的每 Visit 路徑 DP 下界
+（20 人 gap 0.468 → 0.204（1 worker）、0.268 → 0.067（8 workers）；50 人 bound 36660 → 72060）。

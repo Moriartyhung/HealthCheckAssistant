@@ -74,4 +74,5 @@ def build_objective(bm: BuiltModel) -> list[ComponentVar]:
     weighted = [c.weight * c.expr for c in comps if c.weight and not isinstance(c.expr, int)]
     if weighted:
         m.minimize(sum(weighted))
+    bm.objective_components = comps
     return comps

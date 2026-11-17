@@ -1,0 +1,5756 @@
+{
+ "meta": {
+  "python": "3.14.0",
+  "ortools": "9.15.6755",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "dataClass": "SYNTHETIC",
+  "startedAt": "2026-11-17T12:45:22+0800",
+  "finishedAt": "2026-11-17T12:51:22+0800"
+ },
+ "slack": [
+  {
+   "label": "N20-S2 known",
+   "mode": "none",
+   "inputHash": "c8690754b328b7ad6eaecc8d19428338880c1aaeea7f4c6743fb7daef48a941f",
+   "limits": {
+    "wallTimeSec": 120,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "20"
+   },
+   "status": "FEASIBLE",
+   "scaleUnitSec": 1,
+   "wall": 37.731732300000004,
+   "det": 20.000047960339575,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 34727.0,
+    "varsumSec": 34726,
+    "exactSec": 34726,
+    "boundSec": 5551.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 669,
+   "solutionsWithGap": 382,
+   "pipelineSec": 38.319,
+   "resultStatus": "FEASIBLE",
+   "objective": "34726",
+   "bestBound": "5551",
+   "relativeGap": "0.840148591833",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": [
+    {
+     "stage": "objective",
+     "code": "SOLVER_OBJECTIVE_SLACK",
+     "solverObjective": "34727",
+     "recomputed": "34726",
+     "componentEvidence": {
+      "evaluated": true,
+      "mismatches": []
+     }
+    }
+   ]
+  },
+  {
+   "label": "N5-S1 hunt",
+   "mode": "gcd",
+   "inputHash": "54f4ac008bd17199f5834c5902bc0c2cded175ecab1531ff8f80cfd5b16b966e",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.044,
+     "reported": 223.0,
+     "bound": 49.0,
+     "varsum": 223,
+     "exact": 223,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.046,
+     "reported": 212.0,
+     "bound": 49.0,
+     "varsum": 212,
+     "exact": 212,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.047,
+     "reported": 205.0,
+     "bound": 49.0,
+     "varsum": 205,
+     "exact": 205,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.049,
+     "reported": 202.0,
+     "bound": 49.0,
+     "varsum": 202,
+     "exact": 202,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.054,
+     "reported": 201.0,
+     "bound": 49.0,
+     "varsum": 201,
+     "exact": 201,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.057,
+     "reported": 200.0,
+     "bound": 49.0,
+     "varsum": 200,
+     "exact": 200,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.061,
+     "reported": 190.0,
+     "bound": 49.0,
+     "varsum": 190,
+     "exact": 190,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.063,
+     "reported": 186.0,
+     "bound": 49.0,
+     "varsum": 186,
+     "exact": 186,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.065,
+     "reported": 182.0,
+     "bound": 49.0,
+     "varsum": 182,
+     "exact": 182,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.069,
+     "reported": 181.0,
+     "bound": 49.0,
+     "varsum": 181,
+     "exact": 181,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.072,
+     "reported": 176.0,
+     "bound": 49.0,
+     "varsum": 176,
+     "exact": 176,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.087,
+     "reported": 175.0,
+     "bound": 49.0,
+     "varsum": 175,
+     "exact": 175,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.089,
+     "reported": 172.0,
+     "bound": 49.0,
+     "varsum": 172,
+     "exact": 172,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.09,
+     "reported": 170.0,
+     "bound": 49.0,
+     "varsum": 170,
+     "exact": 170,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.092,
+     "reported": 169.0,
+     "bound": 49.0,
+     "varsum": 169,
+     "exact": 169,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.094,
+     "reported": 168.0,
+     "bound": 49.0,
+     "varsum": 168,
+     "exact": 168,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.1,
+     "reported": 166.0,
+     "bound": 49.0,
+     "varsum": 166,
+     "exact": 166,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.223,
+     "reported": 165.0,
+     "bound": 49.0,
+     "varsum": 165,
+     "exact": 165,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.234,
+     "reported": 163.0,
+     "bound": 49.0,
+     "varsum": 163,
+     "exact": 163,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.237,
+     "reported": 161.0,
+     "bound": 49.0,
+     "varsum": 161,
+     "exact": 161,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.239,
+     "reported": 157.0,
+     "bound": 49.0,
+     "varsum": 157,
+     "exact": 157,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.24,
+     "reported": 156.0,
+     "bound": 49.0,
+     "varsum": 156,
+     "exact": 156,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.283,
+     "reported": 154.0,
+     "bound": 51.0,
+     "varsum": 154,
+     "exact": 154,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.285,
+     "reported": 151.0,
+     "bound": 51.0,
+     "varsum": 151,
+     "exact": 151,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.286,
+     "reported": 150.0,
+     "bound": 51.0,
+     "varsum": 150,
+     "exact": 150,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.287,
+     "reported": 149.0,
+     "bound": 51.0,
+     "varsum": 149,
+     "exact": 149,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.289,
+     "reported": 148.0,
+     "bound": 51.0,
+     "varsum": 148,
+     "exact": 148,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.301,
+     "reported": 147.0,
+     "bound": 52.0,
+     "varsum": 142,
+     "exact": 142,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.304,
+     "reported": 146.0,
+     "bound": 52.0,
+     "varsum": 141,
+     "exact": 141,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.306,
+     "reported": 145.0,
+     "bound": 52.0,
+     "varsum": 145,
+     "exact": 145,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.32,
+     "reported": 144.0,
+     "bound": 52.0,
+     "varsum": 144,
+     "exact": 144,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.323,
+     "reported": 143.0,
+     "bound": 52.0,
+     "varsum": 143,
+     "exact": 143,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.325,
+     "reported": 142.0,
+     "bound": 52.0,
+     "varsum": 142,
+     "exact": 142,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.326,
+     "reported": 141.0,
+     "bound": 52.0,
+     "varsum": 141,
+     "exact": 141,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.327,
+     "reported": 140.0,
+     "bound": 52.0,
+     "varsum": 140,
+     "exact": 140,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.516,
+     "reported": 136.0,
+     "bound": 55.0,
+     "varsum": 129,
+     "exact": 129,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.517,
+     "reported": 134.0,
+     "bound": 55.0,
+     "varsum": 129,
+     "exact": 129,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.519,
+     "reported": 131.0,
+     "bound": 55.0,
+     "varsum": 129,
+     "exact": 129,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.52,
+     "reported": 129.0,
+     "bound": 55.0,
+     "varsum": 129,
+     "exact": 129,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.687,
+     "reported": 128.0,
+     "bound": 56.0,
+     "varsum": 128,
+     "exact": 128,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.689,
+     "reported": 127.0,
+     "bound": 56.0,
+     "varsum": 127,
+     "exact": 127,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.69,
+     "reported": 126.0,
+     "bound": 56.0,
+     "varsum": 126,
+     "exact": 126,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.692,
+     "reported": 125.0,
+     "bound": 56.0,
+     "varsum": 125,
+     "exact": 125,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.152,
+     "reported": 122.0,
+     "bound": 77.0,
+     "varsum": 117,
+     "exact": 117,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.154,
+     "reported": 120.0,
+     "bound": 77.0,
+     "varsum": 117,
+     "exact": 117,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.17,
+     "reported": 119.0,
+     "bound": 77.0,
+     "varsum": 117,
+     "exact": 117,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.171,
+     "reported": 117.0,
+     "bound": 77.0,
+     "varsum": 117,
+     "exact": 117,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.287,
+     "reported": 116.0,
+     "bound": 78.0,
+     "varsum": 115,
+     "exact": 115,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.288,
+     "reported": 115.0,
+     "bound": 78.0,
+     "varsum": 115,
+     "exact": 115,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.521,
+     "reported": 114.0,
+     "bound": 79.0,
+     "varsum": 114,
+     "exact": 114,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 1.7597601,
+   "det": 1.000020370982105,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 6840.0,
+    "varsumSec": 6840,
+    "exactSec": 6840,
+    "boundSec": 4740.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 50,
+   "solutionsWithGap": 9,
+   "pipelineSec": 1.796,
+   "resultStatus": "FEASIBLE",
+   "objective": "6840",
+   "bestBound": "4740",
+   "relativeGap": "0.307017543860",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S1 hunt",
+   "mode": "none",
+   "inputHash": "54f4ac008bd17199f5834c5902bc0c2cded175ecab1531ff8f80cfd5b16b966e",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.046,
+     "reported": 12420.0,
+     "bound": 2940.0,
+     "varsum": 12420,
+     "exact": 12420,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.051,
+     "reported": 11940.0,
+     "bound": 2941.0,
+     "varsum": 11940,
+     "exact": 11940,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.074,
+     "reported": 11880.0,
+     "bound": 2941.0,
+     "varsum": 11880,
+     "exact": 11880,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.094,
+     "reported": 11340.0,
+     "bound": 2941.0,
+     "varsum": 11340,
+     "exact": 11340,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.096,
+     "reported": 11040.0,
+     "bound": 2941.0,
+     "varsum": 11040,
+     "exact": 11040,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.117,
+     "reported": 10440.0,
+     "bound": 2941.0,
+     "varsum": 10440,
+     "exact": 10440,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.123,
+     "reported": 10349.0,
+     "bound": 2941.0,
+     "varsum": 10349,
+     "exact": 10349,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.125,
+     "reported": 10315.0,
+     "bound": 2941.0,
+     "varsum": 10281,
+     "exact": 10281,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.127,
+     "reported": 10281.0,
+     "bound": 2941.0,
+     "varsum": 10281,
+     "exact": 10281,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.132,
+     "reported": 10278.0,
+     "bound": 2941.0,
+     "varsum": 10278,
+     "exact": 10278,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.138,
+     "reported": 10275.0,
+     "bound": 2941.0,
+     "varsum": 10275,
+     "exact": 10275,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.143,
+     "reported": 10272.0,
+     "bound": 2941.0,
+     "varsum": 10272,
+     "exact": 10272,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.149,
+     "reported": 10269.0,
+     "bound": 2941.0,
+     "varsum": 10269,
+     "exact": 10269,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.155,
+     "reported": 10266.0,
+     "bound": 2941.0,
+     "varsum": 10266,
+     "exact": 10266,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.16,
+     "reported": 10263.0,
+     "bound": 2941.0,
+     "varsum": 10263,
+     "exact": 10263,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.167,
+     "reported": 10260.0,
+     "bound": 2941.0,
+     "varsum": 10260,
+     "exact": 10260,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.172,
+     "reported": 10257.0,
+     "bound": 2941.0,
+     "varsum": 10257,
+     "exact": 10257,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.178,
+     "reported": 10254.0,
+     "bound": 2941.0,
+     "varsum": 10254,
+     "exact": 10254,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.184,
+     "reported": 10251.0,
+     "bound": 2941.0,
+     "varsum": 10251,
+     "exact": 10251,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.189,
+     "reported": 10248.0,
+     "bound": 2941.0,
+     "varsum": 10248,
+     "exact": 10248,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.195,
+     "reported": 10245.0,
+     "bound": 2941.0,
+     "varsum": 10245,
+     "exact": 10245,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.2,
+     "reported": 10242.0,
+     "bound": 2941.0,
+     "varsum": 10242,
+     "exact": 10242,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.205,
+     "reported": 10239.0,
+     "bound": 2941.0,
+     "varsum": 10239,
+     "exact": 10239,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.211,
+     "reported": 10236.0,
+     "bound": 2941.0,
+     "varsum": 10236,
+     "exact": 10236,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.217,
+     "reported": 10233.0,
+     "bound": 2941.0,
+     "varsum": 10233,
+     "exact": 10233,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.222,
+     "reported": 10230.0,
+     "bound": 2941.0,
+     "varsum": 10230,
+     "exact": 10230,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.227,
+     "reported": 10227.0,
+     "bound": 2941.0,
+     "varsum": 10227,
+     "exact": 10227,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.232,
+     "reported": 10224.0,
+     "bound": 2941.0,
+     "varsum": 10224,
+     "exact": 10224,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.237,
+     "reported": 10221.0,
+     "bound": 2941.0,
+     "varsum": 10221,
+     "exact": 10221,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.279,
+     "reported": 10218.0,
+     "bound": 2941.0,
+     "varsum": 10218,
+     "exact": 10218,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.284,
+     "reported": 10215.0,
+     "bound": 2941.0,
+     "varsum": 10215,
+     "exact": 10215,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.289,
+     "reported": 10212.0,
+     "bound": 2941.0,
+     "varsum": 10212,
+     "exact": 10212,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.31,
+     "reported": 10020.0,
+     "bound": 2941.0,
+     "varsum": 10020,
+     "exact": 10020,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.313,
+     "reported": 9780.0,
+     "bound": 2941.0,
+     "varsum": 9780,
+     "exact": 9780,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.336,
+     "reported": 9601.0,
+     "bound": 2941.0,
+     "varsum": 9601,
+     "exact": 9601,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.426,
+     "reported": 9600.0,
+     "bound": 2941.0,
+     "varsum": 9600,
+     "exact": 9600,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.432,
+     "reported": 9540.0,
+     "bound": 2941.0,
+     "varsum": 9540,
+     "exact": 9540,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.471,
+     "reported": 9421.0,
+     "bound": 2941.0,
+     "varsum": 9421,
+     "exact": 9421,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.472,
+     "reported": 9420.0,
+     "bound": 2941.0,
+     "varsum": 9420,
+     "exact": 9420,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.481,
+     "reported": 9121.0,
+     "bound": 2941.0,
+     "varsum": 9121,
+     "exact": 9121,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.484,
+     "reported": 8880.0,
+     "bound": 2941.0,
+     "varsum": 8880,
+     "exact": 8880,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.582,
+     "reported": 8760.0,
+     "bound": 2941.0,
+     "varsum": 8760,
+     "exact": 8760,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.631,
+     "reported": 8700.0,
+     "bound": 2941.0,
+     "varsum": 8700,
+     "exact": 8700,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.638,
+     "reported": 8520.0,
+     "bound": 2941.0,
+     "varsum": 8520,
+     "exact": 8520,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.665,
+     "reported": 8400.0,
+     "bound": 2941.0,
+     "varsum": 8400,
+     "exact": 8400,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.674,
+     "reported": 8341.0,
+     "bound": 2941.0,
+     "varsum": 8341,
+     "exact": 8341,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.676,
+     "reported": 8281.0,
+     "bound": 2941.0,
+     "varsum": 8281,
+     "exact": 8281,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.678,
+     "reported": 8280.0,
+     "bound": 2941.0,
+     "varsum": 8280,
+     "exact": 8280,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.688,
+     "reported": 8220.0,
+     "bound": 2941.0,
+     "varsum": 8220,
+     "exact": 8220,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.692,
+     "reported": 8160.0,
+     "bound": 2941.0,
+     "varsum": 8160,
+     "exact": 8160,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.697,
+     "reported": 8102.0,
+     "bound": 2941.0,
+     "varsum": 8102,
+     "exact": 8102,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.699,
+     "reported": 8101.0,
+     "bound": 2941.0,
+     "varsum": 8101,
+     "exact": 8101,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.7,
+     "reported": 8100.0,
+     "bound": 2941.0,
+     "varsum": 8100,
+     "exact": 8100,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.736,
+     "reported": 8040.0,
+     "bound": 2941.0,
+     "varsum": 8040,
+     "exact": 8040,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.765,
+     "reported": 7921.0,
+     "bound": 2941.0,
+     "varsum": 7921,
+     "exact": 7921,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.767,
+     "reported": 7741.0,
+     "bound": 2941.0,
+     "varsum": 7741,
+     "exact": 7741,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.769,
+     "reported": 7621.0,
+     "bound": 2941.0,
+     "varsum": 7621,
+     "exact": 7621,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.77,
+     "reported": 7620.0,
+     "bound": 2941.0,
+     "varsum": 7620,
+     "exact": 7620,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.811,
+     "reported": 7619.0,
+     "bound": 2941.0,
+     "varsum": 7619,
+     "exact": 7619,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.813,
+     "reported": 7618.0,
+     "bound": 2941.0,
+     "varsum": 7618,
+     "exact": 7618,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.816,
+     "reported": 7617.0,
+     "bound": 2941.0,
+     "varsum": 7617,
+     "exact": 7617,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.819,
+     "reported": 7616.0,
+     "bound": 2941.0,
+     "varsum": 7616,
+     "exact": 7616,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.821,
+     "reported": 7615.0,
+     "bound": 2941.0,
+     "varsum": 7615,
+     "exact": 7615,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.824,
+     "reported": 7614.0,
+     "bound": 2941.0,
+     "varsum": 7614,
+     "exact": 7614,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.826,
+     "reported": 7613.0,
+     "bound": 2941.0,
+     "varsum": 7613,
+     "exact": 7613,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.829,
+     "reported": 7612.0,
+     "bound": 2941.0,
+     "varsum": 7612,
+     "exact": 7612,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.831,
+     "reported": 7611.0,
+     "bound": 2941.0,
+     "varsum": 7611,
+     "exact": 7611,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.833,
+     "reported": 7610.0,
+     "bound": 2941.0,
+     "varsum": 7610,
+     "exact": 7610,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.836,
+     "reported": 7609.0,
+     "bound": 2941.0,
+     "varsum": 7609,
+     "exact": 7609,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.838,
+     "reported": 7608.0,
+     "bound": 2941.0,
+     "varsum": 7608,
+     "exact": 7608,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.841,
+     "reported": 7607.0,
+     "bound": 2941.0,
+     "varsum": 7607,
+     "exact": 7607,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.843,
+     "reported": 7606.0,
+     "bound": 2941.0,
+     "varsum": 7606,
+     "exact": 7606,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.845,
+     "reported": 7605.0,
+     "bound": 2941.0,
+     "varsum": 7605,
+     "exact": 7605,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.847,
+     "reported": 7604.0,
+     "bound": 2941.0,
+     "varsum": 7604,
+     "exact": 7604,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.85,
+     "reported": 7603.0,
+     "bound": 2941.0,
+     "varsum": 7603,
+     "exact": 7603,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.852,
+     "reported": 7602.0,
+     "bound": 2941.0,
+     "varsum": 7602,
+     "exact": 7602,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.854,
+     "reported": 7601.0,
+     "bound": 2941.0,
+     "varsum": 7601,
+     "exact": 7601,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.857,
+     "reported": 7600.0,
+     "bound": 2941.0,
+     "varsum": 7600,
+     "exact": 7600,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.859,
+     "reported": 7599.0,
+     "bound": 2941.0,
+     "varsum": 7599,
+     "exact": 7599,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.861,
+     "reported": 7598.0,
+     "bound": 2941.0,
+     "varsum": 7598,
+     "exact": 7598,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.863,
+     "reported": 7597.0,
+     "bound": 2941.0,
+     "varsum": 7597,
+     "exact": 7597,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.866,
+     "reported": 7596.0,
+     "bound": 2941.0,
+     "varsum": 7596,
+     "exact": 7596,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.868,
+     "reported": 7595.0,
+     "bound": 2941.0,
+     "varsum": 7595,
+     "exact": 7595,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.87,
+     "reported": 7594.0,
+     "bound": 2941.0,
+     "varsum": 7594,
+     "exact": 7594,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.872,
+     "reported": 7593.0,
+     "bound": 2941.0,
+     "varsum": 7593,
+     "exact": 7593,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.874,
+     "reported": 7592.0,
+     "bound": 2941.0,
+     "varsum": 7592,
+     "exact": 7592,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.876,
+     "reported": 7591.0,
+     "bound": 2941.0,
+     "varsum": 7591,
+     "exact": 7591,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.878,
+     "reported": 7590.0,
+     "bound": 2941.0,
+     "varsum": 7590,
+     "exact": 7590,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.88,
+     "reported": 7589.0,
+     "bound": 2941.0,
+     "varsum": 7589,
+     "exact": 7589,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.883,
+     "reported": 7588.0,
+     "bound": 2941.0,
+     "varsum": 7588,
+     "exact": 7588,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.885,
+     "reported": 7587.0,
+     "bound": 2941.0,
+     "varsum": 7587,
+     "exact": 7587,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.887,
+     "reported": 7586.0,
+     "bound": 2941.0,
+     "varsum": 7586,
+     "exact": 7586,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.889,
+     "reported": 7585.0,
+     "bound": 2941.0,
+     "varsum": 7585,
+     "exact": 7585,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.891,
+     "reported": 7584.0,
+     "bound": 2941.0,
+     "varsum": 7584,
+     "exact": 7584,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.893,
+     "reported": 7583.0,
+     "bound": 2941.0,
+     "varsum": 7583,
+     "exact": 7583,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.895,
+     "reported": 7582.0,
+     "bound": 2941.0,
+     "varsum": 7582,
+     "exact": 7582,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.897,
+     "reported": 7581.0,
+     "bound": 2941.0,
+     "varsum": 7581,
+     "exact": 7581,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.899,
+     "reported": 7580.0,
+     "bound": 2941.0,
+     "varsum": 7580,
+     "exact": 7580,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.901,
+     "reported": 7579.0,
+     "bound": 2941.0,
+     "varsum": 7579,
+     "exact": 7579,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.903,
+     "reported": 7578.0,
+     "bound": 2941.0,
+     "varsum": 7578,
+     "exact": 7578,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.905,
+     "reported": 7577.0,
+     "bound": 2941.0,
+     "varsum": 7577,
+     "exact": 7577,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.907,
+     "reported": 7576.0,
+     "bound": 2941.0,
+     "varsum": 7576,
+     "exact": 7576,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.909,
+     "reported": 7575.0,
+     "bound": 2941.0,
+     "varsum": 7575,
+     "exact": 7575,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.911,
+     "reported": 7574.0,
+     "bound": 2941.0,
+     "varsum": 7574,
+     "exact": 7574,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.912,
+     "reported": 7573.0,
+     "bound": 2941.0,
+     "varsum": 7573,
+     "exact": 7573,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.915,
+     "reported": 7572.0,
+     "bound": 2941.0,
+     "varsum": 7572,
+     "exact": 7572,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.916,
+     "reported": 7571.0,
+     "bound": 2941.0,
+     "varsum": 7571,
+     "exact": 7571,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.918,
+     "reported": 7570.0,
+     "bound": 2941.0,
+     "varsum": 7570,
+     "exact": 7570,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.92,
+     "reported": 7569.0,
+     "bound": 2941.0,
+     "varsum": 7569,
+     "exact": 7569,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.921,
+     "reported": 7568.0,
+     "bound": 2941.0,
+     "varsum": 7568,
+     "exact": 7568,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.923,
+     "reported": 7567.0,
+     "bound": 2941.0,
+     "varsum": 7567,
+     "exact": 7567,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.925,
+     "reported": 7566.0,
+     "bound": 2941.0,
+     "varsum": 7566,
+     "exact": 7566,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.927,
+     "reported": 7565.0,
+     "bound": 2941.0,
+     "varsum": 7565,
+     "exact": 7565,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.928,
+     "reported": 7564.0,
+     "bound": 2941.0,
+     "varsum": 7564,
+     "exact": 7564,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.93,
+     "reported": 7563.0,
+     "bound": 2941.0,
+     "varsum": 7563,
+     "exact": 7563,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.932,
+     "reported": 7562.0,
+     "bound": 2941.0,
+     "varsum": 7562,
+     "exact": 7562,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.933,
+     "reported": 7561.0,
+     "bound": 2941.0,
+     "varsum": 7561,
+     "exact": 7561,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.935,
+     "reported": 7560.0,
+     "bound": 2941.0,
+     "varsum": 7560,
+     "exact": 7560,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.005,
+     "reported": 7501.0,
+     "bound": 2942.0,
+     "varsum": 7501,
+     "exact": 7501,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.007,
+     "reported": 7500.0,
+     "bound": 2942.0,
+     "varsum": 7500,
+     "exact": 7500,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 1,
+   "wall": 1.7917058000000001,
+   "det": 1.0000848051624844,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 7500.0,
+    "varsumSec": 7500,
+    "exactSec": 7500,
+    "boundSec": 3161.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 120,
+   "solutionsWithGap": 1,
+   "pipelineSec": 1.829,
+   "resultStatus": "FEASIBLE",
+   "objective": "7500",
+   "bestBound": "3161",
+   "relativeGap": "0.578533333333",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S2 hunt",
+   "mode": "gcd",
+   "inputHash": "24ddb3ab3644cac820f004d1637ae2dde8c9e89993cada9145f6c37c73aea759",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.049,
+     "reported": 198.0,
+     "bound": 59.0,
+     "varsum": 198,
+     "exact": 198,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.051,
+     "reported": 187.0,
+     "bound": 59.0,
+     "varsum": 187,
+     "exact": 187,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.053,
+     "reported": 184.0,
+     "bound": 59.0,
+     "varsum": 184,
+     "exact": 184,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.056,
+     "reported": 180.0,
+     "bound": 59.0,
+     "varsum": 180,
+     "exact": 180,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.083,
+     "reported": 174.0,
+     "bound": 60.0,
+     "varsum": 174,
+     "exact": 174,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.12,
+     "reported": 172.0,
+     "bound": 60.0,
+     "varsum": 172,
+     "exact": 172,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.122,
+     "reported": 167.0,
+     "bound": 60.0,
+     "varsum": 167,
+     "exact": 167,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.144,
+     "reported": 160.0,
+     "bound": 60.0,
+     "varsum": 160,
+     "exact": 160,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.146,
+     "reported": 146.0,
+     "bound": 60.0,
+     "varsum": 146,
+     "exact": 146,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.148,
+     "reported": 144.0,
+     "bound": 60.0,
+     "varsum": 144,
+     "exact": 144,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.19,
+     "reported": 143.0,
+     "bound": 60.0,
+     "varsum": 143,
+     "exact": 143,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.359,
+     "reported": 142.0,
+     "bound": 63.0,
+     "varsum": 142,
+     "exact": 142,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.361,
+     "reported": 141.0,
+     "bound": 63.0,
+     "varsum": 140,
+     "exact": 140,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.362,
+     "reported": 140.0,
+     "bound": 63.0,
+     "varsum": 140,
+     "exact": 140,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.364,
+     "reported": 139.0,
+     "bound": 63.0,
+     "varsum": 139,
+     "exact": 139,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.366,
+     "reported": 136.0,
+     "bound": 63.0,
+     "varsum": 136,
+     "exact": 136,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.367,
+     "reported": 135.0,
+     "bound": 63.0,
+     "varsum": 134,
+     "exact": 134,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.369,
+     "reported": 134.0,
+     "bound": 63.0,
+     "varsum": 134,
+     "exact": 134,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.371,
+     "reported": 133.0,
+     "bound": 63.0,
+     "varsum": 133,
+     "exact": 133,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.801,
+     "reported": 132.0,
+     "bound": 74.0,
+     "varsum": 132,
+     "exact": 132,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.819,
+     "reported": 131.0,
+     "bound": 74.0,
+     "varsum": 131,
+     "exact": 131,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.851,
+     "reported": 130.0,
+     "bound": 74.0,
+     "varsum": 130,
+     "exact": 130,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.975,
+     "reported": 129.0,
+     "bound": 75.0,
+     "varsum": 128,
+     "exact": 128,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.977,
+     "reported": 128.0,
+     "bound": 75.0,
+     "varsum": 126,
+     "exact": 126,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.978,
+     "reported": 127.0,
+     "bound": 75.0,
+     "varsum": 124,
+     "exact": 124,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.98,
+     "reported": 126.0,
+     "bound": 75.0,
+     "varsum": 122,
+     "exact": 122,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.982,
+     "reported": 125.0,
+     "bound": 75.0,
+     "varsum": 120,
+     "exact": 120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.984,
+     "reported": 124.0,
+     "bound": 75.0,
+     "varsum": 120,
+     "exact": 120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.985,
+     "reported": 123.0,
+     "bound": 75.0,
+     "varsum": 120,
+     "exact": 120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.987,
+     "reported": 122.0,
+     "bound": 75.0,
+     "varsum": 120,
+     "exact": 120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.988,
+     "reported": 120.0,
+     "bound": 75.0,
+     "varsum": 120,
+     "exact": 120,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.099,
+     "reported": 118.0,
+     "bound": 75.0,
+     "varsum": 118,
+     "exact": 118,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.514,
+     "reported": 117.0,
+     "bound": 75.0,
+     "varsum": 116,
+     "exact": 116,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.515,
+     "reported": 116.0,
+     "bound": 75.0,
+     "varsum": 116,
+     "exact": 116,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.518,
+     "reported": 115.0,
+     "bound": 75.0,
+     "varsum": 115,
+     "exact": 115,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 1.9053592000000001,
+   "det": 1.0000479412611543,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 6900.0,
+    "varsumSec": 6900,
+    "exactSec": 6900,
+    "boundSec": 4500.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 35,
+   "solutionsWithGap": 11,
+   "pipelineSec": 1.944,
+   "resultStatus": "FEASIBLE",
+   "objective": "6900",
+   "bestBound": "4500",
+   "relativeGap": "0.347826086957",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S2 hunt",
+   "mode": "none",
+   "inputHash": "24ddb3ab3644cac820f004d1637ae2dde8c9e89993cada9145f6c37c73aea759",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.049,
+     "reported": 11580.0,
+     "bound": 3540.0,
+     "varsum": 11580,
+     "exact": 11580,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.058,
+     "reported": 10860.0,
+     "bound": 3540.0,
+     "varsum": 10860,
+     "exact": 10860,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.066,
+     "reported": 10260.0,
+     "bound": 3540.0,
+     "varsum": 10260,
+     "exact": 10260,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.083,
+     "reported": 9720.0,
+     "bound": 3540.0,
+     "varsum": 9720,
+     "exact": 9720,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.085,
+     "reported": 9363.0,
+     "bound": 3540.0,
+     "varsum": 9363,
+     "exact": 9363,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.099,
+     "reported": 9361.0,
+     "bound": 3540.0,
+     "varsum": 9361,
+     "exact": 9361,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.101,
+     "reported": 9243.0,
+     "bound": 3540.0,
+     "varsum": 9243,
+     "exact": 9243,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.103,
+     "reported": 9242.0,
+     "bound": 3540.0,
+     "varsum": 9241,
+     "exact": 9241,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.105,
+     "reported": 9241.0,
+     "bound": 3540.0,
+     "varsum": 9241,
+     "exact": 9241,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.114,
+     "reported": 9240.0,
+     "bound": 3540.0,
+     "varsum": 9240,
+     "exact": 9240,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.123,
+     "reported": 9180.0,
+     "bound": 3540.0,
+     "varsum": 9180,
+     "exact": 9180,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.218,
+     "reported": 9120.0,
+     "bound": 3540.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.221,
+     "reported": 8880.0,
+     "bound": 3540.0,
+     "varsum": 8880,
+     "exact": 8880,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.223,
+     "reported": 8820.0,
+     "bound": 3540.0,
+     "varsum": 8820,
+     "exact": 8820,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.225,
+     "reported": 8760.0,
+     "bound": 3540.0,
+     "varsum": 8760,
+     "exact": 8760,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.227,
+     "reported": 8640.0,
+     "bound": 3540.0,
+     "varsum": 8640,
+     "exact": 8640,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.229,
+     "reported": 8340.0,
+     "bound": 3540.0,
+     "varsum": 8340,
+     "exact": 8340,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.368,
+     "reported": 8161.0,
+     "bound": 3540.0,
+     "varsum": 8161,
+     "exact": 8161,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.37,
+     "reported": 8160.0,
+     "bound": 3540.0,
+     "varsum": 8160,
+     "exact": 8160,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.372,
+     "reported": 8101.0,
+     "bound": 3540.0,
+     "varsum": 8101,
+     "exact": 8101,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.374,
+     "reported": 8100.0,
+     "bound": 3540.0,
+     "varsum": 8100,
+     "exact": 8100,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.377,
+     "reported": 8040.0,
+     "bound": 3540.0,
+     "varsum": 8040,
+     "exact": 8040,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.395,
+     "reported": 7863.0,
+     "bound": 3540.0,
+     "varsum": 7863,
+     "exact": 7863,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.398,
+     "reported": 7862.0,
+     "bound": 3540.0,
+     "varsum": 7861,
+     "exact": 7861,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.399,
+     "reported": 7861.0,
+     "bound": 3540.0,
+     "varsum": 7861,
+     "exact": 7861,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.401,
+     "reported": 7800.0,
+     "bound": 3540.0,
+     "varsum": 7800,
+     "exact": 7800,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.474,
+     "reported": 7680.0,
+     "bound": 3540.0,
+     "varsum": 7680,
+     "exact": 7680,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.49,
+     "reported": 7562.0,
+     "bound": 3540.0,
+     "varsum": 7562,
+     "exact": 7562,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.493,
+     "reported": 7383.0,
+     "bound": 3540.0,
+     "varsum": 7262,
+     "exact": 7262,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.496,
+     "reported": 7382.0,
+     "bound": 3540.0,
+     "varsum": 7261,
+     "exact": 7261,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.498,
+     "reported": 7321.0,
+     "bound": 3540.0,
+     "varsum": 7200,
+     "exact": 7200,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.5,
+     "reported": 7200.0,
+     "bound": 3540.0,
+     "varsum": 7200,
+     "exact": 7200,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.533,
+     "reported": 7141.0,
+     "bound": 3540.0,
+     "varsum": 7141,
+     "exact": 7141,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.536,
+     "reported": 7140.0,
+     "bound": 3540.0,
+     "varsum": 7140,
+     "exact": 7140,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 1,
+   "wall": 1.7599567,
+   "det": 1.0001234578277172,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 7140.0,
+    "varsumSec": 7140,
+    "exactSec": 7140,
+    "boundSec": 3607.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 34,
+   "solutionsWithGap": 5,
+   "pipelineSec": 1.798,
+   "resultStatus": "FEASIBLE",
+   "objective": "7140",
+   "bestBound": "3607",
+   "relativeGap": "0.494817927171",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S3 hunt",
+   "mode": "gcd",
+   "inputHash": "273282c5a0ea0a6e9e6be43dedffecfea27fd5c3d64adc23f167c98387b03a3b",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.051,
+     "reported": 190.0,
+     "bound": 57.0,
+     "varsum": 190,
+     "exact": 190,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.059,
+     "reported": 185.0,
+     "bound": 57.0,
+     "varsum": 185,
+     "exact": 185,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.061,
+     "reported": 182.0,
+     "bound": 57.0,
+     "varsum": 182,
+     "exact": 182,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.064,
+     "reported": 181.0,
+     "bound": 57.0,
+     "varsum": 181,
+     "exact": 181,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.076,
+     "reported": 180.0,
+     "bound": 57.0,
+     "varsum": 180,
+     "exact": 180,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.108,
+     "reported": 171.0,
+     "bound": 58.0,
+     "varsum": 171,
+     "exact": 171,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.247,
+     "reported": 170.0,
+     "bound": 58.0,
+     "varsum": 170,
+     "exact": 170,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.273,
+     "reported": 169.0,
+     "bound": 58.0,
+     "varsum": 169,
+     "exact": 169,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.275,
+     "reported": 167.0,
+     "bound": 58.0,
+     "varsum": 165,
+     "exact": 165,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.277,
+     "reported": 165.0,
+     "bound": 58.0,
+     "varsum": 165,
+     "exact": 165,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.324,
+     "reported": 164.0,
+     "bound": 59.0,
+     "varsum": 164,
+     "exact": 164,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.326,
+     "reported": 163.0,
+     "bound": 59.0,
+     "varsum": 163,
+     "exact": 163,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.349,
+     "reported": 158.0,
+     "bound": 60.0,
+     "varsum": 158,
+     "exact": 158,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.351,
+     "reported": 157.0,
+     "bound": 60.0,
+     "varsum": 157,
+     "exact": 157,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.404,
+     "reported": 156.0,
+     "bound": 61.0,
+     "varsum": 156,
+     "exact": 156,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.405,
+     "reported": 155.0,
+     "bound": 61.0,
+     "varsum": 155,
+     "exact": 155,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.464,
+     "reported": 148.0,
+     "bound": 63.0,
+     "varsum": 148,
+     "exact": 148,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.466,
+     "reported": 147.0,
+     "bound": 63.0,
+     "varsum": 147,
+     "exact": 147,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.468,
+     "reported": 146.0,
+     "bound": 63.0,
+     "varsum": 139,
+     "exact": 139,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.471,
+     "reported": 145.0,
+     "bound": 63.0,
+     "varsum": 138,
+     "exact": 138,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.476,
+     "reported": 144.0,
+     "bound": 63.0,
+     "varsum": 135,
+     "exact": 135,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.478,
+     "reported": 143.0,
+     "bound": 63.0,
+     "varsum": 133,
+     "exact": 133,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.479,
+     "reported": 142.0,
+     "bound": 63.0,
+     "varsum": 133,
+     "exact": 133,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.481,
+     "reported": 141.0,
+     "bound": 63.0,
+     "varsum": 131,
+     "exact": 131,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.483,
+     "reported": 140.0,
+     "bound": 63.0,
+     "varsum": 131,
+     "exact": 131,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.485,
+     "reported": 139.0,
+     "bound": 63.0,
+     "varsum": 130,
+     "exact": 130,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.712,
+     "reported": 130.0,
+     "bound": 65.0,
+     "varsum": 130,
+     "exact": 130,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.745,
+     "reported": 129.0,
+     "bound": 67.0,
+     "varsum": 129,
+     "exact": 129,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.746,
+     "reported": 127.0,
+     "bound": 67.0,
+     "varsum": 127,
+     "exact": 127,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.819,
+     "reported": 125.0,
+     "bound": 69.0,
+     "varsum": 125,
+     "exact": 125,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.896,
+     "reported": 124.0,
+     "bound": 75.0,
+     "varsum": 124,
+     "exact": 124,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.898,
+     "reported": 123.0,
+     "bound": 75.0,
+     "varsum": 123,
+     "exact": 123,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.916,
+     "reported": 122.0,
+     "bound": 75.0,
+     "varsum": 122,
+     "exact": 122,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.981,
+     "reported": 121.0,
+     "bound": 76.0,
+     "varsum": 121,
+     "exact": 121,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.499,
+     "reported": 119.0,
+     "bound": 80.0,
+     "varsum": 119,
+     "exact": 119,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 2.0795588,
+   "det": 1.0000208118784568,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 7140.0,
+    "varsumSec": 7140,
+    "exactSec": 7140,
+    "boundSec": 5040.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 35,
+   "solutionsWithGap": 9,
+   "pipelineSec": 2.122,
+   "resultStatus": "FEASIBLE",
+   "objective": "7140",
+   "bestBound": "5040",
+   "relativeGap": "0.294117647059",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S3 hunt",
+   "mode": "none",
+   "inputHash": "273282c5a0ea0a6e9e6be43dedffecfea27fd5c3d64adc23f167c98387b03a3b",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.045,
+     "reported": 13020.0,
+     "bound": 3420.0,
+     "varsum": 13020,
+     "exact": 13020,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.048,
+     "reported": 12840.0,
+     "bound": 3420.0,
+     "varsum": 12840,
+     "exact": 12840,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.054,
+     "reported": 12420.0,
+     "bound": 3420.0,
+     "varsum": 12420,
+     "exact": 12420,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.057,
+     "reported": 12240.0,
+     "bound": 3420.0,
+     "varsum": 12240,
+     "exact": 12240,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.06,
+     "reported": 12120.0,
+     "bound": 3420.0,
+     "varsum": 12120,
+     "exact": 12120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.068,
+     "reported": 11941.0,
+     "bound": 3420.0,
+     "varsum": 11941,
+     "exact": 11941,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.069,
+     "reported": 11760.0,
+     "bound": 3420.0,
+     "varsum": 11760,
+     "exact": 11760,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.071,
+     "reported": 11701.0,
+     "bound": 3420.0,
+     "varsum": 11701,
+     "exact": 11701,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.074,
+     "reported": 11700.0,
+     "bound": 3420.0,
+     "varsum": 11700,
+     "exact": 11700,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.08,
+     "reported": 10380.0,
+     "bound": 3420.0,
+     "varsum": 10380,
+     "exact": 10380,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.11,
+     "reported": 10321.0,
+     "bound": 3420.0,
+     "varsum": 10321,
+     "exact": 10321,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.112,
+     "reported": 10261.0,
+     "bound": 3420.0,
+     "varsum": 10261,
+     "exact": 10261,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.114,
+     "reported": 10082.0,
+     "bound": 3420.0,
+     "varsum": 10082,
+     "exact": 10082,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.116,
+     "reported": 9961.0,
+     "bound": 3420.0,
+     "varsum": 9961,
+     "exact": 9961,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.118,
+     "reported": 9960.0,
+     "bound": 3420.0,
+     "varsum": 9960,
+     "exact": 9960,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.244,
+     "reported": 9840.0,
+     "bound": 3421.0,
+     "varsum": 9840,
+     "exact": 9840,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.257,
+     "reported": 9720.0,
+     "bound": 3421.0,
+     "varsum": 9720,
+     "exact": 9720,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.272,
+     "reported": 9661.0,
+     "bound": 3421.0,
+     "varsum": 9661,
+     "exact": 9661,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.274,
+     "reported": 9660.0,
+     "bound": 3421.0,
+     "varsum": 9660,
+     "exact": 9660,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.285,
+     "reported": 9601.0,
+     "bound": 3421.0,
+     "varsum": 9601,
+     "exact": 9601,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.287,
+     "reported": 9600.0,
+     "bound": 3421.0,
+     "varsum": 9600,
+     "exact": 9600,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.289,
+     "reported": 9540.0,
+     "bound": 3421.0,
+     "varsum": 9540,
+     "exact": 9540,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.291,
+     "reported": 9422.0,
+     "bound": 3421.0,
+     "varsum": 9420,
+     "exact": 9420,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.293,
+     "reported": 9421.0,
+     "bound": 3421.0,
+     "varsum": 9420,
+     "exact": 9420,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.294,
+     "reported": 9420.0,
+     "bound": 3421.0,
+     "varsum": 9420,
+     "exact": 9420,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.368,
+     "reported": 9361.0,
+     "bound": 3422.0,
+     "varsum": 9361,
+     "exact": 9361,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.37,
+     "reported": 9360.0,
+     "bound": 3422.0,
+     "varsum": 9360,
+     "exact": 9360,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.479,
+     "reported": 9300.0,
+     "bound": 3422.0,
+     "varsum": 9300,
+     "exact": 9300,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.486,
+     "reported": 9180.0,
+     "bound": 3423.0,
+     "varsum": 9180,
+     "exact": 9180,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.488,
+     "reported": 8760.0,
+     "bound": 3423.0,
+     "varsum": 8760,
+     "exact": 8760,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.489,
+     "reported": 8700.0,
+     "bound": 3423.0,
+     "varsum": 8700,
+     "exact": 8700,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.492,
+     "reported": 8640.0,
+     "bound": 3423.0,
+     "varsum": 8640,
+     "exact": 8640,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.504,
+     "reported": 8580.0,
+     "bound": 3423.0,
+     "varsum": 8580,
+     "exact": 8580,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.531,
+     "reported": 8520.0,
+     "bound": 3423.0,
+     "varsum": 8520,
+     "exact": 8520,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.537,
+     "reported": 8462.0,
+     "bound": 3423.0,
+     "varsum": 8462,
+     "exact": 8462,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.539,
+     "reported": 8461.0,
+     "bound": 3423.0,
+     "varsum": 8461,
+     "exact": 8461,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.541,
+     "reported": 8460.0,
+     "bound": 3423.0,
+     "varsum": 8460,
+     "exact": 8460,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.549,
+     "reported": 8280.0,
+     "bound": 3423.0,
+     "varsum": 8280,
+     "exact": 8280,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.552,
+     "reported": 8040.0,
+     "bound": 3423.0,
+     "varsum": 8040,
+     "exact": 8040,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.826,
+     "reported": 7983.0,
+     "bound": 3424.0,
+     "varsum": 7983,
+     "exact": 7983,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.828,
+     "reported": 7982.0,
+     "bound": 3424.0,
+     "varsum": 7982,
+     "exact": 7982,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.83,
+     "reported": 7981.0,
+     "bound": 3424.0,
+     "varsum": 7981,
+     "exact": 7981,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.832,
+     "reported": 7980.0,
+     "bound": 3424.0,
+     "varsum": 7980,
+     "exact": 7980,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.015,
+     "reported": 7863.0,
+     "bound": 3429.0,
+     "varsum": 7863,
+     "exact": 7863,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.277,
+     "reported": 7804.0,
+     "bound": 3434.0,
+     "varsum": 7804,
+     "exact": 7804,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.279,
+     "reported": 7803.0,
+     "bound": 3434.0,
+     "varsum": 7803,
+     "exact": 7803,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.281,
+     "reported": 7802.0,
+     "bound": 3434.0,
+     "varsum": 7802,
+     "exact": 7802,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.386,
+     "reported": 7801.0,
+     "bound": 3691.0,
+     "varsum": 7801,
+     "exact": 7801,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.413,
+     "reported": 7742.0,
+     "bound": 3693.0,
+     "varsum": 7742,
+     "exact": 7742,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.415,
+     "reported": 7741.0,
+     "bound": 3693.0,
+     "varsum": 7741,
+     "exact": 7741,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.435,
+     "reported": 7740.0,
+     "bound": 3697.0,
+     "varsum": 7740,
+     "exact": 7740,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.443,
+     "reported": 7680.0,
+     "bound": 3697.0,
+     "varsum": 7680,
+     "exact": 7680,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.549,
+     "reported": 7500.0,
+     "bound": 3731.0,
+     "varsum": 7500,
+     "exact": 7500,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.584,
+     "reported": 7386.0,
+     "bound": 3731.0,
+     "varsum": 7386,
+     "exact": 7386,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.586,
+     "reported": 7385.0,
+     "bound": 3731.0,
+     "varsum": 7385,
+     "exact": 7385,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.588,
+     "reported": 7384.0,
+     "bound": 3731.0,
+     "varsum": 7384,
+     "exact": 7384,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.59,
+     "reported": 7383.0,
+     "bound": 3731.0,
+     "varsum": 7383,
+     "exact": 7383,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.592,
+     "reported": 7382.0,
+     "bound": 3731.0,
+     "varsum": 7382,
+     "exact": 7382,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.594,
+     "reported": 7381.0,
+     "bound": 3731.0,
+     "varsum": 7381,
+     "exact": 7381,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.596,
+     "reported": 7380.0,
+     "bound": 3731.0,
+     "varsum": 7380,
+     "exact": 7380,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.633,
+     "reported": 7323.0,
+     "bound": 3785.0,
+     "varsum": 7323,
+     "exact": 7323,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.635,
+     "reported": 7322.0,
+     "bound": 3785.0,
+     "varsum": 7322,
+     "exact": 7322,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.638,
+     "reported": 7262.0,
+     "bound": 3785.0,
+     "varsum": 7262,
+     "exact": 7262,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.64,
+     "reported": 7261.0,
+     "bound": 3785.0,
+     "varsum": 7261,
+     "exact": 7261,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.641,
+     "reported": 7260.0,
+     "bound": 3785.0,
+     "varsum": 7260,
+     "exact": 7260,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 1,
+   "wall": 1.8162026000000002,
+   "det": 1.000046721088616,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 7260.0,
+    "varsumSec": 7260,
+    "exactSec": 7260,
+    "boundSec": 3785.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 65,
+   "solutionsWithGap": 2,
+   "pipelineSec": 1.852,
+   "resultStatus": "FEASIBLE",
+   "objective": "7260",
+   "bestBound": "3785",
+   "relativeGap": "0.478650137741",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S4 hunt",
+   "mode": "gcd",
+   "inputHash": "60b91af9d9e7f8f38f70f34043290b78fd6fc0b6f0b769263b0c6fd4f33a66ea",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.058,
+     "reported": 268.0,
+     "bound": 54.0,
+     "varsum": 268,
+     "exact": 268,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.061,
+     "reported": 259.0,
+     "bound": 54.0,
+     "varsum": 259,
+     "exact": 259,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.065,
+     "reported": 256.0,
+     "bound": 54.0,
+     "varsum": 256,
+     "exact": 256,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.067,
+     "reported": 253.0,
+     "bound": 54.0,
+     "varsum": 253,
+     "exact": 253,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.082,
+     "reported": 237.0,
+     "bound": 54.0,
+     "varsum": 237,
+     "exact": 237,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.119,
+     "reported": 235.0,
+     "bound": 54.0,
+     "varsum": 235,
+     "exact": 235,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.14,
+     "reported": 229.0,
+     "bound": 54.0,
+     "varsum": 229,
+     "exact": 229,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.142,
+     "reported": 228.0,
+     "bound": 54.0,
+     "varsum": 228,
+     "exact": 228,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.176,
+     "reported": 224.0,
+     "bound": 55.0,
+     "varsum": 224,
+     "exact": 224,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.343,
+     "reported": 223.0,
+     "bound": 55.0,
+     "varsum": 223,
+     "exact": 223,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.346,
+     "reported": 222.0,
+     "bound": 55.0,
+     "varsum": 222,
+     "exact": 222,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.348,
+     "reported": 221.0,
+     "bound": 55.0,
+     "varsum": 221,
+     "exact": 221,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.349,
+     "reported": 220.0,
+     "bound": 55.0,
+     "varsum": 220,
+     "exact": 220,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.351,
+     "reported": 219.0,
+     "bound": 55.0,
+     "varsum": 219,
+     "exact": 219,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.353,
+     "reported": 218.0,
+     "bound": 55.0,
+     "varsum": 214,
+     "exact": 214,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.356,
+     "reported": 217.0,
+     "bound": 55.0,
+     "varsum": 212,
+     "exact": 212,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.358,
+     "reported": 216.0,
+     "bound": 55.0,
+     "varsum": 211,
+     "exact": 211,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.367,
+     "reported": 215.0,
+     "bound": 55.0,
+     "varsum": 211,
+     "exact": 211,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.369,
+     "reported": 214.0,
+     "bound": 55.0,
+     "varsum": 211,
+     "exact": 211,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.371,
+     "reported": 213.0,
+     "bound": 55.0,
+     "varsum": 211,
+     "exact": 211,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.373,
+     "reported": 212.0,
+     "bound": 55.0,
+     "varsum": 211,
+     "exact": 211,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.375,
+     "reported": 211.0,
+     "bound": 55.0,
+     "varsum": 211,
+     "exact": 211,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.382,
+     "reported": 210.0,
+     "bound": 55.0,
+     "varsum": 210,
+     "exact": 210,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.385,
+     "reported": 209.0,
+     "bound": 55.0,
+     "varsum": 208,
+     "exact": 208,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.387,
+     "reported": 208.0,
+     "bound": 55.0,
+     "varsum": 207,
+     "exact": 207,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.388,
+     "reported": 207.0,
+     "bound": 55.0,
+     "varsum": 207,
+     "exact": 207,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.406,
+     "reported": 203.0,
+     "bound": 55.0,
+     "varsum": 203,
+     "exact": 203,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.408,
+     "reported": 202.0,
+     "bound": 55.0,
+     "varsum": 202,
+     "exact": 202,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.41,
+     "reported": 201.0,
+     "bound": 55.0,
+     "varsum": 201,
+     "exact": 201,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.412,
+     "reported": 200.0,
+     "bound": 55.0,
+     "varsum": 200,
+     "exact": 200,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.415,
+     "reported": 199.0,
+     "bound": 55.0,
+     "varsum": 199,
+     "exact": 199,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.418,
+     "reported": 196.0,
+     "bound": 55.0,
+     "varsum": 193,
+     "exact": 193,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.42,
+     "reported": 195.0,
+     "bound": 55.0,
+     "varsum": 191,
+     "exact": 191,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.422,
+     "reported": 193.0,
+     "bound": 55.0,
+     "varsum": 187,
+     "exact": 187,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.688,
+     "reported": 192.0,
+     "bound": 57.0,
+     "varsum": 185,
+     "exact": 185,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.69,
+     "reported": 191.0,
+     "bound": 57.0,
+     "varsum": 185,
+     "exact": 185,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.692,
+     "reported": 190.0,
+     "bound": 57.0,
+     "varsum": 184,
+     "exact": 184,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.695,
+     "reported": 189.0,
+     "bound": 57.0,
+     "varsum": 183,
+     "exact": 183,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.697,
+     "reported": 188.0,
+     "bound": 57.0,
+     "varsum": 183,
+     "exact": 183,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.699,
+     "reported": 187.0,
+     "bound": 57.0,
+     "varsum": 183,
+     "exact": 183,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.705,
+     "reported": 186.0,
+     "bound": 57.0,
+     "varsum": 183,
+     "exact": 183,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.708,
+     "reported": 185.0,
+     "bound": 57.0,
+     "varsum": 183,
+     "exact": 183,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.709,
+     "reported": 184.0,
+     "bound": 57.0,
+     "varsum": 183,
+     "exact": 183,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.711,
+     "reported": 183.0,
+     "bound": 57.0,
+     "varsum": 183,
+     "exact": 183,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.714,
+     "reported": 182.0,
+     "bound": 57.0,
+     "varsum": 181,
+     "exact": 181,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.716,
+     "reported": 181.0,
+     "bound": 57.0,
+     "varsum": 179,
+     "exact": 179,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.718,
+     "reported": 180.0,
+     "bound": 57.0,
+     "varsum": 177,
+     "exact": 177,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.724,
+     "reported": 179.0,
+     "bound": 57.0,
+     "varsum": 175,
+     "exact": 175,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.726,
+     "reported": 178.0,
+     "bound": 57.0,
+     "varsum": 173,
+     "exact": 173,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.802,
+     "reported": 177.0,
+     "bound": 57.0,
+     "varsum": 173,
+     "exact": 173,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.805,
+     "reported": 176.0,
+     "bound": 57.0,
+     "varsum": 173,
+     "exact": 173,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.808,
+     "reported": 174.0,
+     "bound": 57.0,
+     "varsum": 173,
+     "exact": 173,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.811,
+     "reported": 173.0,
+     "bound": 57.0,
+     "varsum": 173,
+     "exact": 173,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.813,
+     "reported": 172.0,
+     "bound": 57.0,
+     "varsum": 172,
+     "exact": 172,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.835,
+     "reported": 171.0,
+     "bound": 57.0,
+     "varsum": 171,
+     "exact": 171,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.848,
+     "reported": 170.0,
+     "bound": 57.0,
+     "varsum": 169,
+     "exact": 169,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.85,
+     "reported": 169.0,
+     "bound": 57.0,
+     "varsum": 168,
+     "exact": 168,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.853,
+     "reported": 168.0,
+     "bound": 57.0,
+     "varsum": 167,
+     "exact": 167,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.855,
+     "reported": 167.0,
+     "bound": 57.0,
+     "varsum": 167,
+     "exact": 167,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.931,
+     "reported": 166.0,
+     "bound": 58.0,
+     "varsum": 166,
+     "exact": 166,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.933,
+     "reported": 165.0,
+     "bound": 58.0,
+     "varsum": 165,
+     "exact": 165,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.906,
+     "reported": 164.0,
+     "bound": 62.0,
+     "varsum": 164,
+     "exact": 164,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.91,
+     "reported": 163.0,
+     "bound": 62.0,
+     "varsum": 162,
+     "exact": 162,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.912,
+     "reported": 162.0,
+     "bound": 62.0,
+     "varsum": 162,
+     "exact": 162,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.914,
+     "reported": 161.0,
+     "bound": 62.0,
+     "varsum": 161,
+     "exact": 161,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 2.0914452000000003,
+   "det": 1.0000139731998134,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 9660.0,
+    "varsumSec": 9660,
+    "exactSec": 9660,
+    "boundSec": 4080.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 65,
+   "solutionsWithGap": 33,
+   "pipelineSec": 2.13,
+   "resultStatus": "FEASIBLE",
+   "objective": "9660",
+   "bestBound": "4080",
+   "relativeGap": "0.577639751553",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S4 hunt",
+   "mode": "none",
+   "inputHash": "60b91af9d9e7f8f38f70f34043290b78fd6fc0b6f0b769263b0c6fd4f33a66ea",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.061,
+     "reported": 30060.0,
+     "bound": 3240.0,
+     "varsum": 30060,
+     "exact": 30060,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.063,
+     "reported": 29700.0,
+     "bound": 3240.0,
+     "varsum": 29700,
+     "exact": 29700,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.065,
+     "reported": 29460.0,
+     "bound": 3240.0,
+     "varsum": 29460,
+     "exact": 29460,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.068,
+     "reported": 28560.0,
+     "bound": 3240.0,
+     "varsum": 28560,
+     "exact": 28560,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.071,
+     "reported": 28260.0,
+     "bound": 3240.0,
+     "varsum": 28260,
+     "exact": 28260,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.074,
+     "reported": 27540.0,
+     "bound": 3240.0,
+     "varsum": 27540,
+     "exact": 27540,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.075,
+     "reported": 23760.0,
+     "bound": 3240.0,
+     "varsum": 23760,
+     "exact": 23760,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.084,
+     "reported": 19200.0,
+     "bound": 3240.0,
+     "varsum": 19200,
+     "exact": 19200,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.086,
+     "reported": 18420.0,
+     "bound": 3240.0,
+     "varsum": 18420,
+     "exact": 18420,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.089,
+     "reported": 16320.0,
+     "bound": 3240.0,
+     "varsum": 16320,
+     "exact": 16320,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.091,
+     "reported": 16080.0,
+     "bound": 3240.0,
+     "varsum": 16080,
+     "exact": 16080,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.094,
+     "reported": 15960.0,
+     "bound": 3240.0,
+     "varsum": 15960,
+     "exact": 15960,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.099,
+     "reported": 15780.0,
+     "bound": 3240.0,
+     "varsum": 15780,
+     "exact": 15780,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.102,
+     "reported": 15600.0,
+     "bound": 3240.0,
+     "varsum": 15600,
+     "exact": 15600,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.105,
+     "reported": 15540.0,
+     "bound": 3240.0,
+     "varsum": 15540,
+     "exact": 15540,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.163,
+     "reported": 11520.0,
+     "bound": 3240.0,
+     "varsum": 11520,
+     "exact": 11520,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.17,
+     "reported": 11460.0,
+     "bound": 3240.0,
+     "varsum": 11460,
+     "exact": 11460,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.206,
+     "reported": 11438.0,
+     "bound": 3240.0,
+     "varsum": 11018,
+     "exact": 11018,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.209,
+     "reported": 11318.0,
+     "bound": 3240.0,
+     "varsum": 11018,
+     "exact": 11018,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.211,
+     "reported": 11258.0,
+     "bound": 3240.0,
+     "varsum": 10958,
+     "exact": 10958,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.213,
+     "reported": 11197.0,
+     "bound": 3240.0,
+     "varsum": 10897,
+     "exact": 10897,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.216,
+     "reported": 11196.0,
+     "bound": 3240.0,
+     "varsum": 10896,
+     "exact": 10896,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.291,
+     "reported": 10983.0,
+     "bound": 3245.0,
+     "varsum": 10983,
+     "exact": 10983,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.293,
+     "reported": 10863.0,
+     "bound": 3245.0,
+     "varsum": 10863,
+     "exact": 10863,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.295,
+     "reported": 10803.0,
+     "bound": 3245.0,
+     "varsum": 10803,
+     "exact": 10803,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.298,
+     "reported": 10623.0,
+     "bound": 3245.0,
+     "varsum": 10623,
+     "exact": 10623,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.317,
+     "reported": 10324.0,
+     "bound": 3245.0,
+     "varsum": 10025,
+     "exact": 10025,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.32,
+     "reported": 10323.0,
+     "bound": 3245.0,
+     "varsum": 10023,
+     "exact": 10023,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.322,
+     "reported": 10263.0,
+     "bound": 3245.0,
+     "varsum": 9901,
+     "exact": 9901,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.324,
+     "reported": 10262.0,
+     "bound": 3245.0,
+     "varsum": 9901,
+     "exact": 9901,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.327,
+     "reported": 10203.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.33,
+     "reported": 10082.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.365,
+     "reported": 10025.0,
+     "bound": 3245.0,
+     "varsum": 9667,
+     "exact": 9667,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.369,
+     "reported": 10024.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.371,
+     "reported": 9947.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.373,
+     "reported": 9946.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.376,
+     "reported": 9945.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.378,
+     "reported": 9944.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.38,
+     "reported": 9943.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.383,
+     "reported": 9942.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.385,
+     "reported": 9941.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.388,
+     "reported": 9940.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.39,
+     "reported": 9939.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.392,
+     "reported": 9938.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.394,
+     "reported": 9937.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.397,
+     "reported": 9936.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.399,
+     "reported": 9935.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.402,
+     "reported": 9934.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.404,
+     "reported": 9933.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.406,
+     "reported": 9932.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.409,
+     "reported": 9931.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.412,
+     "reported": 9930.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.414,
+     "reported": 9929.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.416,
+     "reported": 9928.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.419,
+     "reported": 9927.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.422,
+     "reported": 9926.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.424,
+     "reported": 9925.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.427,
+     "reported": 9924.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.429,
+     "reported": 9923.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.432,
+     "reported": 9922.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.434,
+     "reported": 9921.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.437,
+     "reported": 9920.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.44,
+     "reported": 9919.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.442,
+     "reported": 9918.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.444,
+     "reported": 9917.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.447,
+     "reported": 9916.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.449,
+     "reported": 9915.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.452,
+     "reported": 9914.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.454,
+     "reported": 9913.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.456,
+     "reported": 9912.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.459,
+     "reported": 9911.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.461,
+     "reported": 9910.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.463,
+     "reported": 9909.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.466,
+     "reported": 9908.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.469,
+     "reported": 9907.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.471,
+     "reported": 9906.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.473,
+     "reported": 9905.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.476,
+     "reported": 9904.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.478,
+     "reported": 9784.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.481,
+     "reported": 9724.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.483,
+     "reported": 9665.0,
+     "bound": 3245.0,
+     "varsum": 9665,
+     "exact": 9665,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.486,
+     "reported": 9664.0,
+     "bound": 3245.0,
+     "varsum": 9663,
+     "exact": 9663,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.489,
+     "reported": 9604.0,
+     "bound": 3245.0,
+     "varsum": 9543,
+     "exact": 9543,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.491,
+     "reported": 9603.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.605,
+     "reported": 9602.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.675,
+     "reported": 9575.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.678,
+     "reported": 9574.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.681,
+     "reported": 9573.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.683,
+     "reported": 9572.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.685,
+     "reported": 9571.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.688,
+     "reported": 9570.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.69,
+     "reported": 9569.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.692,
+     "reported": 9568.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.695,
+     "reported": 9567.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.697,
+     "reported": 9566.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.7,
+     "reported": 9565.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.702,
+     "reported": 9564.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.704,
+     "reported": 9563.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.707,
+     "reported": 9562.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.709,
+     "reported": 9561.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.712,
+     "reported": 9560.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.714,
+     "reported": 9559.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.716,
+     "reported": 9558.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.719,
+     "reported": 9557.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.721,
+     "reported": 9556.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.723,
+     "reported": 9555.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.726,
+     "reported": 9554.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.728,
+     "reported": 9553.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.731,
+     "reported": 9552.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.733,
+     "reported": 9551.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.735,
+     "reported": 9550.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.738,
+     "reported": 9549.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.74,
+     "reported": 9548.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.742,
+     "reported": 9547.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.745,
+     "reported": 9546.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.747,
+     "reported": 9545.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.749,
+     "reported": 9544.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.752,
+     "reported": 9543.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.754,
+     "reported": 9542.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.756,
+     "reported": 9541.0,
+     "bound": 3245.0,
+     "varsum": 9541,
+     "exact": 9541,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.76,
+     "reported": 9540.0,
+     "bound": 3245.0,
+     "varsum": 9540,
+     "exact": 9540,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.765,
+     "reported": 9301.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.768,
+     "reported": 9261.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.772,
+     "reported": 9260.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.775,
+     "reported": 9259.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.778,
+     "reported": 9258.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.781,
+     "reported": 9257.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.784,
+     "reported": 9256.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.787,
+     "reported": 9255.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.791,
+     "reported": 9254.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.793,
+     "reported": 9253.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.796,
+     "reported": 9252.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.799,
+     "reported": 9251.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.802,
+     "reported": 9250.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.805,
+     "reported": 9249.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.807,
+     "reported": 9248.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.81,
+     "reported": 9247.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.813,
+     "reported": 9246.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.815,
+     "reported": 9245.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.818,
+     "reported": 9244.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.821,
+     "reported": 9243.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.823,
+     "reported": 9242.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.826,
+     "reported": 9241.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.829,
+     "reported": 9124.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.831,
+     "reported": 9120.0,
+     "bound": 3245.0,
+     "varsum": 9120,
+     "exact": 9120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.834,
+     "reported": 9064.0,
+     "bound": 3245.0,
+     "varsum": 9064,
+     "exact": 9064,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.836,
+     "reported": 9063.0,
+     "bound": 3245.0,
+     "varsum": 9063,
+     "exact": 9063,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.839,
+     "reported": 9062.0,
+     "bound": 3245.0,
+     "varsum": 9061,
+     "exact": 9061,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.841,
+     "reported": 9061.0,
+     "bound": 3245.0,
+     "varsum": 9061,
+     "exact": 9061,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.843,
+     "reported": 9060.0,
+     "bound": 3245.0,
+     "varsum": 9060,
+     "exact": 9060,
+     "slackComponents": 0
+    },
+    {
+     "t": 1.35,
+     "reported": 8820.0,
+     "bound": 3290.0,
+     "varsum": 8820,
+     "exact": 8820,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 1,
+   "wall": 1.8988512000000002,
+   "det": 1.000004240533939,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 8820.0,
+    "varsumSec": 8820,
+    "exactSec": 8820,
+    "boundSec": 3301.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 151,
+   "solutionsWithGap": 121,
+   "pipelineSec": 1.939,
+   "resultStatus": "FEASIBLE",
+   "objective": "8820",
+   "bestBound": "3301",
+   "relativeGap": "0.625736961451",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S5 hunt",
+   "mode": "gcd",
+   "inputHash": "cae5221ffb640cbd8a67ed6aca7eae5e5e084929086868a9e24637296c7c2150",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.048,
+     "reported": 180.0,
+     "bound": 61.0,
+     "varsum": 180,
+     "exact": 180,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.053,
+     "reported": 179.0,
+     "bound": 61.0,
+     "varsum": 179,
+     "exact": 179,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.057,
+     "reported": 178.0,
+     "bound": 61.0,
+     "varsum": 178,
+     "exact": 178,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.059,
+     "reported": 172.0,
+     "bound": 61.0,
+     "varsum": 172,
+     "exact": 172,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.061,
+     "reported": 171.0,
+     "bound": 61.0,
+     "varsum": 171,
+     "exact": 171,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.064,
+     "reported": 167.0,
+     "bound": 61.0,
+     "varsum": 167,
+     "exact": 167,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.11,
+     "reported": 166.0,
+     "bound": 61.0,
+     "varsum": 166,
+     "exact": 166,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.111,
+     "reported": 165.0,
+     "bound": 61.0,
+     "varsum": 165,
+     "exact": 165,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.113,
+     "reported": 164.0,
+     "bound": 61.0,
+     "varsum": 164,
+     "exact": 164,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.121,
+     "reported": 163.0,
+     "bound": 62.0,
+     "varsum": 163,
+     "exact": 163,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.144,
+     "reported": 159.0,
+     "bound": 62.0,
+     "varsum": 159,
+     "exact": 159,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.148,
+     "reported": 158.0,
+     "bound": 62.0,
+     "varsum": 158,
+     "exact": 158,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.166,
+     "reported": 157.0,
+     "bound": 62.0,
+     "varsum": 157,
+     "exact": 157,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.168,
+     "reported": 156.0,
+     "bound": 62.0,
+     "varsum": 156,
+     "exact": 156,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.172,
+     "reported": 155.0,
+     "bound": 62.0,
+     "varsum": 155,
+     "exact": 155,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.182,
+     "reported": 149.0,
+     "bound": 62.0,
+     "varsum": 149,
+     "exact": 149,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.185,
+     "reported": 148.0,
+     "bound": 62.0,
+     "varsum": 148,
+     "exact": 148,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.208,
+     "reported": 147.0,
+     "bound": 62.0,
+     "varsum": 147,
+     "exact": 147,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.294,
+     "reported": 141.0,
+     "bound": 63.0,
+     "varsum": 141,
+     "exact": 141,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.297,
+     "reported": 137.0,
+     "bound": 63.0,
+     "varsum": 137,
+     "exact": 137,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.308,
+     "reported": 134.0,
+     "bound": 64.0,
+     "varsum": 134,
+     "exact": 134,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.327,
+     "reported": 133.0,
+     "bound": 64.0,
+     "varsum": 133,
+     "exact": 133,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.328,
+     "reported": 132.0,
+     "bound": 64.0,
+     "varsum": 132,
+     "exact": 132,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.33,
+     "reported": 131.0,
+     "bound": 64.0,
+     "varsum": 131,
+     "exact": 131,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.344,
+     "reported": 130.0,
+     "bound": 64.0,
+     "varsum": 130,
+     "exact": 130,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.346,
+     "reported": 129.0,
+     "bound": 64.0,
+     "varsum": 129,
+     "exact": 129,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.348,
+     "reported": 127.0,
+     "bound": 64.0,
+     "varsum": 127,
+     "exact": 127,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.35,
+     "reported": 125.0,
+     "bound": 64.0,
+     "varsum": 125,
+     "exact": 125,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.351,
+     "reported": 124.0,
+     "bound": 64.0,
+     "varsum": 124,
+     "exact": 124,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.353,
+     "reported": 123.0,
+     "bound": 64.0,
+     "varsum": 123,
+     "exact": 123,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.354,
+     "reported": 122.0,
+     "bound": 64.0,
+     "varsum": 122,
+     "exact": 122,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.358,
+     "reported": 120.0,
+     "bound": 64.0,
+     "varsum": 120,
+     "exact": 120,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.36,
+     "reported": 119.0,
+     "bound": 64.0,
+     "varsum": 119,
+     "exact": 119,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 2.1555773,
+   "det": 1.0000020922260588,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 7140.0,
+    "varsumSec": 7140,
+    "exactSec": 7140,
+    "boundSec": 4320.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 33,
+   "solutionsWithGap": 0,
+   "pipelineSec": 2.194,
+   "resultStatus": "FEASIBLE",
+   "objective": "7140",
+   "bestBound": "4320",
+   "relativeGap": "0.394957983193",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N5-S5 hunt",
+   "mode": "none",
+   "inputHash": "cae5221ffb640cbd8a67ed6aca7eae5e5e084929086868a9e24637296c7c2150",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "1"
+   },
+   "solutions": [
+    {
+     "t": 0.048,
+     "reported": 10740.0,
+     "bound": 3660.0,
+     "varsum": 10740,
+     "exact": 10740,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.065,
+     "reported": 10260.0,
+     "bound": 3660.0,
+     "varsum": 10260,
+     "exact": 10260,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.067,
+     "reported": 10020.0,
+     "bound": 3660.0,
+     "varsum": 10020,
+     "exact": 10020,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.07,
+     "reported": 9960.0,
+     "bound": 3660.0,
+     "varsum": 9960,
+     "exact": 9960,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.073,
+     "reported": 9720.0,
+     "bound": 3660.0,
+     "varsum": 9720,
+     "exact": 9720,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.076,
+     "reported": 9361.0,
+     "bound": 3660.0,
+     "varsum": 9361,
+     "exact": 9361,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.078,
+     "reported": 9360.0,
+     "bound": 3660.0,
+     "varsum": 9360,
+     "exact": 9360,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.117,
+     "reported": 8941.0,
+     "bound": 3660.0,
+     "varsum": 8941,
+     "exact": 8941,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.119,
+     "reported": 8940.0,
+     "bound": 3660.0,
+     "varsum": 8940,
+     "exact": 8940,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.126,
+     "reported": 8700.0,
+     "bound": 3660.0,
+     "varsum": 8700,
+     "exact": 8700,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.128,
+     "reported": 8640.0,
+     "bound": 3660.0,
+     "varsum": 8640,
+     "exact": 8640,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.135,
+     "reported": 8581.0,
+     "bound": 3660.0,
+     "varsum": 8581,
+     "exact": 8581,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.137,
+     "reported": 8580.0,
+     "bound": 3660.0,
+     "varsum": 8580,
+     "exact": 8580,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.14,
+     "reported": 8521.0,
+     "bound": 3660.0,
+     "varsum": 8521,
+     "exact": 8521,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.141,
+     "reported": 8520.0,
+     "bound": 3660.0,
+     "varsum": 8520,
+     "exact": 8520,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.143,
+     "reported": 8341.0,
+     "bound": 3660.0,
+     "varsum": 8341,
+     "exact": 8341,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.145,
+     "reported": 8221.0,
+     "bound": 3660.0,
+     "varsum": 8221,
+     "exact": 8221,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.146,
+     "reported": 8220.0,
+     "bound": 3660.0,
+     "varsum": 8220,
+     "exact": 8220,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.163,
+     "reported": 8160.0,
+     "bound": 3660.0,
+     "varsum": 8160,
+     "exact": 8160,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.334,
+     "reported": 7740.0,
+     "bound": 3660.0,
+     "varsum": 7740,
+     "exact": 7740,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.337,
+     "reported": 7500.0,
+     "bound": 3660.0,
+     "varsum": 7500,
+     "exact": 7500,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.339,
+     "reported": 7321.0,
+     "bound": 3660.0,
+     "varsum": 7321,
+     "exact": 7321,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.341,
+     "reported": 7320.0,
+     "bound": 3660.0,
+     "varsum": 7320,
+     "exact": 7320,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.581,
+     "reported": 7260.0,
+     "bound": 3660.0,
+     "varsum": 7260,
+     "exact": 7260,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.822,
+     "reported": 7201.0,
+     "bound": 3660.0,
+     "varsum": 7201,
+     "exact": 7201,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.824,
+     "reported": 7200.0,
+     "bound": 3660.0,
+     "varsum": 7200,
+     "exact": 7200,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 1,
+   "wall": 1.4106303,
+   "det": 1.0024317963096134,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 7200.0,
+    "varsumSec": 7200,
+    "exactSec": 7200,
+    "boundSec": 3660.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 26,
+   "solutionsWithGap": 0,
+   "pipelineSec": 1.449,
+   "resultStatus": "FEASIBLE",
+   "objective": "7200",
+   "bestBound": "3660",
+   "relativeGap": "0.491666666667",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N20-S2 known presolve-off",
+   "mode": "none",
+   "inputHash": "c8690754b328b7ad6eaecc8d19428338880c1aaeea7f4c6743fb7daef48a941f",
+   "limits": {
+    "wallTimeSec": 120,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "20"
+   },
+   "solutions": [
+    {
+     "t": 0.167,
+     "reported": 43860.0,
+     "bound": 4860.0,
+     "varsum": 43860,
+     "exact": 43860,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.188,
+     "reported": 43620.0,
+     "bound": 4860.0,
+     "varsum": 43620,
+     "exact": 43620,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.209,
+     "reported": 43380.0,
+     "bound": 4860.0,
+     "varsum": 43380,
+     "exact": 43380,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.231,
+     "reported": 42780.0,
+     "bound": 4860.0,
+     "varsum": 42780,
+     "exact": 42780,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.251,
+     "reported": 42060.0,
+     "bound": 4860.0,
+     "varsum": 42060,
+     "exact": 42060,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.269,
+     "reported": 42000.0,
+     "bound": 4860.0,
+     "varsum": 42000,
+     "exact": 42000,
+     "slackComponents": 0
+    },
+    {
+     "t": 0.288,
+     "reported": 41880.0,
+     "bound": 4860.0,
+     "varsum": 41880,
+     "exact": 41880,
+     "slackComponents": 0
+    },
+    {
+     "t": 2.479,
+     "reported": 41165.0,
+     "bound": 4860.0,
+     "varsum": 41165,
+     "exact": 41165,
+     "slackComponents": 0
+    },
+    {
+     "t": 2.504,
+     "reported": 40927.0,
+     "bound": 4860.0,
+     "varsum": 40927,
+     "exact": 40927,
+     "slackComponents": 0
+    },
+    {
+     "t": 2.525,
+     "reported": 40925.0,
+     "bound": 4860.0,
+     "varsum": 40925,
+     "exact": 40925,
+     "slackComponents": 0
+    },
+    {
+     "t": 2.548,
+     "reported": 40807.0,
+     "bound": 4860.0,
+     "varsum": 40807,
+     "exact": 40807,
+     "slackComponents": 0
+    },
+    {
+     "t": 2.57,
+     "reported": 40687.0,
+     "bound": 4860.0,
+     "varsum": 40687,
+     "exact": 40687,
+     "slackComponents": 0
+    },
+    {
+     "t": 2.59,
+     "reported": 40686.0,
+     "bound": 4860.0,
+     "varsum": 40686,
+     "exact": 40686,
+     "slackComponents": 0
+    },
+    {
+     "t": 2.611,
+     "reported": 40626.0,
+     "bound": 4860.0,
+     "varsum": 40626,
+     "exact": 40626,
+     "slackComponents": 0
+    },
+    {
+     "t": 38.234,
+     "reported": 39540.0,
+     "bound": 4927.0,
+     "varsum": 39540,
+     "exact": 39540,
+     "slackComponents": 0
+    }
+   ],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 1,
+   "wall": 39.3378114,
+   "det": 20.016595162328155,
+   "extraParams": {
+    "cp_model_presolve": false
+   },
+   "final": {
+    "reportedSec": 39540.0,
+    "varsumSec": 39540,
+    "exactSec": 39540,
+    "boundSec": 4929.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 15,
+   "solutionsWithGap": 0,
+   "pipelineSec": 39.443,
+   "resultStatus": "FEASIBLE",
+   "objective": "39540",
+   "bestBound": "4929",
+   "relativeGap": "0.875341426404",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  }
+ ],
+ "capacity": [
+  {
+   "label": "N20-S1 capacity x10",
+   "mode": "gcd",
+   "inputHash": "82d5846933b68b82b1fde534fc0030d0e1719849c811738dc6d52e115f7bc3de",
+   "limits": {
+    "wallTimeSec": 120,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "20"
+   },
+   "solutions": [],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 36.929707900000004,
+   "det": 20.000066891590148,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 16560.0,
+    "varsumSec": 16560,
+    "exactSec": 16560,
+    "boundSec": 9720.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 0,
+   "solutionsWithGap": 0,
+   "pipelineSec": 37.035,
+   "resultStatus": "FEASIBLE",
+   "objective": "16560",
+   "bestBound": "9720",
+   "relativeGap": "0.413043478261",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  }
+ ],
+ "workers": [
+  {
+   "label": "N20-S1 workers=1 wall30",
+   "mode": "gcd",
+   "inputHash": "f919d0719607f150536201c17f897c10d47a1b26837efd3ae4c4b76fbf712722",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": null
+   },
+   "solutions": [],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 30.0043566,
+   "det": 11.276839021666593,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 20700.0,
+    "varsumSec": 20700,
+    "exactSec": 20700,
+    "boundSec": 9540.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 0,
+   "solutionsWithGap": 0,
+   "pipelineSec": 30.112,
+   "resultStatus": "FEASIBLE",
+   "objective": "20700",
+   "bestBound": "9540",
+   "relativeGap": "0.539130434783",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N20-S1 workers=2 wall30",
+   "mode": "gcd",
+   "inputHash": "f5b86b68ccf4b7a25829b1d4716d3df71927fd5d42ffa6d03c2139e4705b3152",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 2,
+    "randomSeed": 1,
+    "maxDeterministicTime": null
+   },
+   "solutions": [],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 30.0208294,
+   "det": 21.72435877643919,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 18900.0,
+    "varsumSec": 18900,
+    "exactSec": 18900,
+    "boundSec": 8520.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 0,
+   "solutionsWithGap": 0,
+   "pipelineSec": 30.127,
+   "resultStatus": "FEASIBLE",
+   "objective": "18900",
+   "bestBound": "8520",
+   "relativeGap": "0.549206349206",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N20-S1 workers=4 wall30",
+   "mode": "gcd",
+   "inputHash": "a44a59d6bccc9473448e1ab8064a253569fbbffbd29f0493df29e9a0e675bea3",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 4,
+    "randomSeed": 1,
+    "maxDeterministicTime": null
+   },
+   "solutions": [],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 30.0321156,
+   "det": 46.540822832134005,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 18840.0,
+    "varsumSec": 18840,
+    "exactSec": 18840,
+    "boundSec": 9840.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 0,
+   "solutionsWithGap": 0,
+   "pipelineSec": 30.145,
+   "resultStatus": "FEASIBLE",
+   "objective": "18840",
+   "bestBound": "9840",
+   "relativeGap": "0.477707006369",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  },
+  {
+   "label": "N20-S1 workers=8 wall30",
+   "mode": "gcd",
+   "inputHash": "a89f5a9d2e406a78c3260ced67853f0f41559c83ee6130383838abf95924ed83",
+   "limits": {
+    "wallTimeSec": 30,
+    "numWorkers": 8,
+    "randomSeed": 1,
+    "maxDeterministicTime": null
+   },
+   "solutions": [],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 30.054884700000002,
+   "det": 52.5239935862436,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 17520.0,
+    "varsumSec": 17520,
+    "exactSec": 17520,
+    "boundSec": 10920.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 0,
+   "solutionsWithGap": 0,
+   "pipelineSec": 30.19,
+   "resultStatus": "FEASIBLE",
+   "objective": "17520",
+   "bestBound": "10920",
+   "relativeGap": "0.376712328767",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": []
+  }
+ ],
+ "hint": [
+  {
+   "label": "N20-S1 hint workers=1 det20",
+   "mode": "gcd",
+   "inputHash": "0398290ab4bbbb835b0cc6c2c5c201a4e4d709f5b60180be5abec207379a838c",
+   "limits": {
+    "wallTimeSec": 120,
+    "numWorkers": 1,
+    "randomSeed": 1,
+    "maxDeterministicTime": "20"
+   },
+   "solutions": [],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 43.1651298,
+   "det": 20.000081316118496,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 26400.0,
+    "varsumSec": 26400,
+    "exactSec": 26400,
+    "boundSec": 9540.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 0,
+   "solutionsWithGap": 0,
+   "pipelineSec": 43.32,
+   "resultStatus": "FEASIBLE",
+   "objective": "26400",
+   "bestBound": "9540",
+   "relativeGap": "0.638636363636",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": [
+    {
+     "stage": "strategy",
+     "code": "GREEDY_HINT",
+     "hintedVariables": 2390,
+     "unplacedTasks": 0,
+     "greedyObjective": "26400",
+     "hintSec": 0.018213
+    }
+   ]
+  },
+  {
+   "label": "N20-S1 hint workers=8 wall60",
+   "mode": "gcd",
+   "inputHash": "d8d21c2947d84f6ad2b992fe6cf5511986d54e8b82d663d20cd8bf7a2f2c4a7b",
+   "limits": {
+    "wallTimeSec": 60,
+    "numWorkers": 8,
+    "randomSeed": 1,
+    "maxDeterministicTime": null
+   },
+   "solutions": [],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 60.059440300000006,
+   "det": 102.51686375482852,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 17100.0,
+    "varsumSec": 17100,
+    "exactSec": 17100,
+    "boundSec": 11520.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 0,
+   "solutionsWithGap": 0,
+   "pipelineSec": 60.187,
+   "resultStatus": "FEASIBLE",
+   "objective": "17100",
+   "bestBound": "11520",
+   "relativeGap": "0.326315789474",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": [
+    {
+     "stage": "strategy",
+     "code": "GREEDY_HINT",
+     "hintedVariables": 2390,
+     "unplacedTasks": 0,
+     "greedyObjective": "26400",
+     "hintSec": 0.014453
+    }
+   ]
+  }
+ ]
+}

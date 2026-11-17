@@ -298,3 +298,11 @@ exit 0＝已產生完整 result（任何 resultStatus，**不代表 Java 驗收*
   竄改真正解後 checker 抓到超載／移動不足／HARD 違反；20 人案例標 `slow`。
 - `scripts/v02_benchmark.py`：5／20／50 人 benchmark；紀錄與分析在 `benchmarks/v02/README.md`。
   主表約需 65 分鐘（單執行緒、50 人每次跑滿 300 秒 wall 上限）；`--sizes 5` 快速版約 1 分鐘。
+
+## 12. 路徑 DP 下界與最佳化證據
+
+- `model.py` 預設加入每 Visit 路徑 DP 下界（`ModelOptions.route_dp_bound`）：唯一最晚 task 的 end ≥ atSec + 不排隊時的最短路徑時間。
+  這是冗餘限制，不改路徑、容量或目標的建模；`ModelOptions.baseline()` 可完全回退到初版模型。
+- `hint.py`：可解釋的貪婪排程，經獨立 checker 驗證可行；作為 CP-SAT hint（`SolveStrategy.greedy_hint`）實測沒有幫助，預設關閉。
+- `scripts/v02_diagnose.py`：SOLVER_OBJECTIVE_SLACK 逐解證據、容量／worker／hint／DP 對照。
+- 證據與數據：`benchmarks/v02/optimization_evidence.md`。

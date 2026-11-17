@@ -1,0 +1,60 @@
+{
+ "meta": {
+  "python": "3.14.0",
+  "ortools": "9.15.6755",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "dataClass": "SYNTHETIC",
+  "startedAt": "2026-11-17T13:02:47+0800",
+  "finishedAt": "2026-11-17T13:04:48+0800"
+ },
+ "dp50": [
+  {
+   "label": "N50-S1 dp workers=8 wall120",
+   "mode": "gcd",
+   "inputHash": "c3f05aab2e89f4e30ddedd05a16e9fc9e38648e0d79d019b4bbaa6b1992829df",
+   "limits": {
+    "wallTimeSec": 120,
+    "numWorkers": 8,
+    "randomSeed": 1,
+    "maxDeterministicTime": null
+   },
+   "solutions": [],
+   "status": "FEASIBLE",
+   "scaleUnitSec": 60,
+   "wall": 120.12766590000001,
+   "det": 78.01749714643896,
+   "extraParams": {},
+   "final": {
+    "reportedSec": 142560.0,
+    "varsumSec": 142560,
+    "exactSec": 142560,
+    "boundSec": 72060.0,
+    "slackDetail": [],
+    "slackDetailCount": 0
+   },
+   "solutionCount": 0,
+   "solutionsWithGap": 0,
+   "pipelineSec": 120.989,
+   "resultStatus": "FEASIBLE",
+   "objective": "142560",
+   "bestBound": "72060",
+   "relativeGap": "0.494528619529",
+   "pythonCheck": "PASSED",
+   "independentViolations": 0,
+   "diagnostics": [],
+   "modelStats": {
+    "selectedTasks": 422,
+    "candidates": 501,
+    "routeArcs": 4122,
+    "prunedRouteArcs": 0,
+    "routeLowerBounds": 0,
+    "routeDpBounds": 50,
+    "routeDpSkipped": 0,
+    "capacityPlaceholders": 3,
+    "stations": 14,
+    "constraints": 754,
+    "scaleUnitSec": 60
+   }
+  }
+ ]
+}

@@ -20,8 +20,13 @@ HARD 限制
      Java 已展開的 FIRST／LAST 也以 PRECEDENCE 形式進入，這裡不另外推導
 只排入 SELECTED task；UNDECIDED／EXCLUDED 不建變數、不占容量、不進路徑。
 
-實驗性強化（ModelOptions；**預設全部關閉**＝與 v0.2 初版模型 ff80c63 完全相同）
-20 人單次比較沒有穩定改善（見 benchmarks/v02/model_options.md），因此不設為預設，只供後續實驗：
+ModelOptions（ModelOptions.baseline() 可完全回退到 v0.2 初版模型 ff80c63）
+  route_dp_bound     **預設開啟**。若某 task L 在 ≺ 中晚於同 Visit 所有其他 task（例如 Java 展開的 LAST），加冗餘限制
+                       end_L ≥ atSec + DP(Visit)
+                     DP = 拿掉容量、時窗與 maxLag 後，依 ≺ 的所有順序與 candidate 組合中「Σ 時長 + Σ 相鄰有向移動」
+                     的最小值（bitmask DP，見 route_dp_seconds）；每個可行解都滿足，因此不會刪掉任何可行解。
+                     證據：容量放大 10 倍時 bound 幾乎不變，下界瓶頸在每人路徑；見 benchmarks/v02/optimization_evidence.md。
+以下兩項為實驗性、預設關閉（20 人單次比較沒有穩定改善，見 benchmarks/v02/model_options.md）：
   prune_route_arcs   依同一 Visit 內 HARD PRECEDENCE 推得的嚴格先後關係 ≺（遞移閉包）刪除不可能的弧：
                        0→j     若存在 k ≺ j（j 不可能是第一項）
                        j→0     若存在 j ≺ k（j 不可能是最後一項）
@@ -92,15 +97,21 @@ def negated(lit: Any) -> Any:
 class ModelOptions:
     prune_route_arcs: bool = False
     route_lower_bound: bool = False
+    route_dp_bound: bool = True
 
     @classmethod
     def baseline(cls) -> "ModelOptions":
-        """v0.2 初版模型（ff80c63）；目前預設。"""
-        return cls(False, False)
+        """v0.2 初版模型（ff80c63）；回退用。"""
+        return cls(False, False, False)
 
     @classmethod
     def strengthened(cls) -> "ModelOptions":
-        return cls(True, True)
+        return cls(True, True, False)
+
+    @classmethod
+    def dp_bound(cls) -> "ModelOptions":
+        """目前預設：初版模型 + 每 Visit 路徑 DP 下界。"""
+        return cls(False, False, True)
 
 
 ORDER_ANCHORS = {("END", "START"), ("START", "START"), ("END", "END")}
@@ -166,6 +177,8 @@ class BuiltModel:
     horizon: int                                  # 模型單位
     tasks: dict[str, TaskVars]
     stats: dict[str, int] = field(default_factory=dict)
+    route_arcs: dict[str, dict[tuple[str, str], Any]] = field(default_factory=dict)   # visit -> (from, to) -> 弧（"0" 為起點）
+    objective_components: list = field(default_factory=list)  # objective.build_objective 設定（ComponentVar）
 
 
 def build_model(env: Envelope, cp: Any, scale: TimeScale, options: ModelOptions | None = None) -> BuiltModel:
@@ -232,8 +245,10 @@ def build_model(env: Envelope, cp: Any, scale: TimeScale, options: ModelOptions 
 
     # ---- H3 每 Visit 精確路徑 ----
     edges = {e.key: s(e.selected_sec) for e in p.travel_edges}
-    before = precedence_order(env, set(tasks)) if (opt.prune_route_arcs or opt.route_lower_bound) else {}
-    arcs_total = pruned = bounds = 0
+    before = precedence_order(env, set(tasks)) if (opt.prune_route_arcs or opt.route_lower_bound
+                                                     or opt.route_dp_bound) else {}
+    arcs_total = pruned = bounds = dp_bounds = dp_skipped = 0
+    route_arcs: dict[str, dict[tuple[str, str], Any]] = {}
     for v in p.visits:
         vt = [tasks[t.task_id] for t in selected if t.visit_id == v.visit_id]
         if not vt:
@@ -247,17 +262,21 @@ def build_model(env: Envelope, cp: Any, scale: TimeScale, options: ModelOptions 
         else:
             firsts, lasts, nexts = set(ids), set(ids), {(i, j) for i in ids for j in ids if i != j}
         arcs: list[tuple[int, int, Any]] = []
+        named = route_arcs.setdefault(v.visit_id, {})
         for i, a in enumerate(vt, start=1):
             ai = a.task.task_id
             if ai in firsts:
                 first = m.new_bool_var(f"first[{v.visit_id}:{ai}]")
                 arcs.append((0, i, first))
+                named[("0", ai)] = first
                 for loc, lit in a.location_lits.items():
                     m.add(a.start >= at + edges[(init_loc, loc, mob)]).only_enforce_if([first, lit])
             else:
                 pruned += 1
             if ai in lasts:
-                arcs.append((i, 0, m.new_bool_var(f"last[{v.visit_id}:{ai}]")))
+                last = m.new_bool_var(f"last[{v.visit_id}:{ai}]")
+                arcs.append((i, 0, last))
+                named[(ai, "0")] = last
             else:
                 pruned += 1
             for j, b in enumerate(vt, start=1):
@@ -268,6 +287,7 @@ def build_model(env: Envelope, cp: Any, scale: TimeScale, options: ModelOptions 
                     continue
                 nxt = m.new_bool_var(f"next[{ai}->{b.task.task_id}]")
                 arcs.append((i, j, nxt))
+                named[(ai, b.task.task_id)] = nxt
                 for la, lit_a in a.location_lits.items():
                     for lb, lit_b in b.location_lits.items():
                         m.add(a.end + edges[(la, lb, mob)] <= b.start).only_enforce_if([nxt, lit_a, lit_b])
@@ -276,6 +296,14 @@ def build_model(env: Envelope, cp: Any, scale: TimeScale, options: ModelOptions 
         arcs_total += len(arcs)
         if opt.route_lower_bound:
             bounds += _route_lower_bound(m, vt, ids, before, firsts, nexts, edges, init_loc, mob, at)
+        if opt.route_dp_bound:
+            last = unique_last(ids, before)
+            lb = route_dp_seconds(env, v, ids, before) if last is not None else None
+            if lb is None:
+                dp_skipped += 1
+            else:
+                m.add(tasks[last].end >= s(v.initial_observation.at_sec + lb))
+                dp_bounds += 1
 
     # ---- H5 HARD PRECEDENCE ----
     for c in p.constraints:
@@ -292,12 +320,70 @@ def build_model(env: Envelope, cp: Any, scale: TimeScale, options: ModelOptions 
         "routeArcs": arcs_total,
         "prunedRouteArcs": pruned,
         "routeLowerBounds": bounds,
+        "routeDpBounds": dp_bounds,
+        "routeDpSkipped": dp_skipped,
         "capacityPlaceholders": dummies,
         "stations": len(station_items),
         "constraints": len(p.constraints),
         "scaleUnitSec": scale.unit,
     }
-    return BuiltModel(cp, m, env, scale, H, tasks, stats)
+    return BuiltModel(cp, m, env, scale, H, tasks, stats, route_arcs)
+
+
+ROUTE_DP_MAX_TASKS = 12          # 2^n 狀態；超過時該 Visit 不加 DP 下界
+
+
+def unique_last(ids: list[str], before: dict[str, set[str]]) -> str | None:
+    """在 ≺ 中晚於同 Visit 所有其他 task 的唯一 task；沒有或 ≺ 有循環時回 None。"""
+    if any(x in before.get(x, ()) for x in ids):
+        return None
+    lasts = [x for x in ids if all(x in before.get(y, ()) for y in ids if y != x)]
+    return lasts[0] if len(lasts) == 1 else None
+
+
+def route_dp_seconds(env: Envelope, v, ids: list[str], before: dict[str, set[str]]) -> int | None:
+    """單一 Visit 的最短完成時間（秒，自 initialObservation.atSec 起算）的下界。
+
+    放寬：拿掉 station 容量、候選時窗、Visit／task 時間界線、maxLag 與正的 minLag，只保留
+    「每項恰選一個 candidate（位置與時長）、依 ≺ 的先後、相鄰兩項之間的有向移動」。
+    以 bitmask DP 求所有與 ≺ 一致之順序的 Σ 時長 + Σ 移動 最小值；模型中每個可行解的
+    路徑都是其中一種順序，且實際完成時間 ≥ 這個值，因此是合法下界。task 數超過上限時回 None。
+    """
+    n = len(ids)
+    if n == 0 or n > ROUTE_DP_MAX_TASKS:
+        return None
+    p = env.payload
+    idx = {t: i for i, t in enumerate(ids)}
+    opts = {t: sorted({(c.location_id, c.duration_sec) for c in p.candidates_of(t)}) for t in ids}
+    need = {t: sum(1 << idx[y] for y in ids if t in before.get(y, ())) for t in ids}
+    travel = {e.key: e.selected_sec for e in p.travel_edges}
+    mob, init = v.mobility_profile, v.initial_observation.location_id
+    best: dict[tuple[int, int, str], int] = {}
+    for t in ids:
+        if need[t] == 0:
+            for loc, d in opts[t]:
+                k = (1 << idx[t], idx[t], loc)
+                best[k] = min(best.get(k, 1 << 62), travel[(init, loc, mob)] + d)
+    full = (1 << n) - 1
+    for mask in range(1, full + 1):
+        for j in range(n):
+            if not mask >> j & 1:
+                continue
+            for loc in {l for l, _ in opts[ids[j]]}:
+                cur = best.get((mask, j, loc))
+                if cur is None:
+                    continue
+                for u in ids:
+                    bit = 1 << idx[u]
+                    if mask & bit or (need[u] & ~mask):
+                        continue
+                    for l2, d in opts[u]:
+                        k = (mask | bit, idx[u], l2)
+                        val = cur + travel[(loc, l2, mob)] + d
+                        if val < best.get(k, 1 << 62):
+                            best[k] = val
+    ends = [val for (mask, _, _), val in best.items() if mask == full]
+    return min(ends) if ends else None
 
 
 def _route_lower_bound(m, vt, ids, before, firsts, nexts, edges, init_loc, mob, at) -> int:

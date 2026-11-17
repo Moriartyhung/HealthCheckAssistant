@@ -89,8 +89,8 @@ def _build(env_dict, options):
     return bm
 
 
-def test_default_options_are_the_initial_model():
-    assert ModelOptions() == ModelOptions.baseline() == ModelOptions(False, False)
+def test_baseline_options_are_the_initial_model():
+    assert ModelOptions.baseline() == ModelOptions(False, False, False)
 
 
 def test_baseline_options_reproduce_initial_model_shape():
