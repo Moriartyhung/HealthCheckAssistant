@@ -389,6 +389,10 @@ const empty = '  PROCEDURE verify_empty IS\n  BEGIN\n' + names.map((name) =>
 ).join('') + '  END;\n';
 
 function checkScope(label, statement, columns, count, hash) {
+    if (count === 0) {
+        return '    SELECT COUNT(*), CAST(NULL AS VARCHAR2(64)) INTO n, actual_hash\n'
+            + '    FROM (' + statement + ') q;\n    expect(' + q(label) + ', 0, NULL);\n';
+    }
     return hashSql(statement, columns) + '\n    expect(' + q(label) + ', ' + count + ', '
         + (hash ? q(hash) : 'NULL') + ');\n';
 }
@@ -430,17 +434,27 @@ artifacts.set('03_verify_owner.sql', startSql(false) + 'DECLARE\n' + commonDecla
 const verifyOldReader = ownerFile('scheduler-readiness/04_verify_reader.sql');
 const grantChecks = requireMatch(verifyOldReader.match(/SET TRANSACTION READ ONLY;\s*DECLARE\s+n NUMBER;\s*BEGIN\s*([\s\S]*?)\nEND;\s*\/\s*SELECT/),
     'Cannot locate the existing test reader privilege checks')[1];
-const sqlChecks = [...ab].map(([key, { sql, columns, results, rawDigest }]) =>
-    checkScope('MAIN_AB.' + key, sql.replace(/\s*\r?\n\s*/g, '\n      '), columns, results.length, rawDigest)).join('');
+const sqlChecks = Object.entries(projections).map(([scope, relations]) => {
+    const queries = [...relations].map(([key, { sql, results, rawDigest }]) =>
+        checkScope(scope + '.' + key, sql.replace(/\s*\r?\n\s*/g, '\n      '),
+            ab.get(key).columns, results.length, rawDigest));
+    return queries.join('') + "  DBMS_OUTPUT.PUT_LINE('PASS: " + scope + " (12 Repository queries)');\n";
+}).join('');
 artifacts.set('04_verify_reader.sql', startSql(false) + 'DECLARE\n' + commonDeclarations + expect
     + 'BEGIN\n  SET TRANSACTION READ ONLY;\n' + requireContext('HC_SCHED_TEST_RO')
     + '  ' + grantChecks.replace(/\r/g, '') + '\n' + sqlChecks
-    + finish(batchCode + ' Repository SQL hashes (MAIN_AB); production probe denied'));
+    + finish(batchCode + ' 36 Repository SQL assertions across 3 scopes; production probe denied'));
 
 artifacts.set('05_cleanup.sql', startSql(true) + 'DECLARE\n' + commonDeclarations + expect + empty + populated
     + ownerWriteBegin('CLEANUP') + '  verify_fixture;\n' + updateCalendar(true) + deletes
     + '  verify_empty;\n' + finish(batchCode + ' removed and committed after verifying 28 empty tables', true)
     + 'UNDEFINE HC_SYNTHETIC_APPROVAL\n');
+
+const readerChecks = [...artifacts.get('04_verify_reader.sql').matchAll(/expect\('([A-Z_]+\.[A-Z_]+)'/g)]
+    .map(([, label]) => label);
+const expectedReaderChecks = Object.entries(projections)
+    .flatMap(([scope, relations]) => [...relations.keys()].map((relation) => scope + '.' + relation));
+deepStrictEqual(readerChecks, expectedReaderChecks, 'Reader SQL must verify every scoped Repository projection');
 
 const expected = { batch: batchCode, source, sourceDigest, tableCounts: hashes, scenarios: {} };
 for (const [scenario, relations] of Object.entries(projections)) {

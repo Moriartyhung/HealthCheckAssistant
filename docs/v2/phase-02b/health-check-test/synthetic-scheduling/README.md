@@ -41,12 +41,23 @@
 | [01_preflight.sql](01_preflight.sql) | HEALTH_CHECK_TEST | ORCL、精確 session user/current schema、非 DBA、無 proxy、28 張指定表及既有約束/索引狀態通過，全庫 28 表為空 |
 | [02_import.sql](02_import.sql) | HEALTH_CHECK_TEST | 預設拒絕。審核後按批次匯入，提交前核對 28 表筆數及資料雜湊 |
 | [03_verify_owner.sql](03_verify_owner.sql) | HEALTH_CHECK_TEST | 在新的唯讀交易重新驗證提交後的 28 表 |
-| [04_verify_reader.sql](04_verify_reader.sql) | HC_SCHED_TEST_RO | 核對最小權限與正式零列探測，執行 MAIN_AB 的 12 組 SQL 並比對查詢結果雜湊 |
+| [04_verify_reader.sql](04_verify_reader.sql) | HC_SCHED_TEST_RO | 核對最小權限與正式零列探測，分別執行 MAIN_AB、MAIN_ABC、GAP_A 的 12 組 SQL，共 36 組驗證。空集合比對 0 筆，其餘比對筆數與雜湊 |
 | [05_cleanup.sql](05_cleanup.sql) | HEALTH_CHECK_TEST | 預設拒絕。只有全庫精確比對此批次後，才按明列主鍵反序刪除並確認 28 表回到空庫 |
 
 人工先以既有 [部署完整驗收 SQL](../scheduler-readiness/02_verify_existing_empty_deployment.sql) 或本次空庫驗收紀錄核對物件版本，再執行 01。使用已驗收的 ORCL 工作階段，為每支腳本另開專用連線及工作表，關閉 auto-commit，使用 SQL Developer 的 Run Script（F5）或 SQL*Plus 執行整支腳本。檢查 PASS、SQL/PLSQL 與客戶端錯誤，並以獨立連線的後置腳本確認提交結果。
 
 資料和腳本審核後，在本機工作副本將 `02_import.sql` 的 `HC_SYNTHETIC_APPROVAL` 設成 `IMPORT_SYNTH-02F4C-R1`。寫入前以 NOWAIT 獨占鎖固定 28 張表，鎖取得後重做結構和空庫檢查。寫入前也會檢查外部 REFERENCES、可見的跨 Schema 外鍵、觸發器及列存取政策。匯入或清除都在各自的單一 DML 交易中完成。任何例外都會回滾並重新拋出，重跑匯入會因非空庫而拒絕。若鎖衝突或提交結果不明，先確認另一條連線的實際資料狀態。測試期間需保留專用空庫，並讓既有應用程式寫入保持停用。 [Oracle 19c LOCK TABLE](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/LOCK-TABLE.html)
+
+### SQL Developer 分階段實機驗收
+
+使用已建立的連線，類型為 Basic、Host 為 localhost、Port 為 1521、Service Name 為 orcl、角色為 Default。每階段在新工作表以相應的測試帳號執行，關閉 auto-commit。使用 F5（Run Script），在 Script Output 核對本階段的 PASS 和全部錯誤訊息，確認後才進下一步。
+
+1. **Owner 預檢**。以 HEALTH_CHECK_TEST 執行 01，預期出現 `PASS: isolated owner, validated schema and 28 empty tables`。此步沒有資料寫入。
+2. **Owner 匯入**。在版本庫外的本機工作副本，將 02 的單一核准值由 NOT_APPROVED 改為 IMPORT_SYNTH-02F4C-R1。以 HEALTH_CHECK_TEST 執行該副本，預期出現 `PASS: SYNTH-02F4C-R1 imported, verified and committed`。看到 PASS 後也要確認整段輸出沒有錯誤，再從另一連線驗收。
+3. **Owner 後驗收**。以 HEALTH_CHECK_TEST 新連線執行原版 03，預期出現 `PASS: SYNTH-02F4C-R1 table counts and hashes`。此步比對所有 28 張表，包括預期空表。
+4. **Reader 後驗收**。以 HC_SCHED_TEST_RO 新連線執行原版 04。先確認 MAIN_AB、MAIN_ABC、GAP_A 各有一行 12 組查詢通過，再確認 `PASS: SYNTH-02F4C-R1 36 Repository SQL assertions across 3 scopes; production probe denied`。驗收後保留批次，停止於人工審核。
+
+任一步出現 ORA、PLS 或 SP2 時，停止後續步驟，保留第一個錯誤與該工作表輸出。若匯入連線中斷或提交結果不明，先確認已提交的狀態；不可盲目重跑匯入。03 或 04 發生錯誤時，先分析已提交批次的差異，等候審核。
 
 ### 雜湊與離線驗證
 

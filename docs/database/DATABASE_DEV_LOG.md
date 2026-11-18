@@ -83,3 +83,9 @@
 - 交付 owner 預檢、單一 DML 交易匯入、owner 與 reader 唯讀驗收，以及完整批次清除。提交前會驗證 28 張表的筆數與雜湊，匯入及清除預設未核准，拒絕意外身份、非預期資料或有跨 Schema 影響的結構。
 - 記憶體 SQLite 離線驗證通過，涵蓋由測試 DDL 轉譯的 PK／FK／CHECK／UNIQUE、產生的 DML、28 表摘要、12 組 Repository 查詢 × 3 個 scope、故意觸發 CHECK 失敗的匯入回滾、清除回滾和產物重現。Maven 排程與需求相關測試 384 項通過、0 失敗、28 項依既有設定跳過。
 - 本階段未連線 Oracle 或執行匯入／清除。Oracle PL/SQL 解析、雜湊結果、非空資料列轉換與並行快照一致性待人工審核後實機驗證。 [合成資料、腳本及驗收方案](../v2/phase-02b/health-check-test/synthetic-scheduling/README.md)
+
+## 2026-11-18　Phase 02F4C 實機匯入待預檢
+
+- 以 5fce636 開始，重新核對 62 筆 fixture、expected.json 與 SQL 產物。Oracle 19c 交易控制已做靜態審查，本機 Listener 可連通。登入、28 表空庫狀態及實際匯入仍待以既有測試帳號逐階段確認。
+- 原版 Reader SQL 僅驗證 MAIN_AB。本輪補齊 MAIN_ABC、GAP_A，合計 36 組 SQL 的筆數或雜湊斷言，空結果明確核對為 0 筆。資料來源、預期雜湊、Owner 匯入與 Owner 驗收 SQL 維持原版。
+- 離線重現與回滾檢查通過。Maven 384 項通過、0 失敗、28 項跳過。實機結果會在人工執行確認後追加。 [逐階段驗收](../v2/phase-02b/health-check-test/synthetic-scheduling/README.md)
