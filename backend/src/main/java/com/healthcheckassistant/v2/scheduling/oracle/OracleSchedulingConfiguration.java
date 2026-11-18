@@ -19,13 +19,16 @@ class OracleSchedulingConfiguration {
         }
         var schema = OracleSchedulingSchema.forEnvironment(test ? "scheduler-oracle-test" : "scheduler-oracle-production",
                 environment.getProperty("SCHEDULER_ORACLE_SCHEMA"));
+        return new OracleSchedulingReadRepository(schedulingDataSource(environment), schema);
+    }
+
+    DriverManagerDataSource schedulingDataSource(Environment environment) {
         String url = required(environment, "SCHEDULER_ORACLE_URL");
         if (!url.startsWith("jdbc:oracle:thin:@")) {
             throw new IllegalArgumentException("Scheduling Oracle requires a Thin JDBC URL");
         }
-        var dataSource = new DriverManagerDataSource(url, required(environment, "SCHEDULER_ORACLE_USERNAME"),
+        return new DriverManagerDataSource(url, required(environment, "SCHEDULER_ORACLE_USERNAME"),
                 required(environment, "SCHEDULER_ORACLE_PASSWORD"));
-        return new OracleSchedulingReadRepository(dataSource, schema);
     }
 
     private static String required(Environment environment, String key) {

@@ -3,7 +3,7 @@
 -- Empty tables yielding 0 do NOT prove runtime guards, immutability or lock behavior.
 WHENEVER OSERROR EXIT FAILURE ROLLBACK
 WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
-@@00_execution_guard.sql
+@"&&HC_PHASE02B_SQL_ROOT/health-check-test/00_execution_guard.sql"
 SET TRANSACTION READ ONLY;
 BEGIN
   IF NVL(SYS_CONTEXT('USERENV','SESSION_USER'),'UNKNOWN')<>'HEALTH_CHECK_TEST'

@@ -1,5 +1,5 @@
 -- DBA DRAFT ONLY. This file is never included by an owner driver.
-@@01_admin_settings_DRAFT.sql
+@"&&HC_PHASE02B_SQL_ROOT/health-check-test/admin/01_admin_settings_DRAFT.sql"
 SET ECHO OFF
 SET VERIFY OFF
 -- Edit a protected local work copy only; do not spool or commit passwords.
@@ -7,7 +7,15 @@ DEFINE HC_TEST_PASSWORD = UNSET
 DEFINE HC_TEST_TABLESPACE = UNSET
 DEFINE HC_TEST_TEMP = UNSET
 DEFINE HC_TEST_QUOTA = UNSET
-@@00_admin_guard.sql
+DEFINE HC_TEST_ADMIN_GUARD_LOADED = NO
+@"&&HC_PHASE02B_SQL_ROOT/health-check-test/admin/00_admin_guard.sql"
+BEGIN
+  IF '&&HC_TEST_ADMIN_GUARD_LOADED' <> 'YES' THEN
+    RAISE_APPLICATION_ERROR(-20600, 'STOP: required test guard script was not loaded');
+  END IF;
+END;
+/
+UNDEFINE HC_TEST_ADMIN_GUARD_LOADED
 DECLARE
   n NUMBER;
 BEGIN
@@ -32,7 +40,13 @@ BEGIN
   SELECT COUNT(*) INTO n FROM DBA_TABLESPACES
     WHERE TABLESPACE_NAME='&&HC_TEST_TEMP' AND CONTENTS='TEMPORARY' AND STATUS='ONLINE';
   IF n<>1 THEN RAISE_APPLICATION_ERROR(-20507,'Approved temporary tablespace required'); END IF;
-  SELECT COUNT(*) INTO n FROM DBA_TAB_PRIVS WHERE OWNER='HEALTH_CHECK' AND GRANTEE='PUBLIC';
+  SELECT COUNT(*) INTO n FROM DBA_TAB_PRIVS WHERE OWNER='HEALTH_CHECK' AND GRANTEE='PUBLIC'
+    AND NOT (NVL(TYPE, '#') = 'USER'
+         AND NVL(TABLE_NAME, '#') = 'HEALTH_CHECK'
+         AND NVL(GRANTOR, '#') = 'HEALTH_CHECK'
+         AND NVL(GRANTEE, '#') = 'PUBLIC'
+         AND NVL(PRIVILEGE, '#') = 'INHERIT PRIVILEGES'
+         AND NVL(GRANTABLE, '#') = 'NO');
   IF n<>0 THEN RAISE_APPLICATION_ERROR(-20508,'PUBLIC production grants: stop, no automatic revocation'); END IF;
   SELECT COUNT(*) INTO n FROM DBA_COL_PRIVS WHERE OWNER='HEALTH_CHECK' AND GRANTEE='PUBLIC';
   IF n<>0 THEN RAISE_APPLICATION_ERROR(-20509,'PUBLIC production column grants: stop'); END IF;

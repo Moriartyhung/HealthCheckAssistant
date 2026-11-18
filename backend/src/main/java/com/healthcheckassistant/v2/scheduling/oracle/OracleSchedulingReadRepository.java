@@ -21,7 +21,7 @@ import java.util.Optional;
 /** Reads Oracle facts for inspection. The result carries no formal source attestation. */
 public final class OracleSchedulingReadRepository {
     private static final String SCHEMA = "@OWNER@.";
-    private static final String SESSION = """
+    static final String SESSION = """
             SELECT s.SESSION_ID, s.RULESET_ID, s."MODE" AS SESSION_MODE, s.STATUS AS SESSION_STATUS,
                    TO_CHAR(s.STARTS_AT, 'YYYY-MM-DD"T"HH24:MI:SS.FF6TZH:TZM') AS STARTS_AT,
                    TO_CHAR(s.ENDS_AT, 'YYYY-MM-DD"T"HH24:MI:SS.FF6TZH:TZM') AS ENDS_AT,
@@ -67,7 +67,7 @@ public final class OracleSchedulingReadRepository {
         RULES("RULE_ID RULESET_ID RULE_CODE RULE_TYPE FROM_EXAM_ID TO_EXAM_ID APPLIES_VARIANT "
                 + "FROM_ANCHOR TO_ANCHOR MIN_LAG_SEC MAX_LAG_SEC LOCAL_TIME STRENGTH PENALTY SOURCE_REF", "HC_EXAM_RULE");
 
-        private final String sql;
+        final String sql;
         Relation(String columns, String table) {
             this("d", columns, table + " d", "WHERE d.RULESET_ID = :ruleset");
         }
@@ -132,7 +132,7 @@ public final class OracleSchedulingReadRepository {
         this.schema = Objects.requireNonNull(schema);
     }
 
-    private static TransactionTemplate readOnlyTransaction(DataSource dataSource) {
+    static TransactionTemplate readOnlyTransaction(DataSource dataSource) {
         var manager = new JdbcTransactionManager(dataSource);
         manager.setEnforceReadOnly(true); // Oracle SET TRANSACTION READ ONLY supplies one view for all SELECTs.
         var template = new TransactionTemplate(manager);

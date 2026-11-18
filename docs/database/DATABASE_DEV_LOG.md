@@ -1,0 +1,69 @@
+# HealthCheckAssistant 資料庫開發日誌
+
+每次資料庫開發、部署、權限調整或實機驗收，請在本文末尾追加日期、環境、執行狀態、證據、結果與剩餘事項。後續更正以新條目記錄，保留歷史。帳密留在本機私有紀錄，日誌只記帳號用途與權限。
+
+## 2026-10　Oracle Schema 與 Preparation Report
+
+- **版本庫設計**。V1 Oracle 資料表包含病人、檢查分派及確認碼等資料。Phase 02B 分開保存 HEALTH_CHECK 正式候選 DDL 與 HEALTH_CHECK_TEST 測試 Migration，涵蓋表、鍵、約束、索引及序號。 [V1 Schema](../../database/health_check_schema.sql) · [正式候選 Migration](../v2/phase-02b/production/README.md) · [測試 Migration](../v2/phase-02b/health-check-test/README.md)
+- **實際執行**。2026-10-23 人工 Oracle Preparation Report GET 回傳 HTTP 200。既有紀錄只確認可見內容，完整 JSON 尾端未核對。 [驗收紀錄](../v2/phase-02f/02_preparation_report_test_results.md)
+
+## 2026-11　排程來源與存取隔離
+
+- **本機／離線驗證**。F4-C 支援離線匯入合成需求。排程來源組裝與缺件驗證見 Git `dcaabcf`，唯讀 Repository 見 `5816158`。Repository 的 102 項歷史測試包含 Mock 驗證。Schema 隔離提交 `d1b124e` 的 108 項離線／Mock 測試及 Maven package 通過。這些測試未涵蓋真實 JDBC 查詢。
+- **設定**。測試排程 profile 使用 HEALTH_CHECK_TEST，正式 profile 使用 HEALTH_CHECK。排程配置有獨立 DataSource，正式身分與 alias 授權目前預設拒絕。 [Oracle 就緒檢查](../v2/integration/scheduler_v02_oracle_readiness_check.md) · [連線設定](../v2/integration/scheduler_v02_oracle_connection_setup.md)
+
+## 2026-11-17　人工唯讀盤點與測試部署草案
+
+- **實際執行**。使用者以 HEALTH_CHECK 連線 ORCL，確認 Oracle Database 19c Enterprise Edition 19.3.0.0.0、容器及一般服務 orcl、目前 Schema HEALTH_CHECK。唯讀交易與 rollback 成功。在該帳號下可見 22 張 HC_ 表。這是物件數量證據，完整 Migration、個別欄位、約束、資料內容與部署版本仍待核對。
+- **實際執行**。使用者以管理者連線唯讀查核 DBA_USERS 與表空間，確認 HEALTH_CHECK 為 OPEN，預設 USERS、暫存 TEMP。HEALTH_CHECK_TEST、HC_SCHED_TEST_RO 尚不存在。管理連線身份為 SYS AS SYSDBA，管理服務 SYS$USERS，DB_NAME 為 ORCL，DB_UNIQUE_NAME 與容器均為 orcl。USERS 為 ONLINE／PERMANENT，TEMP 為 ONLINE／TEMPORARY。
+- **尚未執行**。測試草案規劃由管理者建立兩個測試帳號，再由測試 owner 建立空的 V1 外鍵依賴及 22 張 V2 表，不匯入真實病人資料。reader 授權及隔離驗證仍待完成。 [測試部署草案](../v2/phase-02b/health-check-test/scheduler-readiness/README.md)
+
+| 帳號 | 用途與目前狀態 |
+| --- | --- |
+| HEALTH_CHECK | 原有 Oracle Schema owner，已人工確認可登入。目前紀錄未盤點所有 grants。 |
+| HEALTH_CHECK_TEST | 規劃的測試 Schema owner。預計授予 CREATE SESSION、CREATE TABLE、CREATE SEQUENCE，並設 USERS 配額 100 MB。尚未建立。 |
+| HC_SCHED_TEST_RO | 規劃的測試 reader。預計授予 CREATE SESSION 和排程查詢所需 14 張測試表的 READ，USERS 配額為 0。尚未建立。 |
+| v2_test | 既有 V2 API 測試識別，現行環境配置待確認。Oracle 權限由資料庫帳號分開管理。 |
+
+本次只新增日誌及專案外的本機帳密範本。未執行 Oracle 作業、Migration、建帳或授權。
+
+## 2026-11-17　測試帳號建立與部署防護修正
+
+- **實際執行**。使用者確認 HEALTH_CHECK、HEALTH_CHECK_TEST、HC_SCHED_TEST_RO 均為 OPEN。HEALTH_CHECK_TEST 已用 SQL Developer 登入，SESSION_USER 與 CURRENT_SCHEMA 均為 HEALTH_CHECK_TEST，ISDBA 為 FALSE。從 SID 改以 Service Name orcl 連線後，工作階段的 SERVICE_NAME 仍回報 SYS$USERS。
+- **腳本修正**。階段 02 至 04 的服務白名單接受 ORCL 及 SYS$USERS。維持資料庫、容器、登入帳號、Schema、非 SYSDBA、最小權限與正式 Schema 隔離檢查。此次只靜態核對腳本。 [測試部署說明](../v2/phase-02b/health-check-test/scheduler-readiness/README.md)
+- **尚未執行**。未部署測試表、未授予 14 項逐表 READ，未執行 reader 的實機隔離驗證。
+
+## 2026-11-17　測試部署的 ORA-20403
+
+- **實際結果**。階段 02 在共用防護的 ORA-20403 停止。使用者確認測試 owner 的 USER_TABLES 為 0。管理端按 HEALTH_CHECK 與測試帳號或 PUBLIC 篩查 DBA_TAB_PRIVS 為 0 筆。測試 owner 的 ALL_TAB_PRIVS 顯示 HEALTH_CHECK 對 PUBLIC 的 INHERIT PRIVILEGES，物件名稱也為 HEALTH_CHECK。使用者尚未提供 TYPE 或 GRANTABLE 的值。
+- **原因與修正**。舊條件把所有符合 owner/受權者的授權一起算入。新條件僅排除對該 owner 本身的 USER 物件、由同名 owner 授予 PUBLIC、不可轉授的 INHERIT PRIVILEGES。其他物件、權限、受權者或欄位授權仍阻擋。測試 reader 對測試 owner 的同類預設 grant 採同一精確條件，14 項 READ 另限制為 TABLE。
+- **風險**。INHERIT PRIVILEGES 涉及呼叫者權限程式碼。測試 owner 的共用防護新增 AUTHID CURRENT_USER 程式單元檢查。03 在授權前重用相同防護；01 與舊建帳草案的管理端檢查同步分類。管理盤點只增加欄位以便查證兩種檢視的差異。
+- **尚未驗證**。本次只修改檔案與靜態檢查，未連線 Oracle，未執行 DDL、GRANT 或 REVOKE。測試表部署與逐表授權仍待原有帳號手動執行。 [Oracle 19c 權限繼承](https://docs.oracle.com/en/database/oracle/oracle-database/19/dbseg/controlling-invokers-rights-privileges-procedure-calls-and-view-access.html)
+
+## 2026-11-17　六張空 V1 表完成，V2 續作
+
+- **實際執行**。使用者回報階段 02 已建立 HEALTH_CHECK_TEST 的 PATIENT、CHECK_STATION、EXAM_ITEM、EXAM_PREREQUISITE、PATIENT_EXAM、CHECK_CONFIRMATION。之後巢狀引用載入與正式 owner 相符的防護，因核准條件不符出現 ORA-20000。先前成功的 DDL 可能已隱含提交。
+- **已修正**。測試套件巢狀引用改用指定 phase-02b 根目錄下明確的 health-check-test 路徑。03 跟隨共用測試防護，04 無外部引用。歷史合成 V1 fixture 未隨版本庫提供，原入口改在任何 DDL 前停止。
+- **待人工執行**。新續作入口先驗證六表空基線、欄位、約束與索引，且有其他物件便拒絕，再建立與驗證 V2。此次只修改檔案、靜態核對，未連線 Oracle。 [續作操作](../v2/phase-02b/health-check-test/scheduler-readiness/README.md)
+
+## 2026-11-17　V2 物件已出現，改做部署驗收
+
+- **實際結果**。使用者執行續作入口時收到 ORA-20630。該防護只允許六張空 V1 表及六個主鍵索引，現況已超出可續作的前置狀態。
+- **人工盤點**。HEALTH_CHECK_TEST 的 USER_OBJECTS 顯示 28 TABLE（6 V1、22 V2）、111 INDEX、20 SEQUENCE、3 LOB，共 162 個物件。所提供的物件狀態均為 VALID。22 個 V2 表名與 Migration 表集合相符。表內容、欄位、約束與索引完整性仍待驗證。現有輸出不足以確認 V2 在哪一次執行時完成。
+- **待人工執行**。以測試 owner 執行獨立唯讀驗收。核對 28 張空表、555 項約束、111 個索引、20 個序號、3 個 LOB 與隔離條件。完整通過後從 03 逐表授權接續。此次只調整腳本和日誌，未連線或修改 Oracle。 [部署驗收](../v2/phase-02b/health-check-test/scheduler-readiness/02_verify_existing_empty_deployment.sql)
+
+## 2026-11-17　函數索引運算式驗收
+
+- **實際結果**。唯讀部署驗收到 X_ED_ROLE 時回報 ORA-20112。使用者提供的 USER_IND_EXPRESSIONS 顯示 Oracle 將 FLOW_ROLE 的兩個 IN 分支儲存為 Simple CASE。第一欄畫面尾端可能截斷，修正後由驗收器直接比較字典中的完整 LONG 值。
+- **已修正**。20_validate_schema_readonly.sql 逐欄比較 Migration 原式或該索引明列的 Simple CASE 等價式。X_ED_ROLE 與 X_EX_ACTIVE 共用相同的語意轉寫原則。四個單值等號 CASE 也明列對等的 Simple CASE；兩個 IS NOT NULL 索引維持原式比對。仍核對欄數、順序、表、唯一性與啟用狀態。未觀察到的其他格式仍會阻擋。
+- **待人工執行**。以 HEALTH_CHECK_TEST 重新跑同一唯讀驗收入口。完整 PASS 後才進入 03。此次未連線 Oracle，未修改或重建索引。
+
+## 2026-11-18　ORCL 測試 Schema 與排程 reader 驗收
+
+- 使用者透過 SQL Developer 完成四個階段，包含建立 HEALTH_CHECK_TEST 與 HC_SCHED_TEST_RO、部署測試 Schema、逐表授予 READ 和 reader 驗收。環境為 Oracle 19c 19.3.0.0.0，DB_NAME 為 ORCL，DB_UNIQUE_NAME 與服務名稱為 orcl。本機使用 localhost:1521。
+- 空 Schema 完整驗收通過，共 28 張表、111 個索引、20 個序號和 3 個 LOB。HC_SCHED_TEST_RO 已對 14 張指定測試表取得 READ。
+- 階段 04 實際輸出為 “PASS: test SELECTs succeeded, production probe denied, no effective write grants found.” 依驗收腳本範圍，正式表使用零列探測，寫入隔離以有效權限查核。
+- 本輪以已驗收環境作為 Java JDBC 測試基線。Java 實機結果待 reader 於本機輸入密碼並執行後另行記錄。 [四階段腳本](../v2/phase-02b/health-check-test/scheduler-readiness/README.md) · [Java 連線及驗證](../v2/integration/scheduler_v02_oracle_connection_setup.md)
+
+- 版本庫草案已恢復未核准設定，並加上共用防護與必要驗收腳本的載入檢查。這些後續修改已做靜態核對，SQL Developer 的四階段實測結果採使用者本次回報。
+- Java V2 排程離線測試 253 項通過，28 項因實機或 Python 測試選項未啟用而跳過。JDBC、實際 SQL 欄位、唯讀交易與空庫 DATA_INCOMPLETE 的 Oracle 驗證待以測試 reader 執行。
