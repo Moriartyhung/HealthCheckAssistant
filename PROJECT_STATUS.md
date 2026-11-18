@@ -1,8 +1,17 @@
 # PROJECT_STATUS
 
+更新：2026-11-18（Asia/Taipei）
+
+## 目前進度：Phase 02F4C 合成資料 Oracle 驗收完成
+
+- V2.0 的 DRAFT 場次與 readiness、Visit／Task 唯讀、測試用可信 scope、登記規劃及版本化需求匯入已有實作和分階段驗收。Phase 02F4C 在測試 Schema 通過 JDBC 空庫、非空庫、合成資料匯入、並行快照及全庫回復。62 筆合成資料保留於 HEALTH_CHECK_TEST。 [Phase 02F4C 結案](docs/v2/phase-02f/24_phase02f4c_oracle_closeout.md)
+- 正式 principal／scope／alias 與核定證據尚未接通，正式排程授權維持 ACCESS_DENIED。v0.2 排程已有離線合成契約及驗證，正式資料投影、求解試行、營運寫入與發布仍待審核。下一階段由 DBA、身分及業務責任人確認部署和可用性，再落實正式身分與證據的責任邊界。 [正式資料整合 Roadmap](docs/v2/integration/scheduler_v02_formal_integration_roadmap.md)
+
+以下保留 2026-11-08 及更早的階段紀錄。
+
 更新：2026-11-08（Asia/Taipei；F3 本機合成授權實作與離線驗證，保留 F1 人工驗收紀錄）
 
-## 目前進度：Phase 02F-3 本機合成可信 scope 已實作，正式環境維持預設拒絕
+## 歷史驗收：Phase 02F-3 本機合成可信 scope
 
 Phase 02F-2 已以 commit 9256fee8a5e055c95df83f3d5da747f264d740a1 完成 Visit／Task 兩個 GET 實作；2026-10-23 歷史離線驗證為 477 項測試通過、0 failures/errors/skipped，Maven package 成功，尚未進行 F2 正式 Oracle 驗收。產品 scope resolver 預設拒絕，已認證且具角色仍回 403；匿名請求為 401。Phase 02F-3 已實作明確 opt-in 的本機合成可信 scope；正式身分與資料範圍來源仍未接通。V2 營運寫入保持關閉，V2.1 OR-Tools 未開始。
 

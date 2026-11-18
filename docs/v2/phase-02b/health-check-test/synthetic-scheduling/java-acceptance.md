@@ -54,3 +54,9 @@ try {
 - APPLY 若已提交，等 Java 結束或退出後，立即以新 Owner 工作表執行 RESTORE 副本。成功時顯示 `PASS: RESTORE_SYNTH-02F4C-R1 committed (3 synthetic rows)`。回復只接受完整的暫時測試值，遇到異動、非預期筆數或鎖衝突會拒絕並回滾。
 - 若 Java 逾時、連線中斷或不確定是否提交，先在新的 Owner 連線跑 03。若 03 通過，資料已在原始基準。若 03 不通過且已知寫入可能提交，取得人工確認後執行 RESTORE 副本。若 RESTORE 拒絕，保存第一個錯誤及現況，停止並交由人工查明完整狀態。
 - 回復後，以新的 Owner 連線重新執行 03，確認 **28 張表筆數與 SHA-256**；再以 Reader 跑 [04_verify_reader.sql](04_verify_reader.sql) 核對 36 組查詢與正式隔離。保留合成批次與驗收輸出供人工審核。
+
+## 2026-11-18 實機驗收結果
+
+- 17:43:00（UTC+8）非空庫驗收通過三種 scope 共 36 組 Java projection 與既有輸入記錄，正式授權及缺件等拒絕行為符合預期。
+- 第一次 APPLY 提前於 READY，屬操作偏差，已 RESTORE 並重新確認全庫基線；第二次在 READY 後才提交三筆。17:55:06（UTC+8）的 Surefire 確認舊交易保留 12 組基線查詢、新交易看到一致提交，舊版次被拒絕。兩項 Java 實機報告各 1 項通過，失敗、錯誤與跳過皆為 0。
+- 最後 RESTORE 提交，Owner 28 表筆數與 SHA-256 恢復，Reader 的 36 組 SQL 及正式探測拒絕再次通過。保留 62 筆合成資料。 [實機結案](../../../phase-02f/24_phase02f4c_oracle_closeout.md)

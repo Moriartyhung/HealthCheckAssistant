@@ -101,3 +101,16 @@
 - 以 d8af121 為基準加入 OracleSchedulingPopulatedIT，使用既有獨立 Reader DataSource 比對已驗收的三個 scope、36 組 Java projection 的筆數與同一份 expected.json 所載 SHA-256，並核對欄位型別、時間、版次、ID、別名、現有排程輸入記錄及缺件／拒絕行為。
 - 並行觀察入口僅使用 Reader。Owner 腳本預設未核准，只允許固定合成批次的三筆既有列按舊值與固定鍵更新或回復。回復後以原版 03 重新驗證全部 28 張表的筆數與 SHA-256。
 - 以 SQLite 模擬 Owner 更新與回復。重複套用與不符舊值均拒絕，故意造成第三筆失敗時前兩筆同時回滾。Maven 排程與需求離線回歸 386 項通過、0 失敗、30 項跳過。Java 非空庫實機及並行寫入未執行，並行寫入待另行核准。 [Java 驗收與回復手冊](../v2/phase-02b/health-check-test/synthetic-scheduling/java-acceptance.md)
+
+## 2026-11-18 17:43（台灣時間）　Phase 02F4C Java 非空庫實機驗收
+
+- 使用者執行 OracleSchedulingPopulatedIT，Maven BUILD SUCCESS。核對本機 Surefire 報告，1 項測試通過，0 失敗、0 錯誤、0 跳過。
+- MAIN_AB、MAIN_ABC、GAP_A 各通過 12 組 Java projection 與排程輸入記錄驗證。正式授權回傳 ACCESS_DENIED，缺件、舊版次及讀取期間授權改變均按契約拒絕。
+- 使用者已核准限定三筆合成資料的並行寫入及回復。並行驗收先以 Owner 重新核對 28 張表的原始基線，再依 READY 訊號執行核准變更。目前本輪尚無並行寫入、回復或實機結果。 [驗收與回復手冊](../v2/phase-02b/health-check-test/synthetic-scheduling/java-acceptance.md)
+
+## 2026-11-18 17:55:06（台灣時間）　Phase 02F4C 並行快照及回復終驗
+
+- 第一次操作在 Reader READY 之前提前提交 APPLY，未達本次並行驗收順序，列為操作偏差。使用者以 RESTORE 回復三筆，Owner 再驗收全部 28 張表的原始筆數與 SHA-256 通過，才重做測試。
+- 第二次依序完成。Reader 取得原始標頭並輸出 READY 後，使用者在獨立 Owner 連線提交三筆暫時變更。核對本機 Surefire 報告，原 Oracle 唯讀交易保留全部 12 組基線查詢，新交易取得同一次提交的完整新值，舊版次重讀被拒絕。1 項通過、0 失敗、0 錯誤、0 跳過，Maven BUILD SUCCESS。
+- 第二次 RESTORE 已提交三筆回復。Owner 的 03 確認全 28 張表回到原始筆數與 SHA-256。Reader 的 04 再次通過 MAIN_AB、MAIN_ABC、GAP_A 共 36 組查詢，正式 Schema 零列探測遭拒。SYNTH-02F4C-R1 的 62 筆資料保留在 HEALTH_CHECK_TEST 的 22 張表。本次 Owner 與 Reader SQL 結果依使用者回報。
+- 結案離線回歸 386 項通過、0 失敗、0 錯誤、27 項依設定跳過。正式授權維持 ACCESS_DENIED。Phase 02F4C 止於人工結案審查。 [最終驗收與技術限制](../v2/phase-02f/24_phase02f4c_oracle_closeout.md)
