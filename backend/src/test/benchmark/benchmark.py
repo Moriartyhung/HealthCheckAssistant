@@ -195,7 +195,7 @@ def measure_solver(data):
                           for a in tasks for b in tasks if a is not b)
         metrics.update(built.stats, modelVariables=len(proto.variables), modelConstraints=len(proto.constraints),
                        taskCandidateCounts=candidates, taskLocationCounts=locations,
-                       adjacentTravelConstraints=pair_travel,
+                       adjacentTravelConstraints=built.stats.get("adjacentTravelConstraints", pair_travel),
                        firstFeasibleSec=callback.first_seconds, domainTicks=built.horizon + 1,
                        rawUnknownBoundSec=(solver.best_objective_bound * built.scale.unit
                                            if status == "UNKNOWN" else None),

@@ -1,0 +1,69 @@
+--- a/scheduler-prototype/src/hc_sched/v02/model.py
++++ b/scheduler-prototype/src/hc_sched/v02/model.py
+@@ -113,2 +113,4 @@
+-        start = m.new_int_var(0, H, f"s[{t.task_id}]")
+-        end = m.new_int_var(0, H, f"e[{t.task_id}]")
++        start = m.new_int_var(s(min(c.earliest_sec for c in cands)),
++                              s(max(c.latest_end_sec - c.duration_sec for c in cands)), f"s[{t.task_id}]")
++        end = m.new_int_var(s(min(c.earliest_sec + c.duration_sec for c in cands)),
++                            s(max(c.latest_end_sec for c in cands)), f"e[{t.task_id}]")
+@@ -116 +118,2 @@
+-        dur = m.new_int_var(min(durs), max(durs), f"d[{t.task_id}]")
++        constant_duration = min(durs) == max(durs)
++        dur = durs[0] if constant_duration else m.new_int_var(min(durs), max(durs), f"d[{t.task_id}]")
+@@ -128 +131,2 @@
+-        m.add(dur == sum(s(c.duration_sec) * presence[c.candidate_id] for c in cands))
++        if not constant_duration:
++            m.add(dur == sum(s(c.duration_sec) * presence[c.candidate_id] for c in cands))
+@@ -130,4 +134,8 @@
+-        for loc in sorted({c.location_id for c in cands}):
+-            lit = m.new_bool_var(f"loc[{t.task_id}@{loc}]")
+-            m.add(lit == sum(presence[c.candidate_id] for c in cands if c.location_id == loc))
+-            locs[loc] = lit
++        locations = sorted({c.location_id for c in cands})
++        for loc in locations:
++            if len(locations) == 1:
++                locs[loc] = m.new_constant(1)
++            else:
++                lit = m.new_bool_var(f"loc[{t.task_id}@{loc}]")
++                m.add(lit == sum(presence[c.candidate_id] for c in cands if c.location_id == loc))
++                locs[loc] = lit
+@@ -163,0 +172,4 @@
++    ordered = {(c.from_task_id, c.to_task_id) for c in p.constraints
++               if c.from_anchor == "END" and c.to_anchor == "START" and c.min_lag_sec >= 0}
++    has_successor = {a for a, _ in ordered}
++    has_predecessor = {b for _, b in ordered}
+@@ -164,0 +177 @@
++    travel_constraints = 0
+@@ -172,0 +186,2 @@
++        first_tasks = {a.task.task_id for a in vt} - has_predecessor
++        last_tasks = {a.task.task_id for a in vt} - has_successor
+@@ -174,5 +189,9 @@
+-            first = m.new_bool_var(f"first[{v.visit_id}:{a.task.task_id}]")
+-            last = m.new_bool_var(f"last[{v.visit_id}:{a.task.task_id}]")
+-            arcs += [(0, i, first), (i, 0, last)]
+-            for loc, lit in a.location_lits.items():
+-                m.add(a.start >= at + edges[(init_loc, loc, mob)]).only_enforce_if([first, lit])
++            # Preserve dummy edges for an all-cyclic precedence case. The hard lags prove its infeasibility.
++            if not first_tasks or a.task.task_id in first_tasks:
++                first = m.new_bool_var(f"first[{v.visit_id}:{a.task.task_id}]")
++                arcs.append((0, i, first))
++                for loc, lit in a.location_lits.items():
++                    m.add(a.start >= at + edges[(init_loc, loc, mob)]).only_enforce_if([first, lit])
++            if not last_tasks or a.task.task_id in last_tasks:
++                last = m.new_bool_var(f"last[{v.visit_id}:{a.task.task_id}]")
++                arcs.append((i, 0, last))
+@@ -180 +199 @@
+-                if i == j:
++                if i == j or (b.task.task_id, a.task.task_id) in ordered:
+@@ -183,0 +203 @@
++                travel_constraints += len(a.location_lits) * len(b.location_lits)
+@@ -205,0 +226 @@
++        "adjacentTravelConstraints": travel_constraints,
+--- a/scheduler-prototype/tests/v02/fake_cp.py
++++ b/scheduler-prototype/tests/v02/fake_cp.py
+@@ -52,0 +53,4 @@
++    def new_constant(self, value):
++        self._c("constant")
++        return E(str(value))
++

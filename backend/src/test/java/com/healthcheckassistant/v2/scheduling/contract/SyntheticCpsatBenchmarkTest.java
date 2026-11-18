@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Opt-in single-worker benchmark. Only aggregate measurements leave the process. */
-@EnabledIfSystemProperty(named = "scheduler.benchmark", matches = "smoke|full")
+@EnabledIfSystemProperty(named = "scheduler.benchmark", matches = "smoke|full|comparison")
 class SyntheticCpsatBenchmarkTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String PROTOTYPE_COMMIT = "daed618c771807c2d51896226f9ced43f5cca4b9";
@@ -43,6 +43,7 @@ class SyntheticCpsatBenchmarkTest {
                 .put("baselineCommit", "8213c5c").put("generatorVersion", "SYN-BENCH-R1")
                 .put("dataSeed", 20261118).put("solverSeed", 1).put("workers", 1)
                 .put("java", System.getProperty("java.version")).put("mode", mode);
+        if (mode.equals("comparison")) environment.put("comparisonWorkers", 2);
         var template = (ObjectNode) JSON.readTree(Files.readAllBytes(
                 SharedFixtureContractTest.ROOT.resolve("F01/normal.json")));
         Path output = Path.of(System.getProperty("scheduler.benchmark.output",
@@ -53,6 +54,11 @@ class SyntheticCpsatBenchmarkTest {
             write(rows, environment);
             if (mode.equals("smoke")) {
                 run(rows, exchange, worker, template, "normal", 5, 5);
+            } else if (mode.equals("comparison")) {
+                for (int budget : BUDGETS) {
+                    run(rows, exchange, worker, template, "historical", 20, budget);
+                }
+                run(rows, exchange, worker, template, "historical-w2", 20, 10);
             } else {
                 for (int size : SIZES) {
                     for (int budget : BUDGETS) {
@@ -76,7 +82,8 @@ class SyntheticCpsatBenchmarkTest {
 
     private void run(BufferedWriter rows, SolverAdapter exchange, ExecutorService worker, ObjectNode template,
                      String scenario, int size, int budgetSec) throws Exception {
-        var input = scenario.equals("historical") ? historical(template, size, budgetSec)
+        var input = scenario.startsWith("historical")
+                ? historical(template, size, budgetSec, scenario.equals("historical-w2") ? 2 : 1)
                 : generated(exchange, template, scenario, size, budgetSec);
         var payload = (ObjectNode) input.get("payload");
         assertEquals("SYNTHETIC", payload.path("dataClass").asText());
@@ -140,7 +147,7 @@ class SyntheticCpsatBenchmarkTest {
 
         assertEquals("NOT_PUBLISHED", reply.path("publishStatus").asText(), row::toString);
         assertTrue(metrics.get().path("modelVariables").asInt() > 0, row::toString);
-        if (checkerFailed && size == 100 && solved) {
+        if (checkerFailed && (size == 100 || scenario.equals("historical-w2")) && solved) {
             assertEquals("FAILED", row.path("pythonCheck").asText(), row::toString);
             assertEquals(OfflineSolverFlow.Status.RESULT_REJECTED, verdict.status(), row::toString);
             assertEquals("PYTHON_CHECK_FAILED", verdict.code(), row::toString);
@@ -163,9 +170,9 @@ class SyntheticCpsatBenchmarkTest {
         }
     }
 
-    private static ObjectNode historical(ObjectNode template, int size, int budget) {
+    private static ObjectNode historical(ObjectNode template, int size, int budget, int workers) {
         var input = SyntheticCpsatCohort.fromF01(template, size);
-        ((ObjectNode) input.at("/payload/run/solverLimits")).put("wallTimeSec", budget);
+        ((ObjectNode) input.at("/payload/run/solverLimits")).put("wallTimeSec", budget).put("numWorkers", workers);
         input.put("snapshotHash", SchedulerContractHashes.snapshotHash(input.get("payload")));
         input.put("inputHash", SchedulerContractHashes.inputHash(input));
         return input;
