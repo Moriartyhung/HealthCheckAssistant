@@ -76,3 +76,10 @@
 - 所有 Repository 查詢重用同一個 Oracle 唯讀交易的 JDBC 連線。Oracle 拒絕在同一交易內重新設定 READ WRITE，回傳 ORA-01453。測試完成後回滾該交易。跨交易的並行提交與快照差異留待合成資料階段。
 - 測試 reader 的 14 項 READ、有效系統權限、角色及欄位權限檢查通過，對 HEALTH_CHECK.HC_SESSION 的零列探測遭拒。
 - 正式 Repository 的授權檢查回傳 ACCESS_DENIED。獨立測試中的固定合成 scope 回傳 DATA_INCOMPLETE、SESSION_MISSING 且 facts 為空。本次實機驗收沒有匯入資料。 [Java 驗收及下一階段方案](../v2/integration/scheduler_v02_oracle_connection_setup.md)
+
+## 2026-11-18　Phase 02F4C 合成排程資料準備與匯入預檢
+
+- 以 ca84627 的 Oracle JDBC 空庫驗收為基準，建立獨立合成批次 SYNTH-02F4C-R1。固定 62 筆、22 張有資料的表，涵蓋排程 Repository 12 組查詢涉及的 14 張表及 V1 外鍵、對照資料。老師規則保留於既有來源，合成數值只用於此批次。
+- 交付 owner 預檢、單一 DML 交易匯入、owner 與 reader 唯讀驗收，以及完整批次清除。提交前會驗證 28 張表的筆數與雜湊，匯入及清除預設未核准，拒絕意外身份、非預期資料或有跨 Schema 影響的結構。
+- 記憶體 SQLite 離線驗證通過，涵蓋由測試 DDL 轉譯的 PK／FK／CHECK／UNIQUE、產生的 DML、28 表摘要、12 組 Repository 查詢 × 3 個 scope、故意觸發 CHECK 失敗的匯入回滾、清除回滾和產物重現。Maven 排程與需求相關測試 384 項通過、0 失敗、28 項依既有設定跳過。
+- 本階段未連線 Oracle 或執行匯入／清除。Oracle PL/SQL 解析、雜湊結果、非空資料列轉換與並行快照一致性待人工審核後實機驗證。 [合成資料、腳本及驗收方案](../v2/phase-02b/health-check-test/synthetic-scheduling/README.md)
