@@ -184,6 +184,63 @@ class RealPythonCpsatIntegrationTest {
         solveCohort(20);
     }
 
+    @Test void demoFixtureHasKnownOptimumAndJavaRechecksWindow() throws Exception {
+        loadDemo();
+        var outcome = execute(demoSolver(), BUDGET, demoSelection());
+        assertEquals(ACCEPTED, outcome.status(), outcome.code());
+        var reply = (ObjectNode) result(outcome);
+        assertEquals("OPTIMAL", reply.path("resultStatus").asText());
+        assertEquals("405", reply.at("/solver/objectiveValue").asText());
+        assertEquals("405", reply.at("/solver/bestBound").asText());
+        assertEquals("PASSED", reply.at("/pythonCheck/status").asText());
+        assertEquals(3, reply.path("assignments").size());
+        assertDemoAssignment(reply, "40", "6", 0, 105);
+        assertDemoAssignment(reply, "41", "7", 150, 255);
+        assertDemoAssignment(reply, "43", "6", 105, 210);
+        assertEquals("42", reply.at("/omissions/0/taskId").asText());
+
+        // Keep the original bindings and PASSED claim while exceeding station 6's closing time.
+        move(assignment(reply, "43"), 106);
+        var rejected = execute((bytes, budget) -> SchedulerContractHashes.canonical(reply), BUDGET, demoSelection());
+        assertEquals(RESULT_REJECTED, rejected.status());
+        assertEquals("ASSIGNMENT_WINDOW", rejected.code());
+    }
+
+    @Test void demoFixtureWithoutVerifiedSelectionNeverCallsSolver() throws Exception {
+        loadDemo();
+        var outcome = execute((bytes, budget) -> fail("Unverified selection reached CP-SAT"), BUDGET);
+        assertEquals(SNAPSHOT_REJECTED, outcome.status());
+        assertEquals("SELECTION_EVIDENCE_UNVERIFIED", outcome.code());
+        assertFalse(outcome.resultReturned());
+    }
+
+    private void loadDemo() throws Exception {
+        try (var fixture = getClass().getResourceAsStream("/scheduler-demo/synthetic-initial-demo.json")) {
+            assertNotNull(fixture);
+            input = (ObjectNode) JSON.readTree(fixture);
+        }
+    }
+
+    private static SyntheticSelectionEvidence demoSelection() {
+        return (task, ref) -> "41".equals(task) && "SYN-DEMO-SELECT-41-R1".equals(ref);
+    }
+
+    private SolverAdapter demoSolver() throws Exception {
+        return probe("""
+                from hc_sched.v02.validate import SyntheticSelectionEvidence
+                evidence = SyntheticSelectionEvidence({"41": "SYN-DEMO-SELECT-41-R1"})
+                outcome = solve_bytes(data, selection_evidence=evidence)
+                """);
+    }
+
+    private static void assertDemoAssignment(ObjectNode result, String taskId, String checkpointId,
+                                             long start, long end) {
+        var row = assignment(result, taskId);
+        assertEquals(checkpointId, row.path("checkpointId").asText());
+        assertEquals(start, row.path("startSec").asLong());
+        assertEquals(end, row.path("endSec").asLong());
+    }
+
     @Test void cohortVerifierRejectsFourCorruptionsOfARealReply() throws Exception {
         cohort(5);
         var actual = solveCohort(5);
@@ -312,6 +369,11 @@ class RealPythonCpsatIntegrationTest {
     }
 
     private OfflineSolverFlow.Outcome execute(SolverAdapter adapter, Duration budget) {
+        return execute(adapter, budget, SyntheticSelectionEvidence.unavailable());
+    }
+
+    private OfflineSolverFlow.Outcome execute(SolverAdapter adapter, Duration budget,
+                                              SyntheticSelectionEvidence selectionEvidence) {
         var now = Instant.parse("2099-01-02T00:00:00Z");
         var payload = (ObjectNode) input.get("payload");
         var evidence = new SyntheticSnapshotEvidence(input.get("snapshotId").asText(),
@@ -320,7 +382,7 @@ class RealPythonCpsatIntegrationTest {
         var flow = new OfflineSolverFlow(Clock.fixed(now, ZoneOffset.UTC),
                 id -> id.equals(evidence.snapshotId())
                         ? Optional.of(new SyntheticSnapshotSource.Attestation(evidence, false)) : Optional.empty(),
-                SyntheticSelectionEvidence.unavailable(), adapter, worker);
+                selectionEvidence, adapter, worker);
         return flow.solve(new SyntheticSnapshotProjection(input.get("correlationId").asText(),
                 evidence.snapshotId(), payload), budget);
     }
