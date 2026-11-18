@@ -32,10 +32,12 @@ public final class SchedulerIndependentResultValidator {
     }
 
     static void verifyBoundResult(UnifiedSchedulingInput input, UnifiedSchedulingResult result) {
-        verify(input.payload(), result.document());
+        verifySchedule(input.payload(), result.document());
+        checkObjective(input.payload(), result.document().get("solver"),
+                index(result.document(), "assignments", "taskId"));
     }
 
-    private static void verify(JsonNode payload, JsonNode result) {
+    static void verifySchedule(JsonNode payload, JsonNode result) {
         verifyStatus(payload, result);
         var tasks = index(payload, "tasks", "taskId");
         var candidates = index(payload, "candidates", "candidateId");
@@ -88,7 +90,6 @@ public final class SchedulerIndependentResultValidator {
         }
         checkPrecedence(payload, assignments);
         checkFirstLast(payload, routes, tasks, exams);
-        checkObjective(payload, result.get("solver"), assignments);
     }
 
     private static void verifyStatus(JsonNode payload, JsonNode result) {
@@ -231,6 +232,10 @@ public final class SchedulerIndependentResultValidator {
             exact(returned.get("weightedValue"), weighted);
             total = total.add(weighted);
         }
+        checkScore(solver, total);
+    }
+
+    static void checkScore(JsonNode solver, BigInteger total) {
         exact(solver.get("objectiveValue"), total);
         require(text(solver, "gapFormula").equals("ABS_OBJ_BOUND_OVER_MAX_1_ABS_OBJ"), "UNSUPPORTED_CAPABILITY");
         var bound = solver.get("bestBound");

@@ -5,6 +5,8 @@ import java.util.Objects;
 
 /** Validates one projection against the current, independently pinned harness evidence. */
 final class SnapshotProjectionValidator {
+    record CheckedSnapshot(UnifiedSchedulingInput input, SyntheticSnapshotSource.Attestation attestation) {}
+
     private final Clock clock;
     private final SyntheticSnapshotSource source;
     private final StrictSchedulerJsonReader reader;
@@ -17,14 +19,22 @@ final class SnapshotProjectionValidator {
     }
 
     UnifiedSchedulingInput validate(byte[] inputJson) {
+        return validateAndPin(inputJson).input();
+    }
+
+    CheckedSnapshot validateAndPin(byte[] inputJson) {
         var input = reader.readInputEnvelope(inputJson);
         var before = current(input);
         reader.validateCandidates(input);
-        var after = current(input);
-        if (!before.equals(after)) {
+        var checked = new CheckedSnapshot(input, before);
+        requireUnchanged(checked);
+        return checked;
+    }
+
+    void requireUnchanged(CheckedSnapshot checked) {
+        if (!checked.attestation().equals(current(checked.input()))) {
             throw new SchedulerContractException("STALE_SNAPSHOT", "SNAPSHOT_EVIDENCE_CHANGED", "$/payload");
         }
-        return input;
     }
 
     private SyntheticSnapshotSource.Attestation current(UnifiedSchedulingInput input) {
