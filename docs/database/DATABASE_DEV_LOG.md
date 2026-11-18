@@ -67,3 +67,12 @@
 
 - 版本庫草案已恢復未核准設定，並加上共用防護與必要驗收腳本的載入檢查。這些後續修改已做靜態核對，SQL Developer 的四階段實測結果採使用者本次回報。
 - Java V2 排程離線測試 253 項通過，28 項因實機或 Python 測試選項未啟用而跳過。JDBC、實際 SQL 欄位、唯讀交易與空庫 DATA_INCOMPLETE 的 Oracle 驗證待以測試 reader 執行。
+
+## 2026-11-18 15:52（台灣時間）　ORCL Java JDBC 空庫實機驗收
+
+- 使用者在本機執行 OracleSchedulingLiveIT。Maven BUILD SUCCESS，1 項測試通過，失敗、錯誤及跳過均為 0。以本機 Surefire 報告核對四項 PASS。
+- scheduler-oracle-test 以獨立 DataSource 連線 Oracle 19c ORCL，確認登入身份為 HC_SCHED_TEST_RO，查詢目標為 HEALTH_CHECK_TEST。
+- Repository 的 12 組繫結參數 SQL 在實機執行成功，涵蓋 14 張空表。JDBC 欄位標籤、SQL 型別及整數欄位 scale 通過核對。這次驗收使用空表，實際資料列轉換留待合成資料階段。
+- 所有 Repository 查詢重用同一個 Oracle 唯讀交易的 JDBC 連線。Oracle 拒絕在同一交易內重新設定 READ WRITE，回傳 ORA-01453。測試完成後回滾該交易。跨交易的並行提交與快照差異留待合成資料階段。
+- 測試 reader 的 14 項 READ、有效系統權限、角色及欄位權限檢查通過，對 HEALTH_CHECK.HC_SESSION 的零列探測遭拒。
+- 正式 Repository 的授權檢查回傳 ACCESS_DENIED。獨立測試中的固定合成 scope 回傳 DATA_INCOMPLETE、SESSION_MISSING 且 facts 為空。本次實機驗收沒有匯入資料。 [Java 驗收及下一階段方案](../v2/integration/scheduler_v02_oracle_connection_setup.md)
