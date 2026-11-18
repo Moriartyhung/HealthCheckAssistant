@@ -36,13 +36,13 @@ class OracleSchedulingLiveIT {
             "HC_OFFER_WINDOW", "HC_TRAVEL_TIME", "HC_EXAM_RULE");
 
     // N = Oracle NUMBER(…,0), C = CHAR, unmarked = VARCHAR2 (including formatted timestamps).
-    private static final String HEADER = """
+    static final String HEADER = """
             SESSION_ID:N RULESET_ID:N SESSION_MODE SESSION_STATUS STARTS_AT ENDS_AT TIMEZONE_REGION
             STATE_REV:N SESSION_ROW_VERSION:N ACTIVE_CAL_REV:N CALENDAR_ROW_VERSION:N CALENDAR_STATUS
             CALENDAR_HASH CALENDAR_SOURCE_REF PUBLISHED_AT RULESET_STATUS RULESET_ROW_VERSION:N VERSION_CODE
             RULESET_HASH RULESET_SOURCE_REF APPROVED_AT ARRIVAL_ORDER_SCOPE ARRIVAL_ORDER_STRENGTH ARRIVAL_ORDER_PENALTY:N
             """;
-    private static final Map<OracleSchedulingReadRepository.Relation, String> PROJECTIONS = Map.ofEntries(
+    static final Map<OracleSchedulingReadRepository.Relation, String> PROJECTIONS = Map.ofEntries(
             Map.entry(OracleSchedulingReadRepository.Relation.VISITS,
                     "VISIT_ID:N SESSION_ID:N RULESET_ID:N PATIENT_ID OCCURRENCE_NO:N FLOW_MODE STATUS ARRIVAL_SEQ:N CHECKED_IN_AT RELEASE_AT DUE_AT MOBILITY_PROFILE ROW_VERSION:N"),
             Map.entry(OracleSchedulingReadRepository.Relation.TASKS,
@@ -69,12 +69,7 @@ class OracleSchedulingLiveIT {
     @Test
     void verifiesEmptyTestSchemaThroughJdbc() throws SQLException {
         var env = new StandardEnvironment();
-        assertThat(env.getActiveProfiles()).containsExactly(PROFILE);
-        assertThat(URL.equals(env.getProperty("SCHEDULER_ORACLE_URL"))).as("approved local JDBC URL").isTrue();
-        assertThat(READER.equals(env.getProperty("SCHEDULER_ORACLE_USERNAME"))).as("test reader").isTrue();
-        assertThat(env.getProperty("SCHEDULER_ORACLE_SCHEMA")).isEqualTo(SCHEMA.name());
-        var configuration = new OracleSchedulingConfiguration();
-        var dataSource = configuration.schedulingDataSource(env);
+        var dataSource = readerDataSource(env);
         try (var connection = dataSource.getConnection()) {
             assertThat(connection.getMetaData().getDatabaseMajorVersion()).isEqualTo(19);
             verifySession(new JdbcTemplate(new SingleConnectionDataSource(connection, true)));
@@ -114,7 +109,7 @@ class OracleSchedulingLiveIT {
         System.out.println("PASS: test READ grants and production isolation");
 
         var expected = new OracleSchedulingReadRepository.Version(PROBE_ID, "0", "0", PROBE_ID, "0", "0");
-        assertThat(configuration.oracleSchedulingReadRepository(env).read(PROBE_ID, expected).status())
+        assertThat(new OracleSchedulingConfiguration().oracleSchedulingReadRepository(env).read(PROBE_ID, expected).status())
                 .isEqualTo("ACCESS_DENIED");
         var testRepository = new OracleSchedulingReadRepository(jdbc, transaction,
                 session -> PROBE_ID.equals(session) ? Optional.of(Map.of(PATIENT, "synthetic-subject")) : Optional.empty(),
@@ -126,7 +121,16 @@ class OracleSchedulingLiveIT {
         System.out.println("PASS: formal scope denied; synthetic probe returned DATA_INCOMPLETE / SESSION_MISSING");
     }
 
-    private static void verifySession(JdbcOperations jdbc) {
+    static javax.sql.DataSource readerDataSource(StandardEnvironment env) {
+        assertThat(env.getActiveProfiles()).containsExactly(PROFILE);
+        assertThat(URL.equals(env.getProperty("SCHEDULER_ORACLE_URL"))).as("approved local JDBC URL").isTrue();
+        assertThat(READER.equals(env.getProperty("SCHEDULER_ORACLE_USERNAME"))).as("test reader").isTrue();
+        assertThat(env.getProperty("SCHEDULER_ORACLE_SCHEMA")).isEqualTo(SCHEMA.name());
+
+        return new OracleSchedulingConfiguration().schedulingDataSource(env);
+    }
+
+    static void verifySession(JdbcOperations jdbc) {
         var flags = jdbc.queryForObject("""
                 SELECT CASE WHEN UPPER(SYS_CONTEXT('USERENV','DB_NAME')) = 'ORCL'
                   AND LOWER(SYS_CONTEXT('USERENV','DB_UNIQUE_NAME')) = 'orcl'
@@ -141,7 +145,7 @@ class OracleSchedulingLiveIT {
         assertThat(flags).as("expected non-DBA Oracle test session").isEqualTo(1);
     }
 
-    private static void verifyGrants(JdbcOperations jdbc) {
+    static void verifyGrants(JdbcOperations jdbc) {
         assertThat(jdbc.queryForList("SELECT PRIVILEGE FROM SESSION_PRIVS", String.class))
                 .containsExactly("CREATE SESSION");
         assertThat(jdbc.queryForList("SELECT ROLE FROM SESSION_ROLES", String.class)).isEmpty();
@@ -184,7 +188,7 @@ class OracleSchedulingLiveIT {
         });
     }
 
-    private static void assertOracleError(DataAccessException error, Integer... codes) {
+    static void assertOracleError(DataAccessException error, Integer... codes) {
         assertThat(error).as("Oracle rejected the probe").isNotNull();
         assertThat(error.getCause()).isInstanceOfSatisfying(SQLException.class,
                 cause -> assertThat(cause.getErrorCode()).isIn(List.of(codes)));

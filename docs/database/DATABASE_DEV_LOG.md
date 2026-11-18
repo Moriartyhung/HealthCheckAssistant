@@ -89,3 +89,15 @@
 - 以 5fce636 開始，重新核對 62 筆 fixture、expected.json 與 SQL 產物。Oracle 19c 交易控制已做靜態審查，本機 Listener 可連通。登入、28 表空庫狀態及實際匯入仍待以既有測試帳號逐階段確認。
 - 原版 Reader SQL 僅驗證 MAIN_AB。本輪補齊 MAIN_ABC、GAP_A，合計 36 組 SQL 的筆數或雜湊斷言，空結果明確核對為 0 筆。資料來源、預期雜湊、Owner 匯入與 Owner 驗收 SQL 維持原版。
 - 離線重現與回滾檢查通過。Maven 384 項通過、0 失敗、28 項跳過。實機結果會在人工執行確認後追加。 [逐階段驗收](../v2/phase-02b/health-check-test/synthetic-scheduling/README.md)
+
+## 2026-11-18　Phase 02F4C Oracle 合成匯入實機驗收
+
+- 使用者以 SQL Developer 完成 Oracle 19c 的四階段驗收。`01_preflight.sql` 確認既有測試 owner、有效結構及 28 張空表。`02_import.sql` 成功匯入並提交 SYNTH-02F4C-R1，共 62 筆，分布於 22 張表。
+- Owner 的 `03_verify_owner.sql` 通過全部 28 張表的筆數與 SHA-256 比對。批次來源 SHA-256 為 `737C815094E645489502A26D63740C5BD2B2A123F20FE5EBC09CDC3BC6FD3957`。
+- Reader 的 `04_verify_reader.sql` 通過 MAIN_AB、MAIN_ABC、GAP_A 各 12 組查詢，共 36 組，以及既有 14 表 READ 授權和正式 Schema 零列探測拒絕。四階段的 PL/SQL 程序均完成。合成批次保留於 HEALTH_CHECK_TEST。 [四階段驗收](../v2/phase-02b/health-check-test/synthetic-scheduling/README.md)
+
+## 2026-11-18　Phase 02F4C Java 非空庫與並行快照驗收準備
+
+- 以 d8af121 為基準加入 OracleSchedulingPopulatedIT，使用既有獨立 Reader DataSource 比對已驗收的三個 scope、36 組 Java projection 的筆數與同一份 expected.json 所載 SHA-256，並核對欄位型別、時間、版次、ID、別名、現有排程輸入記錄及缺件／拒絕行為。
+- 並行觀察入口僅使用 Reader。Owner 腳本預設未核准，只允許固定合成批次的三筆既有列按舊值與固定鍵更新或回復。回復後以原版 03 重新驗證全部 28 張表的筆數與 SHA-256。
+- 以 SQLite 模擬 Owner 更新與回復。重複套用與不符舊值均拒絕，故意造成第三筆失敗時前兩筆同時回滾。Maven 排程與需求離線回歸 386 項通過、0 失敗、30 項跳過。Java 非空庫實機及並行寫入未執行，並行寫入待另行核准。 [Java 驗收與回復手冊](../v2/phase-02b/health-check-test/synthetic-scheduling/java-acceptance.md)
