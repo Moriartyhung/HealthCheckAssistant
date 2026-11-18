@@ -133,6 +133,22 @@ class RealPythonCpsatIntegrationTest {
         assertFalse(outcome.resultReturned());
     }
 
+    @Test void realSolveWithInconsistentReportedObjectiveIsRejected() throws Exception {
+        var outcome = execute(probe("""
+                def mismatched_objective(cp, model):
+                    run = run_cp_sat(cp, model)
+                    run.objective_value += 2
+                    return run
+                outcome = solve_bytes(data, runner=mismatched_objective)
+                """), BUDGET);
+        assertEquals(RESULT_REJECTED, outcome.status(), outcome.code());
+        assertEquals("PYTHON_CHECK_FAILED", outcome.code());
+        var reply = result(outcome);
+        assertEquals("CHECK_FAILED", reply.path("resultStatus").asText());
+        assertEquals("OPTIMAL", reply.at("/solver/solveStatus").asText());
+        assertTrue(reply.path("assignments").isEmpty());
+    }
+
     @Test void deadlineDuringCliLaunchOrSolve() {
         var outcome = execute(cli(), Duration.ofMillis(1));
         assertEquals(SOLVER_TIMEOUT, outcome.status());
