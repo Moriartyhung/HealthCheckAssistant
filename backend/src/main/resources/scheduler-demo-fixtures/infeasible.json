@@ -1,0 +1,878 @@
+{
+  "input": {
+    "contractVersion": "hc-scheduler/0.2-proposal",
+    "hashProfile": "JCS-SHA256-V1",
+    "correlationId": "SYN-BENCH-R1-INFEASIBLE-005-B5",
+    "snapshotId": "SYN-BENCH-R1-INFEASIBLE-005",
+    "snapshotHash": "d4312637ece2e7a04f56b3ed21b83e8021f3aef5568c334d605dd3cc66d2391b",
+    "payload": {
+      "dataClass": "SYNTHETIC",
+      "scenarioId": "SYN-BENCH-R1-INFEASIBLE-005",
+      "capturedAt": "2099-01-01T15:59:00Z",
+      "time": {
+        "unit": "SECOND",
+        "tickSec": 1,
+        "epochAt": "2099-01-02T00:00:00.123456+08:00",
+        "horizonSec": 14400,
+        "timezoneRegion": "Asia/Taipei"
+      },
+      "session": {
+        "sessionId": "9007199254740993",
+        "rulesetId": "2",
+        "mode": "LIVE",
+        "status": "OPEN",
+        "startsAt": "2099-01-02T00:00:00.123456+08:00",
+        "endsAt": "2099-01-02T04:00:00.123456+08:00",
+        "rowVersion": "1",
+        "stateRev": "7",
+        "activeCalRev": "1"
+      },
+      "ruleset": {
+        "rulesetId": "2",
+        "versionCode": "SYN-BENCH-R1",
+        "status": "APPROVED",
+        "rowVersion": "1",
+        "source": {
+          "reference": "SYN-BENCH-R1-CATALOG",
+          "revision": "1",
+          "generation": "1",
+          "contentHash": "2550c9f6e756015bfb5f060480a88b36d8827172d75ba63d5119f179c83af140",
+          "approvalStatus": "SYNTHETIC_TEST_ONLY"
+        }
+      },
+      "calendar": {
+        "sessionId": "9007199254740993",
+        "rulesetId": "2",
+        "calRev": "1",
+        "rowVersion": "1",
+        "status": "PUBLISHED",
+        "source": {
+          "reference": "SYN-BENCH-R1-CALENDAR",
+          "revision": "1",
+          "generation": "1",
+          "contentHash": "6732284157d0bbd57164948b30a39df4820c7f2231ecb07675a634bef3b67cf0",
+          "approvalStatus": "SYNTHETIC_TEST_ONLY"
+        }
+      },
+      "revisionVector": {
+        "sessionRowVersion": "1",
+        "stateRev": "7",
+        "rulesetRowVersion": "1",
+        "calendarRev": "1",
+        "calendarRowVersion": "1",
+        "scopeGeneration": "1",
+        "writerGeneration": "1",
+        "observationRevision": "1",
+        "lockRevision": "1",
+        "policyRevision": "1"
+      },
+      "policies": {
+        "scheduling": {
+          "reference": "SYN-BENCH-R1-SCHEDULING",
+          "revision": "1",
+          "generation": "1",
+          "contentHash": "cf2e7812c7fee3b9f8bcecba770a45c92bb355878d63615346781cb1810ced46",
+          "approvalStatus": "SYNTHETIC_TEST_ONLY"
+        },
+        "objective": {
+          "reference": "SYN-BENCH-R1-OBJECTIVE",
+          "revision": "1",
+          "generation": "1",
+          "contentHash": "4a28512f6e28cd6b3168dcdda244f18ac38350c7067c9d87b18003076e0d165c",
+          "approvalStatus": "SYNTHETIC_TEST_ONLY"
+        },
+        "travel": {
+          "reference": "SYN-BENCH-R1-TRAVEL",
+          "revision": "1",
+          "generation": "1",
+          "contentHash": "d57923cb87a4e56606cf4cf8c24976feed76bd15145604401155b4ff43d21889",
+          "approvalStatus": "SYNTHETIC_TEST_ONLY"
+        },
+        "alias": {
+          "reference": "SYN-ALIAS",
+          "revision": "1",
+          "contentHash": "050b2746bbd21c46d73f24ef95358dffc1f938a137eef22db6d73d91ca2de901",
+          "generation": "1",
+          "approvalStatus": "SYNTHETIC_TEST_ONLY"
+        },
+        "selection": {
+          "reference": "SYN-SELECTION",
+          "revision": "1",
+          "contentHash": "db76e93ff3e2adfbfa1cd3542e26bfab38045187ca3a1667debffeb8266d0700",
+          "generation": "1",
+          "approvalStatus": "SYNTHETIC_TEST_ONLY"
+        }
+      },
+      "visits": [
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "visitId": "1000",
+          "subjectRef": "SYN-BENCH-R1-SUBJECT-1000",
+          "occurrenceNo": "1",
+          "status": "PLANNED",
+          "flowMode": "ADVANCED",
+          "mobilityProfile": "WALK",
+          "rowVersion": "1",
+          "releaseSec": 0,
+          "dueSec": 14400,
+          "initialObservation": {
+            "locationId": "10",
+            "atSec": 0,
+            "source": {
+              "reference": "SYN-BENCH-R1-OBS-1000",
+              "revision": "1",
+              "generation": "1",
+              "contentHash": "b02142cd29164fbce519c3ddbf440d83b80b8d3d5ed63dda981cd669e2f26a71",
+              "approvalStatus": "SYNTHETIC_TEST_ONLY"
+            }
+          },
+          "demandSource": {
+            "reference": "SYN-BENCH-R1-DEMAND-1000",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "8139a6bd180fa25a6fc5274f09a9e9821a7cc8cdbba8faa516d71f8cdf12ede9",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY",
+            "catalogHash": "2550c9f6e756015bfb5f060480a88b36d8827172d75ba63d5119f179c83af140",
+            "policyRef": "SYN-BENCH-R1-DEMAND",
+            "policyHash": "07a08edfbbf2ce5d95baff1381428c19df239c139bbb220d9c7829b66fdbd2f0"
+          }
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "visitId": "1001",
+          "subjectRef": "SYN-BENCH-R1-SUBJECT-1001",
+          "occurrenceNo": "1",
+          "status": "PLANNED",
+          "flowMode": "ADVANCED",
+          "mobilityProfile": "WALK",
+          "rowVersion": "1",
+          "releaseSec": 0,
+          "dueSec": 14400,
+          "initialObservation": {
+            "locationId": "11",
+            "atSec": 0,
+            "source": {
+              "reference": "SYN-BENCH-R1-OBS-1001",
+              "revision": "1",
+              "generation": "1",
+              "contentHash": "0194f5c3c173a46e17ee4a13b1da8095bc6798999f6358b580ab7027990fd748",
+              "approvalStatus": "SYNTHETIC_TEST_ONLY"
+            }
+          },
+          "demandSource": {
+            "reference": "SYN-BENCH-R1-DEMAND-1001",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "23f3c5c094a32b6aa17b3eda35473bb44c28c3b915c424d735e8b5ef17a09670",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY",
+            "catalogHash": "2550c9f6e756015bfb5f060480a88b36d8827172d75ba63d5119f179c83af140",
+            "policyRef": "SYN-BENCH-R1-DEMAND",
+            "policyHash": "07a08edfbbf2ce5d95baff1381428c19df239c139bbb220d9c7829b66fdbd2f0"
+          }
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "visitId": "1002",
+          "subjectRef": "SYN-BENCH-R1-SUBJECT-1002",
+          "occurrenceNo": "1",
+          "status": "PLANNED",
+          "flowMode": "ADVANCED",
+          "mobilityProfile": "WALK",
+          "rowVersion": "1",
+          "releaseSec": 0,
+          "dueSec": 14400,
+          "initialObservation": {
+            "locationId": "12",
+            "atSec": 0,
+            "source": {
+              "reference": "SYN-BENCH-R1-OBS-1002",
+              "revision": "1",
+              "generation": "1",
+              "contentHash": "564c52a6082e44a622ba5e5750c5d7e3d59ae1ca9e00a6e0151d22da1eff1bbc",
+              "approvalStatus": "SYNTHETIC_TEST_ONLY"
+            }
+          },
+          "demandSource": {
+            "reference": "SYN-BENCH-R1-DEMAND-1002",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "f5a61593dc3abd36452998aec776b883f4c8de9267f6ba5439bb180197cc9205",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY",
+            "catalogHash": "2550c9f6e756015bfb5f060480a88b36d8827172d75ba63d5119f179c83af140",
+            "policyRef": "SYN-BENCH-R1-DEMAND",
+            "policyHash": "07a08edfbbf2ce5d95baff1381428c19df239c139bbb220d9c7829b66fdbd2f0"
+          }
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "visitId": "1003",
+          "subjectRef": "SYN-BENCH-R1-SUBJECT-1003",
+          "occurrenceNo": "1",
+          "status": "PLANNED",
+          "flowMode": "ADVANCED",
+          "mobilityProfile": "WALK",
+          "rowVersion": "1",
+          "releaseSec": 0,
+          "dueSec": 14400,
+          "initialObservation": {
+            "locationId": "13",
+            "atSec": 0,
+            "source": {
+              "reference": "SYN-BENCH-R1-OBS-1003",
+              "revision": "1",
+              "generation": "1",
+              "contentHash": "6711be20f0c4622239c861d7ce9b36800dd84a6c70b65fc35828a92445b1e5c0",
+              "approvalStatus": "SYNTHETIC_TEST_ONLY"
+            }
+          },
+          "demandSource": {
+            "reference": "SYN-BENCH-R1-DEMAND-1003",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "6c8c1e70a130a9404a4bfbe9809077eb5e0d180bcfd7912af81eb00e40df9602",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY",
+            "catalogHash": "2550c9f6e756015bfb5f060480a88b36d8827172d75ba63d5119f179c83af140",
+            "policyRef": "SYN-BENCH-R1-DEMAND",
+            "policyHash": "07a08edfbbf2ce5d95baff1381428c19df239c139bbb220d9c7829b66fdbd2f0"
+          }
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "visitId": "1004",
+          "subjectRef": "SYN-BENCH-R1-SUBJECT-1004",
+          "occurrenceNo": "1",
+          "status": "PLANNED",
+          "flowMode": "ADVANCED",
+          "mobilityProfile": "WALK",
+          "rowVersion": "1",
+          "releaseSec": 0,
+          "dueSec": 14400,
+          "initialObservation": {
+            "locationId": "10",
+            "atSec": 0,
+            "source": {
+              "reference": "SYN-BENCH-R1-OBS-1004",
+              "revision": "1",
+              "generation": "1",
+              "contentHash": "b02142cd29164fbce519c3ddbf440d83b80b8d3d5ed63dda981cd669e2f26a71",
+              "approvalStatus": "SYNTHETIC_TEST_ONLY"
+            }
+          },
+          "demandSource": {
+            "reference": "SYN-BENCH-R1-DEMAND-1004",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "e14e20b3e74185aaac7a923cd9d7c5f46350e37845f8ac9946155f13cc440277",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY",
+            "catalogHash": "2550c9f6e756015bfb5f060480a88b36d8827172d75ba63d5119f179c83af140",
+            "policyRef": "SYN-BENCH-R1-DEMAND",
+            "policyHash": "07a08edfbbf2ce5d95baff1381428c19df239c139bbb220d9c7829b66fdbd2f0"
+          }
+        }
+      ],
+      "exams": [
+        {
+          "examDefId": "200",
+          "rulesetId": "2",
+          "examCode": "SYN-BENCH-R1-EXAM-00",
+          "kind": "SERVICE",
+          "flowRole": "NORMAL",
+          "fastingMode": "NONE",
+          "minFastSec": null
+        }
+      ],
+      "tasks": [
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "taskId": "2000",
+          "visitId": "1000",
+          "examDefId": "200",
+          "occurrenceNo": "1",
+          "variantCode": "GENERAL",
+          "required": true,
+          "selectionDecision": "SELECTED",
+          "selectionEvidenceRef": null,
+          "status": "PENDING",
+          "sourceKind": "LIVE",
+          "rowVersion": "1",
+          "earliestStartSec": 0,
+          "latestEndSec": 14400,
+          "completedSec": null
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "taskId": "2010",
+          "visitId": "1001",
+          "examDefId": "200",
+          "occurrenceNo": "1",
+          "variantCode": "GENERAL",
+          "required": true,
+          "selectionDecision": "SELECTED",
+          "selectionEvidenceRef": null,
+          "status": "PENDING",
+          "sourceKind": "LIVE",
+          "rowVersion": "1",
+          "earliestStartSec": 0,
+          "latestEndSec": 14400,
+          "completedSec": null
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "taskId": "2020",
+          "visitId": "1002",
+          "examDefId": "200",
+          "occurrenceNo": "1",
+          "variantCode": "GENERAL",
+          "required": true,
+          "selectionDecision": "SELECTED",
+          "selectionEvidenceRef": null,
+          "status": "PENDING",
+          "sourceKind": "LIVE",
+          "rowVersion": "1",
+          "earliestStartSec": 0,
+          "latestEndSec": 14400,
+          "completedSec": null
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "taskId": "2030",
+          "visitId": "1003",
+          "examDefId": "200",
+          "occurrenceNo": "1",
+          "variantCode": "GENERAL",
+          "required": true,
+          "selectionDecision": "SELECTED",
+          "selectionEvidenceRef": null,
+          "status": "PENDING",
+          "sourceKind": "LIVE",
+          "rowVersion": "1",
+          "earliestStartSec": 0,
+          "latestEndSec": 14400,
+          "completedSec": null
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "taskId": "2040",
+          "visitId": "1004",
+          "examDefId": "200",
+          "occurrenceNo": "1",
+          "variantCode": "GENERAL",
+          "required": true,
+          "selectionDecision": "SELECTED",
+          "selectionEvidenceRef": null,
+          "status": "PENDING",
+          "sourceKind": "LIVE",
+          "rowVersion": "1",
+          "earliestStartSec": 0,
+          "latestEndSec": 14400,
+          "completedSec": null
+        }
+      ],
+      "locations": [
+        {
+          "locationId": "10",
+          "rulesetId": "2"
+        },
+        {
+          "locationId": "11",
+          "rulesetId": "2"
+        },
+        {
+          "locationId": "12",
+          "rulesetId": "2"
+        },
+        {
+          "locationId": "13",
+          "rulesetId": "2"
+        }
+      ],
+      "stations": [
+        {
+          "checkpointId": "300",
+          "rulesetId": "2",
+          "locationId": "10",
+          "source": {
+            "reference": "SYN-BENCH-R1-STATION-300",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "63fc11197e6f76ed517e19699042d2888a2cd7372c81bc640fe9d4ae36d9bddc",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        }
+      ],
+      "offerings": [
+        {
+          "offeringId": "400",
+          "rulesetId": "2",
+          "examDefId": "200",
+          "checkpointId": "300",
+          "durationSec": 420,
+          "resourceDemand": 1,
+          "sourceMinutes": null,
+          "source": {
+            "reference": "SYN-BENCH-R1-OFFERING-400",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "e38492392222514e38de533e7fe94d723aa70035db76a5876973992f46706a76",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        }
+      ],
+      "capacityWindows": [
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "cpWindowId": "500",
+          "checkpointId": "300",
+          "calRev": "1",
+          "startSec": 0,
+          "endSec": 840,
+          "capacity": 1,
+          "source": {
+            "reference": "SYN-BENCH-R1-WINDOW-500",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "754809c0e64b4a1b6b2906804419ed111854e7fef66668496d787f9a2a4428d9",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        }
+      ],
+      "effectiveOfferWindows": [
+        {
+          "offeringId": "400",
+          "windowNo": "1",
+          "startSec": 0,
+          "endSec": 840,
+          "sourceWindowRefs": [
+            "500"
+          ]
+        }
+      ],
+      "travelEdges": [
+        {
+          "travelId": "600",
+          "fromLocationId": "10",
+          "toLocationId": "10",
+          "mobilityProfile": "WALK",
+          "selectedSec": 0,
+          "minSec": 0,
+          "maxSec": 0,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-600",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "1be2631041e85ac8f3de6f8d541f8993fed03a1f49f99b1786f8fc6dc59e54ec",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "601",
+          "fromLocationId": "10",
+          "toLocationId": "11",
+          "mobilityProfile": "WALK",
+          "selectedSec": 75,
+          "minSec": 75,
+          "maxSec": 75,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-601",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "f2479f160dace4b350995d73247505b19f2b844a31020191544634f86f393eed",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "602",
+          "fromLocationId": "10",
+          "toLocationId": "12",
+          "mobilityProfile": "WALK",
+          "selectedSec": 105,
+          "minSec": 105,
+          "maxSec": 105,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-602",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "e66efe7ffec6139f96bf4bf6222203ade0ce9e931e2c41a2531757c861e3af9e",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "603",
+          "fromLocationId": "10",
+          "toLocationId": "13",
+          "mobilityProfile": "WALK",
+          "selectedSec": 135,
+          "minSec": 135,
+          "maxSec": 135,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-603",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "2b4d73ffdb5645521451b46a2e8b601a3253af8790f5e1f1d4af5df0f224a55c",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "604",
+          "fromLocationId": "11",
+          "toLocationId": "10",
+          "mobilityProfile": "WALK",
+          "selectedSec": 90,
+          "minSec": 90,
+          "maxSec": 90,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-604",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "8e3080566ddd88171142c672fc1dc190c5069015194bb96e8d5e432f28c5825c",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "605",
+          "fromLocationId": "11",
+          "toLocationId": "11",
+          "mobilityProfile": "WALK",
+          "selectedSec": 0,
+          "minSec": 0,
+          "maxSec": 0,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-605",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "7fb816ad559a8889e43a3f0c8d9e2c4839b4baebc42c1df3c051e16687318951",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "606",
+          "fromLocationId": "11",
+          "toLocationId": "12",
+          "mobilityProfile": "WALK",
+          "selectedSec": 75,
+          "minSec": 75,
+          "maxSec": 75,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-606",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "0d555eab5ef0c5fa101df90f7c4019be2baccedc7f462bb1577a482b15819656",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "607",
+          "fromLocationId": "11",
+          "toLocationId": "13",
+          "mobilityProfile": "WALK",
+          "selectedSec": 105,
+          "minSec": 105,
+          "maxSec": 105,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-607",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "b7573671bef83cb1099687a0d8942bb124d713162718f3a5db130ea0f415af05",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "608",
+          "fromLocationId": "12",
+          "toLocationId": "10",
+          "mobilityProfile": "WALK",
+          "selectedSec": 120,
+          "minSec": 120,
+          "maxSec": 120,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-608",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "04832632fb3156060cf4a408432d40ce2023140989f06f9048df52ffa977115f",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "609",
+          "fromLocationId": "12",
+          "toLocationId": "11",
+          "mobilityProfile": "WALK",
+          "selectedSec": 90,
+          "minSec": 90,
+          "maxSec": 90,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-609",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "8c92bdb246c8bee7eab9c15e66f405b3b1d4530444443be2264742ae4ba499b2",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "610",
+          "fromLocationId": "12",
+          "toLocationId": "12",
+          "mobilityProfile": "WALK",
+          "selectedSec": 0,
+          "minSec": 0,
+          "maxSec": 0,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-610",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "dbff74ded8295787d1e1dea0082170a98683ceefcd188856a1ab49010bf0a430",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "611",
+          "fromLocationId": "12",
+          "toLocationId": "13",
+          "mobilityProfile": "WALK",
+          "selectedSec": 75,
+          "minSec": 75,
+          "maxSec": 75,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-611",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "987b4626ac4c486b1646fc975cf36b88760df437ba555ef06c5a31d723ddd2f6",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "612",
+          "fromLocationId": "13",
+          "toLocationId": "10",
+          "mobilityProfile": "WALK",
+          "selectedSec": 150,
+          "minSec": 150,
+          "maxSec": 150,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-612",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "8ea7876bd48dd030e045a6d11c1eab731c750b1fad9e3ea08b16c9fa8195a49a",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "613",
+          "fromLocationId": "13",
+          "toLocationId": "11",
+          "mobilityProfile": "WALK",
+          "selectedSec": 120,
+          "minSec": 120,
+          "maxSec": 120,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-613",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "2895a3d7f661236d4043457596921241dfeabe2f17f27898a833488b06c8b9f6",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "614",
+          "fromLocationId": "13",
+          "toLocationId": "12",
+          "mobilityProfile": "WALK",
+          "selectedSec": 90,
+          "minSec": 90,
+          "maxSec": 90,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-614",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "423259c7a30bb532597be98e55a593e9fe89287f82152362aa731530eca435f7",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        },
+        {
+          "travelId": "615",
+          "fromLocationId": "13",
+          "toLocationId": "13",
+          "mobilityProfile": "WALK",
+          "selectedSec": 0,
+          "minSec": 0,
+          "maxSec": 0,
+          "source": {
+            "reference": "SYN-BENCH-R1-TRAVEL-615",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "15746adfea8f58ae270a5c7696ae3c56c1d909a890b9575fc53e6522a80f58c4",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        }
+      ],
+      "constraints": [],
+      "softPreferences": [
+        {
+          "preferenceId": "81",
+          "type": "END_BY",
+          "taskIds": [
+            "2000",
+            "2010",
+            "2020",
+            "2030",
+            "2040"
+          ],
+          "targetSec": 2700,
+          "source": {
+            "reference": "SYN-BENCH-R1-END-BY",
+            "revision": "1",
+            "generation": "1",
+            "contentHash": "11924e66c44bf8f843d9a55df662270fc5163123cdecddae75873e6791b36483",
+            "approvalStatus": "SYNTHETIC_TEST_ONLY"
+          }
+        }
+      ],
+      "objective": {
+        "policyRef": "SYN-BENCH-R1-OBJECTIVE",
+        "direction": "MINIMIZE",
+        "aggregation": "WEIGHTED_SUM",
+        "components": [
+          {
+            "componentId": "MAKESPAN",
+            "unit": "SECOND",
+            "weight": "1"
+          },
+          {
+            "componentId": "END_BY:81",
+            "unit": "SECOND",
+            "weight": "2"
+          }
+        ]
+      },
+      "locks": [],
+      "initialObservationsComplete": true,
+      "executionMode": "INITIAL_PENDING_ONLY",
+      "run": {
+        "sessionId": "9007199254740993",
+        "rulesetId": "2",
+        "runId": "900",
+        "parentRunId": null,
+        "requiredCapabilities": [
+          "SECONDS",
+          "OCCURRENCE",
+          "CROSS_LOCATION_CANDIDATES",
+          "PRECEDENCE",
+          "CAPACITY_WINDOWS",
+          "UNSELECTED_OPTIONAL_EXCLUSION"
+        ],
+        "solverLimits": {
+          "wallTimeSec": 5,
+          "numWorkers": 1,
+          "randomSeed": 1,
+          "maxDeterministicTime": null
+        }
+      },
+      "candidates": [
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "candidateId": "5000",
+          "runId": "900",
+          "taskId": "2000",
+          "visitId": "1000",
+          "examDefId": "200",
+          "offeringId": "400",
+          "checkpointId": "300",
+          "locationId": "10",
+          "windowNo": "1",
+          "earliestSec": 0,
+          "latestEndSec": 840,
+          "durationSec": 420,
+          "resourceDemand": 1
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "candidateId": "5001",
+          "runId": "900",
+          "taskId": "2010",
+          "visitId": "1001",
+          "examDefId": "200",
+          "offeringId": "400",
+          "checkpointId": "300",
+          "locationId": "10",
+          "windowNo": "1",
+          "earliestSec": 0,
+          "latestEndSec": 840,
+          "durationSec": 420,
+          "resourceDemand": 1
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "candidateId": "5002",
+          "runId": "900",
+          "taskId": "2020",
+          "visitId": "1002",
+          "examDefId": "200",
+          "offeringId": "400",
+          "checkpointId": "300",
+          "locationId": "10",
+          "windowNo": "1",
+          "earliestSec": 0,
+          "latestEndSec": 840,
+          "durationSec": 420,
+          "resourceDemand": 1
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "candidateId": "5003",
+          "runId": "900",
+          "taskId": "2030",
+          "visitId": "1003",
+          "examDefId": "200",
+          "offeringId": "400",
+          "checkpointId": "300",
+          "locationId": "10",
+          "windowNo": "1",
+          "earliestSec": 0,
+          "latestEndSec": 840,
+          "durationSec": 420,
+          "resourceDemand": 1
+        },
+        {
+          "sessionId": "9007199254740993",
+          "rulesetId": "2",
+          "candidateId": "5004",
+          "runId": "900",
+          "taskId": "2040",
+          "visitId": "1004",
+          "examDefId": "200",
+          "offeringId": "400",
+          "checkpointId": "300",
+          "locationId": "10",
+          "windowNo": "1",
+          "earliestSec": 0,
+          "latestEndSec": 840,
+          "durationSec": 420,
+          "resourceDemand": 1
+        }
+      ]
+    },
+    "inputHash": "6d7d1e6a5bbe67706b6854eb9fb532d76be990c741efe887039179df07fbcbc4"
+  },
+  "visitDueSec": {
+    "1000": 2700,
+    "1001": 2700,
+    "1002": 2700,
+    "1003": 2700,
+    "1004": 2700
+  }
+}

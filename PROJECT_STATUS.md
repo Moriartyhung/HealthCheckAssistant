@@ -1,8 +1,16 @@
 # PROJECT_STATUS
 
+更新：2026-11-19（Asia/Taipei）
+
+## 目前進度：V2.1 本機合成排程展示
+
+- 新增受控 Spring Boot 展示 API 和獨立 Admin 排程頁。可執行合成情境、以相同輸入比較四種策略，並檢視 Java 驗算通過的站點甘特圖與受檢者明細。工作只保存在本機服務記憶體，結果維持 `NOT_PUBLISHED`。 [API 契約與操作](docs/v2/integration/v2_1_stage04_scheduler_demo.md)
+- 本機 HTTP、實際 CP-SAT 與前後端分層驗證的結果及實際瀏覽器缺口見 [整合驗收](docs/v2/integration/v2_1_stage04_scheduler_demo_acceptance.md)。
+- 正式資料來源維持 `ACCESS_DENIED`，正式求解、持久化、營運寫入及發布依原放行條件。
+
 更新：2026-11-18（Asia/Taipei）
 
-## 目前進度：Phase 02F4C 合成資料 Oracle 驗收完成
+## 歷史進度：Phase 02F4C 合成資料 Oracle 驗收完成
 
 - V2.0 的 DRAFT 場次與 readiness、Visit／Task 唯讀、測試用可信 scope、登記規劃及版本化需求匯入已有實作和分階段驗收。Phase 02F4C 在測試 Schema 通過 JDBC 空庫、非空庫、合成資料匯入、並行快照及全庫回復。62 筆合成資料保留於 HEALTH_CHECK_TEST。 [Phase 02F4C 結案](docs/v2/phase-02f/24_phase02f4c_oracle_closeout.md)
 - 正式 principal／scope／alias 與核定證據尚未接通，正式排程授權維持 ACCESS_DENIED。v0.2 排程已有離線合成契約及驗證，正式資料投影、求解試行、營運寫入與發布仍待審核。下一階段由 DBA、身分及業務責任人確認部署和可用性，再落實正式身分與證據的責任邊界。 [正式資料整合 Roadmap](docs/v2/integration/scheduler_v02_formal_integration_roadmap.md)

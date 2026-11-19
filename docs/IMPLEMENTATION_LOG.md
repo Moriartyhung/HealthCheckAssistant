@@ -1,3 +1,11 @@
+# V2.1 第四階段合成排程展示（2026-11-19 Asia/Taipei）
+
+- 以 `0e943a3` 為基準，在本機分支 `review/v2.1-scheduler-demo` 延伸 v0.3。Java 現有驗算器先固定請求與快照，並在同一條驗算路徑獨立計算共同等待、完成時間和逾時指標。
+- 新增本機展示專用的白名單及工作管理，採獨立 CSRF、單一 worker、重複工作重用及記憶體保留上限。Python 子程序沿用既有 Adapter，展示模式僅提供必要的執行環境變數。
+- 新增 Admin 排程頁。甘特圖以回傳的起訖秒數繪製，無解、逾時、驗算失敗與子程序錯誤各自顯示。既有 Admin 進度監控及 Staff／Patient 流程維持原路由。
+- 本機整合的第一輪查出三人 fixture 繼承了 10 秒上限，且展示路徑被列入既有 OpenAPI。將展示 fixture 重生為 5 秒並維持既有 OpenAPI 路徑集合。唯讀審查補上無解證明一致性及整數 worker 上限檢查。
+- [API 契約與執行方式](v2/integration/v2_1_stage04_scheduler_demo.md) · [整合驗收與規模結果](v2/integration/v2_1_stage04_scheduler_demo_acceptance.md)
+
 # Frontend Prototype v1 執行紀錄
 
 依 database/HealthCheckAssistant_Codex_Prompt.md 與使用者確認的十二項範圍實作。

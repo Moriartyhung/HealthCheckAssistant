@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -52,11 +53,26 @@ public final class PythonSubprocessSolverAdapter implements SolverAdapter {
     private final Path directory;
     private final List<String> command;
     private final Limits limits;
+    private final Map<String, String> isolatedEnvironment;
 
     public static PythonSubprocessSolverAdapter script(Path executable, Path directory, Path script, Limits limits) {
         Path cwd = directory.toAbsolutePath().normalize();
         return new PythonSubprocessSolverAdapter(executable, cwd,
                 List.of("--", cwd.resolve(script).normalize().toString()), limits);
+    }
+
+    /** Local exhibition subprocesses receive runtime paths only, without the server environment. */
+    public static PythonSubprocessSolverAdapter isolatedScript(Path executable, Path directory, Path script,
+                                                               Path prototypeSource, Limits limits) {
+        Path cwd = directory.toAbsolutePath().normalize();
+        var environment = new java.util.HashMap<String, String>();
+        for (String name : List.of("SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR")) {
+            String value = System.getenv(name);
+            if (value != null) environment.put(name, value);
+        }
+        if (prototypeSource != null) environment.put("PYTHONPATH", prototypeSource.toAbsolutePath().normalize().toString());
+        return new PythonSubprocessSolverAdapter(executable, cwd,
+                List.of("-B", "--", cwd.resolve(script).normalize().toString()), limits, Map.copyOf(environment));
     }
 
     public static PythonSubprocessSolverAdapter module(Path executable, Path directory, String module, Limits limits) {
@@ -67,6 +83,11 @@ public final class PythonSubprocessSolverAdapter implements SolverAdapter {
     }
 
     private PythonSubprocessSolverAdapter(Path executable, Path directory, List<String> entry, Limits limits) {
+        this(executable, directory, entry, limits, null);
+    }
+
+    private PythonSubprocessSolverAdapter(Path executable, Path directory, List<String> entry, Limits limits,
+                                         Map<String, String> isolatedEnvironment) {
         this.executable = executable.toAbsolutePath().normalize();
         if (java.io.File.separatorChar == '\\' && !this.executable.toString()
                 .toLowerCase(java.util.Locale.ROOT).endsWith(".exe")) {
@@ -77,6 +98,7 @@ public final class PythonSubprocessSolverAdapter implements SolverAdapter {
         arguments.addAll(entry);
         command = List.copyOf(arguments);
         this.limits = Objects.requireNonNull(limits);
+        this.isolatedEnvironment = isolatedEnvironment;
     }
 
     @Override
@@ -148,7 +170,12 @@ public final class PythonSubprocessSolverAdapter implements SolverAdapter {
     private Process startProcess() throws Unavailable, ProcessFailure {
         if (Files.notExists(executable)) throw new Unavailable();
         try {
-            return new ProcessBuilder(command).directory(directory.toFile()).start();
+            var builder = new ProcessBuilder(command).directory(directory.toFile());
+            if (isolatedEnvironment != null) {
+                builder.environment().clear();
+                builder.environment().putAll(isolatedEnvironment);
+            }
+            return builder.start();
         } catch (AccessDeniedException | SecurityException denied) {
             throw failure(Failure.SOLVER_START_DENIED);
         } catch (IOException unavailable) {

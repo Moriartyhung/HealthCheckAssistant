@@ -6,3 +6,6 @@ backend/mvnw text eol=lf
 
 # Runtime mirrors must match shared byte-exact scheduler schemas on every platform.
 backend/src/main/resources/scheduler-v02/*.json -text
+
+# Keep generated scheduler demo fixtures within the validated byte ceiling.
+backend/src/main/resources/scheduler-demo-fixtures/*.json text eol=lf

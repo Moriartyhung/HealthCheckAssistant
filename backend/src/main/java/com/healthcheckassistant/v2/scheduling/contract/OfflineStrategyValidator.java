@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.math.BigInteger;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -26,6 +28,12 @@ public final class OfflineStrategyValidator {
     private record Policy(Strategy strategy, Map<String, Long> due, Map<String, Long> foodCutoff,
                           BigInteger fastingWeight) {}
 
+    public record Metrics(BigInteger totalWaitingSec, String averageWaitingSec, long maxWaitingSec,
+                          long makespanSec, BigInteger totalTardinessSec, Integer tardyVisits) {}
+
+    public record Verified(JsonNode result, Metrics metrics) {}
+    public record BoundStatus(String status, String runtimeSec) {}
+
     private final StrictSchedulerJsonReader reader;
     private final SnapshotProjectionValidator snapshots;
 
@@ -42,33 +50,74 @@ public final class OfflineStrategyValidator {
     public SchedulerIndependentResultValidator.Verdict validate(byte[] requestBytes, byte[] resultBytes,
                                                                   String pinnedRequestHash) {
         try {
-            var request = StrictSchedulerJsonReader.parse(requestBytes);
-            fields(request, "INVALID_REQUEST", "contractVersion", "input", "policy", "requestHash");
-            require(VERSION.equals(text(request, "contractVersion")), "UNSUPPORTED_CONTRACT");
-            var unsigned = (ObjectNode) request.deepCopy();
-            unsigned.remove("requestHash");
-            String requestHash = SchedulerContractHashes.hash(unsigned);
-            require(requestHash.equals(text(request, "requestHash")) && requestHash.equals(pinnedRequestHash),
-                    "REQUEST_HASH_MISMATCH");
-            byte[] base = SchedulerContractHashes.canonical(request.get("input"));
-            var checked = snapshots.validateAndPin(base);
-            var input = checked.input();
-            verifyBaseObjective(input.payload());
-            var policy = readPolicy(request.get("policy"), input.payload());
+            prepare(requestBytes, pinnedRequestHash).verify(resultBytes);
+            return new SchedulerIndependentResultValidator.Verdict(true, null);
+        } catch (SchedulerContractException rejection) {
+            return new SchedulerIndependentResultValidator.Verdict(false, rejection.code());
+        }
+    }
 
+    public Prepared prepare(byte[] requestBytes, String pinnedRequestHash) {
+        var request = StrictSchedulerJsonReader.parse(requestBytes);
+        fields(request, "INVALID_REQUEST", "contractVersion", "input", "policy", "requestHash");
+        require(VERSION.equals(text(request, "contractVersion")), "UNSUPPORTED_CONTRACT");
+        var unsigned = (ObjectNode) request.deepCopy();
+        unsigned.remove("requestHash");
+        String requestHash = SchedulerContractHashes.hash(unsigned);
+        require(requestHash.equals(text(request, "requestHash")) && requestHash.equals(pinnedRequestHash),
+                "REQUEST_HASH_MISMATCH");
+        var checked = snapshots.validateAndPin(SchedulerContractHashes.canonical(request.get("input")));
+        var payload = checked.input().payload();
+        verifyBaseObjective(payload);
+        return new Prepared(requestHash, checked, readPolicy(request.get("policy"), payload));
+    }
+
+    public final class Prepared {
+        private final String requestHash;
+        private final SnapshotProjectionValidator.CheckedSnapshot checked;
+        private final Policy policy;
+
+        private Prepared(String requestHash, SnapshotProjectionValidator.CheckedSnapshot checked, Policy policy) {
+            this.requestHash = requestHash;
+            this.checked = checked;
+            this.policy = policy;
+        }
+
+        private JsonNode boundResult(byte[] resultBytes) {
             var response = StrictSchedulerJsonReader.parse(resultBytes);
             fields(response, "INVALID_STRATEGY_RESULT", "contractVersion", "requestHash", "publishStatus", "result");
             require(VERSION.equals(text(response, "contractVersion"))
                     && requestHash.equals(text(response, "requestHash")), "RESULT_BINDING_MISMATCH");
             require("NOT_PUBLISHED".equals(text(response, "publishStatus")), "RESULT_NOT_ACCEPTED");
-            var result = reader.readResult(SchedulerContractHashes.canonical(response.get("result")), input);
-            var document = result.document();
-            SchedulerIndependentResultValidator.verifySchedule(input.payload(), document);
-            verifyObjective(input.payload(), document, policy);
+            return reader.readResult(SchedulerContractHashes.canonical(response.get("result")), checked.input()).document();
+        }
+
+        /** Status of a bound reply. This never exposes any unverified assignments. */
+        public BoundStatus boundStatus(byte[] resultBytes) {
+            var document = boundResult(resultBytes);
+            String status = text(document, "resultStatus");
+            var solver = document.get("solver");
+            require(solver.at("/diagnostics/limits").equals(checked.input().payload().at("/run/solverLimits")),
+                    "RESULT_BINDING_MISMATCH");
+            if ("INFEASIBLE".equals(status) || "UNKNOWN".equals(status)) {
+                require(status.equals(text(solver, "solveStatus"))
+                                && "NOT_RUN".equals(text(document.get("pythonCheck"), "status"))
+                                && (!"INFEASIBLE".equals(status)
+                                    || "PROVEN_INFEASIBLE".equals(text(solver, "terminationReason"))),
+                        "RESULT_NOT_ACCEPTED");
+            }
             snapshots.requireUnchanged(checked);
-            return new SchedulerIndependentResultValidator.Verdict(true, null);
-        } catch (SchedulerContractException rejection) {
-            return new SchedulerIndependentResultValidator.Verdict(false, rejection.code());
+            return new BoundStatus(status,
+                    document.at("/solver/diagnostics/wallTimeSec").textValue());
+        }
+
+        public Verified verify(byte[] resultBytes) {
+            var document = boundResult(resultBytes);
+            var payload = checked.input().payload();
+            SchedulerIndependentResultValidator.verifySchedule(payload, document);
+            Metrics metrics = verifyObjective(payload, document, policy);
+            snapshots.requireUnchanged(checked);
+            return new Verified(document, metrics);
         }
     }
 
@@ -158,7 +207,7 @@ public final class OfflineStrategyValidator {
         return due;
     }
 
-    private static void verifyObjective(JsonNode payload, JsonNode result, Policy policy) {
+    private static Metrics verifyObjective(JsonNode payload, JsonNode result, Policy policy) {
         var routes = new HashMap<String, List<JsonNode>>();
         var byTask = SchedulerCandidateValidator.index(result.get("assignments"), "taskId");
         for (var row : byTask.values()) {
@@ -174,6 +223,8 @@ public final class OfflineStrategyValidator {
         BigInteger tardiness = BigInteger.ZERO;
         long maxWaiting = 0;
         long makespan = 0;
+        int tardyVisits = 0;
+        boolean comparableDue = policy.due().keySet().containsAll(routes.keySet());
         for (var entry : routes.entrySet()) {
             var route = entry.getValue();
             route.sort(Comparator.comparingLong(a -> sec(a, "startSec")));
@@ -192,8 +243,10 @@ public final class OfflineStrategyValidator {
             makespan = Math.max(makespan, end);
             maxWaiting = Math.max(maxWaiting, waiting);
             totalWaiting = totalWaiting.add(BigInteger.valueOf(waiting));
-            if (policy.strategy() == Strategy.MIN_TOTAL_TARDINESS) {
-                tardiness = tardiness.add(BigInteger.valueOf(Math.max(0, end - policy.due().get(entry.getKey()))));
+            if (comparableDue) {
+                long late = Math.max(0, end - policy.due().get(entry.getKey()));
+                tardiness = tardiness.add(BigInteger.valueOf(late));
+                if (late > 0) tardyVisits++;
             }
         }
         BigInteger primary = switch (policy.strategy()) {
@@ -219,6 +272,10 @@ public final class OfflineStrategyValidator {
             total = total.add(preference.multiply(policy.fastingWeight()));
         }
         SchedulerIndependentResultValidator.checkScore(solver, total);
+        String average = new BigDecimal(totalWaiting).divide(BigDecimal.valueOf(routes.size()), 3,
+                RoundingMode.HALF_UP).toPlainString();
+        return new Metrics(totalWaiting, average, maxWaiting, makespan,
+                comparableDue ? tardiness : null, comparableDue ? tardyVisits : null);
     }
 
     private static void checkComponent(JsonNode row, BigInteger value, BigInteger weight) {
