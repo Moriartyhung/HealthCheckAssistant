@@ -39,6 +39,10 @@ function formatRuntime(seconds: string | null) {
   return seconds === null ? '—' : Number(seconds).toFixed(3)
 }
 
+const gapPercent = new Intl.NumberFormat('en-US', {
+  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false,
+})
+
 function ErrorNotice({error}: {error: unknown}) {
   return <p className="v2-error" role="alert">
     {error instanceof SchedulerDemoError ? error.message : '排程操作失敗，請稍後再試。'}
@@ -212,7 +216,7 @@ function SchedulerJobResult({job, scenario}: {job: SchedulerJob; scenario: Sched
   return <>
     <span className="scheduler-result-status" role="status">求解工作已完成・未發布（{job.publicationStatus}）</span>
     {job.results.length > 1 && <Card className="scheduler-card">
-      <CardContent>
+      <CardContent className="scheduler-comparison-content">
         <h2>排程策略比較</h2>
         <Table aria-label="排程策略比較" className="scheduler-comparison">
           <TableHeader><TableRow>
@@ -222,14 +226,15 @@ function SchedulerJobResult({job, scenario}: {job: SchedulerJob; scenario: Sched
           </TableRow></TableHeader>
           <TableBody>{job.results.map(result => <TableRow key={result.objectiveType}>
             <TableCell>
-              <Button variant="outline" aria-pressed={selected.objectiveType === result.objectiveType} onClick={() => setSelection(result.objectiveType)}>
+              <Button className="scheduler-strategy-button" variant="outline" aria-pressed={selected.objectiveType === result.objectiveType} onClick={() => setSelection(result.objectiveType)}>
                 {strategyLabels[result.objectiveType]}
               </Button>
             </TableCell>
             <TableCell>{result.solverStatus}{result.errorCode && <small>{result.errorCode}</small>}</TableCell>
             <TableCell>{validationLabel(result)}</TableCell>
             {metrics.map(metric => <TableCell key={metric.field}>{acceptedMetrics(result)?.[metric.field] ?? '—'}</TableCell>)}
-            <TableCell>{formatRuntime(result.runtimeSec)}</TableCell><TableCell>{result.relativeGap ?? '—'}</TableCell>
+            <TableCell>{formatRuntime(result.runtimeSec)}</TableCell>
+            <TableCell className="scheduler-gap">{result.relativeGap === null ? '—' : gapPercent.format(Number(result.relativeGap))}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
       </CardContent>

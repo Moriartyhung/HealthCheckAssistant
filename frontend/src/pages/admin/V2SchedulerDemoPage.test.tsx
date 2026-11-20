@@ -128,6 +128,33 @@ it('shows all comparison strategies and hides rejected schedules when switching 
   expect(screen.getByText(/此結果未通過 Java 驗證/)).toBeTruthy()
 })
 
+it('formats comparison gaps and keeps all strategy labels in the horizontal scroll container', async () => {
+  const gaps = ['0.000000000000', '0.1742', '0.3529', null]
+  stubApi({[`/scenarios/${scenarioId}/comparisons`]: {...job, results:strategies.map((objectiveType, index) => ({
+    ...result, objectiveType, relativeGap:gaps[index],
+  }))}})
+  open()
+  const user = await connect()
+  await user.click(await screen.findByRole('button', {name:'比較四種策略'}))
+  const table = await screen.findByRole('table', {name:'排程策略比較'})
+  const rows = within(table).getAllByRole('row').slice(1)
+  expect(rows.map(row => row.lastElementChild?.textContent)).toEqual(['0.00%', '17.42%', '35.29%', '—'])
+  expect(screen.getByText(result.objectiveType)).toBeTruthy()
+  expect(screen.getByText('0.000000000000')).toBeTruthy()
+  const labels = ['最小化總等待時間', '最小化場次完工時間', '最小化最長等待時間', '最小化總逾期時間']
+  const strategyButtons = rows.map((row, index) => within(row).getByRole('button', {name:labels[index]}))
+  expect(strategyButtons.map(button => button.textContent)).toEqual(labels)
+
+  render(<style>{readFileSync('src/pages/admin/v2SchedulerDemo.css', 'utf8')}</style>)
+  const scrollContainer = table.parentElement!
+  expect(getComputedStyle(scrollContainer).overflowX).toBe('auto')
+  expect(getComputedStyle(scrollContainer).maxWidth).toBe('100%')
+  expect(getComputedStyle(rows[0].firstElementChild!).minWidth).toBe('12rem')
+  expect(getComputedStyle(strategyButtons[1]).whiteSpace).toBe('normal')
+  expect(getComputedStyle(strategyButtons[1]).height).toBe('auto')
+  expect(getComputedStyle(rows[0].lastElementChild!).whiteSpace).toBe('nowrap')
+})
+
 it.each([
   ['INFEASIBLE', null, '不適用', '沒有可行排程，無指派需要驗證。'],
   ['SOLVER_ERROR', 'SOLVER_UNAVAILABLE', '未執行', '求解器執行異常，無可展示的排程時段。'],
