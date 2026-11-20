@@ -114,3 +114,9 @@
 - 第二次依序完成。Reader 取得原始標頭並輸出 READY 後，使用者在獨立 Owner 連線提交三筆暫時變更。核對本機 Surefire 報告，原 Oracle 唯讀交易保留全部 12 組基線查詢，新交易取得同一次提交的完整新值，舊版次重讀被拒絕。1 項通過、0 失敗、0 錯誤、0 跳過，Maven BUILD SUCCESS。
 - 第二次 RESTORE 已提交三筆回復。Owner 的 03 確認全 28 張表回到原始筆數與 SHA-256。Reader 的 04 再次通過 MAIN_AB、MAIN_ABC、GAP_A 共 36 組查詢，正式 Schema 零列探測遭拒。SYNTH-02F4C-R1 的 62 筆資料保留在 HEALTH_CHECK_TEST 的 22 張表。本次 Owner 與 Reader SQL 結果依使用者回報。
 - 結案離線回歸 386 項通過、0 失敗、0 錯誤、27 項依設定跳過。正式授權維持 ACCESS_DENIED。Phase 02F4C 止於人工結案審查。 [最終驗收與技術限制](../v2/phase-02f/24_phase02f4c_oracle_closeout.md)
+
+## 2026-11-20（台灣時間）　V2.1 第四階段本機展示帳號準備
+
+- 已在專案外的私人檔案完成查重，追加本機排程展示帳號紀錄並保留原有內容。展示使用 `v2-local-dev`、`V2_READ,V2_PREVIEW` 與固定合成情境，服務限於 `127.0.0.1:8080`。
+- 待使用者在私人檔案填入至少 12 字元的測試密碼。後續啟動時以 PowerShell `Read-Host -AsSecureString` 輸入。
+- 本次僅準備本機紀錄。Spring Boot、Vite、Oracle 與瀏覽器操作均待人工確認。 [第四階段驗收](../v2/integration/v2_1_stage04_scheduler_demo_acceptance.md)
