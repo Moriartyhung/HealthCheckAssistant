@@ -6,7 +6,8 @@
 
 - 新增受控 Spring Boot 展示 API 和獨立 Admin 排程頁。可執行合成情境、以相同輸入比較四種策略，並檢視 Java 驗算通過的站點甘特圖與受檢者明細。工作只保存在本機服務記憶體，結果維持 `NOT_PUBLISHED`。 [API 契約與操作](docs/v2/integration/v2_1_stage04_scheduler_demo.md)
 - 使用者已在 Windows 11 Chrome 驗收基準 `7f1dcdf` 的本機登入、四策略最優值、相同 input hash、站點與受檢者時段、無解情境及原有 Admin 頁面入口。原有 Admin 資料查詢仍未在離線環境驗證。
-- 使用者已在 Windows 11 Chrome 複驗 `c5f7152` 的甘特圖、求解時間三位小數、無解提示、四策略與原有 Admin 導覽。比較表的百分比與策略欄排版已完成自動化驗收，待人工複驗。 [整合驗收](docs/v2/integration/v2_1_stage04_scheduler_demo_acceptance.md)
+- 使用者已在 Windows 11 Chrome 複驗甘特圖、三位小數求解時間、無解提示、四策略與原有 Admin 導覽，也確認桌面相對差距維持單行、桌面及窄視窗策略名稱完整，以及窄視窗可水平拖動。
+- 第四階段停在結案審核點。求解狀態單行修正已通過自動化驗收，待 Chrome 複驗。窄視窗最右欄完整截圖仍待補，求解中按鈕停用與子程序異常僅有自動化證據。第五階段待人工核定範圍。 [整合驗收](docs/v2/integration/v2_1_stage04_scheduler_demo_acceptance.md)
 - 正式資料來源維持 `ACCESS_DENIED`，正式求解、持久化、營運寫入及發布依原放行條件。
 
 更新：2026-11-18（Asia/Taipei）

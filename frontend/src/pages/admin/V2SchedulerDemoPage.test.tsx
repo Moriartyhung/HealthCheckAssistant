@@ -155,6 +155,29 @@ it('formats comparison gaps and keeps all strategy labels in the horizontal scro
   expect(getComputedStyle(rows[0].lastElementChild!).whiteSpace).toBe('nowrap')
 })
 
+it('keeps whole solver status codes visible in the scrollable comparison table', async () => {
+  const statuses = ['OPTIMAL', 'FEASIBLE', 'INFEASIBLE', 'SOLVER_ERROR']
+  stubApi({[`/scenarios/${scenarioId}/comparisons`]: {...job, results:strategies.map((objectiveType, index) => ({
+    ...result, objectiveType, solverStatus:statuses[index],
+    ...(index >= 2 && {javaValidation:'NOT_RUN', metrics:null, byVisit:[], byStation:[]}),
+    ...(index === 3 && {errorCode:'SOLVER_UNAVAILABLE'}),
+  }))}})
+  open()
+  const user = await connect()
+  await user.click(await screen.findByRole('button', {name:'比較四種策略'}))
+  const table = await screen.findByRole('table', {name:'排程策略比較'})
+  render(<style>{readFileSync('src/pages/admin/v2Readonly.css', 'utf8') + '\n' + readFileSync('src/pages/admin/v2SchedulerDemo.css', 'utf8')}</style>)
+  for (const status of statuses) {
+    const label = within(table).getByText(status)
+    expect(getComputedStyle(label).whiteSpace).toBe('nowrap')
+    expect(getComputedStyle(label).overflowWrap).toBe('normal')
+    expect(getComputedStyle(label.closest('td')!).minWidth).toBe('8.5rem')
+  }
+  expect(getComputedStyle(within(table).getByRole('columnheader', {name:'求解狀態'})).minWidth).toBe('8.5rem')
+  expect(getComputedStyle(table.parentElement!).overflowX).toBe('auto')
+  expect(getComputedStyle(within(table).getByText('SOLVER_UNAVAILABLE')).display).toBe('block')
+})
+
 it.each([
   ['INFEASIBLE', null, '不適用', '沒有可行排程，無指派需要驗證。'],
   ['SOLVER_ERROR', 'SOLVER_UNAVAILABLE', '未執行', '求解器執行異常，無可展示的排程時段。'],

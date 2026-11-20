@@ -220,7 +220,9 @@ function SchedulerJobResult({job, scenario}: {job: SchedulerJob; scenario: Sched
         <h2>排程策略比較</h2>
         <Table aria-label="排程策略比較" className="scheduler-comparison">
           <TableHeader><TableRow>
-            <TableHead scope="col">策略</TableHead><TableHead scope="col">求解狀態</TableHead><TableHead scope="col">Java 驗證</TableHead>
+            <TableHead scope="col">策略</TableHead>
+            <TableHead scope="col" className="scheduler-status-column">求解狀態</TableHead>
+            <TableHead scope="col">Java 驗證</TableHead>
             {metrics.map(metric => <TableHead scope="col" key={metric.field}>{metric.label}（{metric.unit}）</TableHead>)}
             <TableHead scope="col">求解時間（秒）</TableHead><TableHead scope="col">相對差距</TableHead>
           </TableRow></TableHeader>
@@ -230,7 +232,10 @@ function SchedulerJobResult({job, scenario}: {job: SchedulerJob; scenario: Sched
                 {strategyLabels[result.objectiveType]}
               </Button>
             </TableCell>
-            <TableCell>{result.solverStatus}{result.errorCode && <small>{result.errorCode}</small>}</TableCell>
+            <TableCell className="scheduler-status-column">
+              <span className="scheduler-status-code">{result.solverStatus}</span>
+              {result.errorCode && <small>{result.errorCode}</small>}
+            </TableCell>
             <TableCell>{validationLabel(result)}</TableCell>
             {metrics.map(metric => <TableCell key={metric.field}>{acceptedMetrics(result)?.[metric.field] ?? '—'}</TableCell>)}
             <TableCell>{formatRuntime(result.runtimeSec)}</TableCell>
