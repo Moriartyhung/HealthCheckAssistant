@@ -3,6 +3,8 @@ import {afterEach, beforeEach, expect, it, vi} from 'vitest'
 import {cleanup, render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {MemoryRouter} from 'react-router-dom'
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
+import {readFileSync} from 'node:fs'
 import {App} from '../../App'
 
 const route = '/admin/v2/scheduler-demo'
@@ -13,7 +15,7 @@ const strategies = ['MIN_TOTAL_WAITING_TIME', 'MIN_MAKESPAN', 'MIN_MAX_WAITING_T
 const scenarios = [{id: scenarioId, label: '合成流程', sessionLabel: '測試場次', visitCount: 1, horizonSec: 100}]
 const assignment = {visitId:'V01', taskId:'T01', checkpointId:'S01', examCode:'EXAM', startSec:25, endSec:75, orderNo:'1'}
 const result = {
-  objectiveType: strategies[0], solverStatus:'OPTIMAL', objectiveValue:'25', bestBound:'25', relativeGap:'0', runtimeSec:'0.05',
+  objectiveType: strategies[0], solverStatus:'OPTIMAL', objectiveValue:'25', bestBound:'25', relativeGap:'0', runtimeSec:'0.050567891',
   inputHash:'a'.repeat(64), javaValidation:'PASSED', publicationStatus:'NOT_PUBLISHED', errorCode:null,
   metrics:{totalWaitingSec:25, averageWaitingSec:'25', maxWaitingSec:25, makespanSec:75, totalTardinessSec:0, tardyVisits:0},
   byVisit:[{id:'V01', label:'合成受檢者', assignments:[assignment]}],
@@ -33,6 +35,7 @@ function stubApi(overrides: Record<string, unknown> = {}) {
     ...overrides,
   }
   const fetcher = vi.fn(async (url: string, init: RequestInit) => {
+    if (url === '/api/admin/progress') return Response.json([])
     if (!init.signal || !url.startsWith(api) || !(url.slice(api.length) in bodies)) throw Error(`unexpected request ${url}`)
     const body = bodies[url.slice(api.length)]
     return body instanceof Response ? body : Response.json(body)
@@ -42,7 +45,8 @@ function stubApi(overrides: Record<string, unknown> = {}) {
 }
 
 function open() {
-  return render(<MemoryRouter initialEntries={[route]}><App/></MemoryRouter>)
+  const client = new QueryClient({defaultOptions:{queries:{retry:false}}})
+  return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[route]}><App/></MemoryRouter></QueryClientProvider>)
 }
 
 async function connect() {
@@ -79,7 +83,20 @@ it('authorizes only scheduler-demo calls and plots validated service intervals i
   expect(within(visitTable).getByText('75')).toBeTruthy()
   await user.click(screen.getByRole('button', {name:'依站點'}))
   expect(screen.getByText('合成站點')).toBeTruthy()
-  expect(screen.getByRole('listitem', {name:/EXAM.*25.*75/})).toBeTruthy()
+  const stationInterval = screen.getByRole('listitem', {name:/EXAM.*25.*75/})
+  const bar = within(stationInterval).getByRole('button')
+  await user.click(bar)
+  const detail = screen.getByText(/EXAM · 25–75 秒 · 受檢者 V01 · 站點 S01/)
+  expect(stationInterval.parentElement?.nextElementSibling).toBe(detail)
+  const globalCss = readFileSync('src/index.css', 'utf8')
+  const schedulerCss = readFileSync('src/pages/admin/v2SchedulerDemo.css', 'utf8')
+  const globalButtonRule = globalCss.match(/^button \{.*\}/m)?.[0]
+  const barButtonRule = schedulerCss.match(/\.scheduler-interval button\s*\{[^{}]+\}/)?.[0]
+  expect(globalButtonRule).toBeDefined()
+  expect(barButtonRule).toBeDefined()
+  render(<style>{[globalButtonRule, barButtonRule].join('\n')}</style>)
+  expect(getComputedStyle(screen.getByRole('button', {name:'依站點'})).minHeight).toBe('48px')
+  expect(getComputedStyle(bar).minHeight).toBe('0px')
 
   const post = fetcher.mock.calls.find(([, init]) => init.method === 'POST')
   expect(post?.[0]).toBe(`${api}/scenarios/${scenarioId}/runs/MIN_TOTAL_WAITING_TIME`)
@@ -103,10 +120,45 @@ it('shows all comparison strategies and hides rejected schedules when switching 
   expect(within(table).getAllByRole('row')).toHaveLength(5)
   expect(within(table).getByRole('columnheader', {name:'求解時間（秒）'})).toBeTruthy()
   expect(within(table).getByRole('columnheader', {name:'相對差距'})).toBeTruthy()
+  expect(within(table).getAllByText('0.051')).toHaveLength(4)
+  expect(within(table).queryByText(result.runtimeSec)).toBeNull()
   await user.click(within(table).getByRole('button', {name:'最小化場次完工時間'}))
   expect(screen.getAllByText('VALIDATION_FAILED').length).toBeGreaterThan(0)
   expect(screen.queryByRole('listitem', {name:/EXAM/})).toBeNull()
   expect(screen.getByText(/此結果未通過 Java 驗證/)).toBeTruthy()
+})
+
+it.each([
+  ['INFEASIBLE', null, '不適用', '沒有可行排程，無指派需要驗證。'],
+  ['SOLVER_ERROR', 'SOLVER_UNAVAILABLE', '未執行', '求解器執行異常，無可展示的排程時段。'],
+  ['TIMEOUT', 'SOLVER_TIMEOUT', '未執行', '求解逾時，無可展示的排程時段。'],
+  ['UNKNOWN', null, '未執行', '求解器未能判定是否有可行排程。'],
+])('explains %s without exposing assignments or treating it as a validation rejection', async (solverStatus, errorCode, validationLabel, message) => {
+  stubApi({[`/jobs/${jobId}`]: {...job, results:[{
+    ...result, solverStatus, javaValidation:'NOT_RUN', errorCode, metrics:null, byVisit:[], byStation:[],
+  }]}})
+  open()
+  const user = await connect()
+  await user.click(await screen.findByRole('button', {name:'執行策略'}))
+  expect(await screen.findByText(message)).toBeTruthy()
+  expect(screen.getByText(solverStatus)).toBeTruthy()
+  if (errorCode) expect(screen.getByText(errorCode)).toBeTruthy()
+  expect(screen.getByText('Java 驗證').nextElementSibling?.textContent).toBe(validationLabel)
+  expect(screen.queryByText(/此結果未通過 Java 驗證/)).toBeNull()
+  expect(screen.queryByRole('heading', {name:'排程時間軸'})).toBeNull()
+  expect(screen.queryByRole('table', {name:'受檢者排程明細'})).toBeNull()
+})
+
+it('keeps the original Admin navigation and progress route available', async () => {
+  stubApi()
+  open()
+  const user = userEvent.setup()
+  await screen.findByRole('heading', {name:'V2 排程展示'})
+  const admin = screen.getByRole('link', {name:/當日進度總覽/})
+  expect(admin.getAttribute('href')).toBe('/admin')
+  await user.click(admin)
+  expect(await screen.findByRole('heading', {name:'當日健檢進度'})).toBeTruthy()
+  expect(await screen.findByText('當日沒有受檢者')).toBeTruthy()
 })
 
 it('rejects a comparison response spanning different input hashes', async () => {
@@ -131,6 +183,13 @@ it('aborts an in-flight job request when leaving and clears credentials on reent
   fetcher.mockImplementationOnce(() => new Promise(() => {}))
   await user.click(await screen.findByRole('button', {name:'執行策略'}))
   await waitFor(() => expect(fetcher.mock.calls[3]).toBeDefined())
+  expect(screen.getByText('正在求解並等待 Java 驗證…')).toBeTruthy()
+  for (const name of ['執行策略', '比較四種策略']) {
+    const button = screen.getByRole<HTMLButtonElement>('button', {name})
+    expect(button.disabled).toBe(true)
+    await user.click(button)
+  }
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(1)
   const signal = fetcher.mock.calls[3][1].signal
   expect(signal?.aborted).toBe(false)
   page.unmount()

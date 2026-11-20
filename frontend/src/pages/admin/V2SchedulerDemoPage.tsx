@@ -23,6 +23,21 @@ const metrics: {field: keyof SchedulerMetrics; label: string; unit: string}[] = 
   {field:'tardyVisits', label:'逾期受檢者', unit:'人'},
 ]
 const validationLabels = {PASSED:'通過', REJECTED:'拒絕', NOT_RUN:'未執行'}
+const noScheduleMessages: Record<string, string> = {
+  INFEASIBLE: '沒有可行排程，無指派需要驗證。',
+  CHECK_FAILED: '此結果未通過 Java 驗證，無可展示的排程時段。',
+  SOLVER_ERROR: '求解器執行異常，無可展示的排程時段。',
+  TIMEOUT: '求解逾時，無可展示的排程時段。',
+  UNKNOWN: '求解器未能判定是否有可行排程。',
+}
+
+function validationLabel(result: SchedulerResult) {
+  return result.solverStatus === 'INFEASIBLE' ? '不適用' : validationLabels[result.javaValidation]
+}
+
+function formatRuntime(seconds: string | null) {
+  return seconds === null ? '—' : Number(seconds).toFixed(3)
+}
 
 function ErrorNotice({error}: {error: unknown}) {
   return <p className="v2-error" role="alert">
@@ -212,9 +227,9 @@ function SchedulerJobResult({job, scenario}: {job: SchedulerJob; scenario: Sched
               </Button>
             </TableCell>
             <TableCell>{result.solverStatus}{result.errorCode && <small>{result.errorCode}</small>}</TableCell>
-            <TableCell>{validationLabels[result.javaValidation]}</TableCell>
+            <TableCell>{validationLabel(result)}</TableCell>
             {metrics.map(metric => <TableCell key={metric.field}>{acceptedMetrics(result)?.[metric.field] ?? '—'}</TableCell>)}
-            <TableCell>{result.runtimeSec ?? '—'}</TableCell><TableCell>{result.relativeGap ?? '—'}</TableCell>
+            <TableCell>{formatRuntime(result.runtimeSec)}</TableCell><TableCell>{result.relativeGap ?? '—'}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
       </CardContent>
@@ -227,8 +242,8 @@ function SchedulerResultDetail({result, horizon}: {result: SchedulerResult; hori
   const values = acceptedMetrics(result)
   const details: [string, string | null][] = [
     ['策略代碼', result.objectiveType], ['求解狀態', result.solverStatus], ['目標值', result.objectiveValue],
-    ['最佳界限', result.bestBound], ['相對差距', result.relativeGap], ['執行時間（秒）', result.runtimeSec],
-    ['Java 驗證', validationLabels[result.javaValidation]], ['發布狀態', `未發布（${result.publicationStatus}）`],
+    ['最佳界限', result.bestBound], ['相對差距', result.relativeGap], ['執行時間（秒）', formatRuntime(result.runtimeSec)],
+    ['Java 驗證', validationLabel(result)], ['發布狀態', `未發布（${result.publicationStatus}）`],
     ['輸入雜湊', result.inputHash],
   ]
   if (result.errorCode) details.push(['錯誤代碼', result.errorCode])
@@ -241,7 +256,7 @@ function SchedulerResultDetail({result, horizon}: {result: SchedulerResult; hori
           <dt>{metric.label}</dt><dd>{values[metric.field]} <small>{metric.unit}</small></dd>
         </div>)}</dl>}
         <dl className="scheduler-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
-        {result.javaValidation !== 'PASSED' && <p role="status">此結果未通過 Java 驗證，無可展示的排程時段。</p>}
+        {result.javaValidation !== 'PASSED' && <p role="status">{noScheduleMessages[result.solverStatus]}</p>}
       </CardContent>
     </Card>
     {values && <>
