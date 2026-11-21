@@ -3,11 +3,13 @@ import type {FormEvent} from 'react'
 import {CalendarDays, ChartNoAxesGantt, FlaskConical, Play} from 'lucide-react'
 import {createSchedulerDemoApi, SchedulerDemoError, strategyLabels} from '../../api/v2SchedulerDemoApi'
 import type {
-  SchedulerAssignment, SchedulerGroup, SchedulerJob, SchedulerMetrics, SchedulerResult, SchedulerScenario, SchedulerStrategy,
+  SchedulerGroup, SchedulerJob, SchedulerMetrics, SchedulerResult, SchedulerScenario, SchedulerStrategy,
 } from '../../api/v2SchedulerDemoApi'
 import {v2LocalEnabled} from '../../api/v2ReadonlyApi'
 import {Button} from '../../components/ui/button'
 import {Card, CardContent} from '../../components/ui/card'
+import {SchedulerTimeline} from './SchedulerTimeline'
+import {V2SchedulerDynamicDemo} from './V2SchedulerDynamicDemo'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../../components/ui/table'
 import './v2Readonly.css'
 import './v2SchedulerDemo.css'
@@ -201,6 +203,7 @@ function SchedulerWorkspace({api, disconnect, expire}: {api: Api; disconnect: ()
       </CardContent>
     </Card>
     {scenario && job && <SchedulerJobResult job={job} scenario={scenario}/>}
+    {catalog && <V2SchedulerDynamicDemo api={api.dynamic} strategies={catalog.strategies} expire={expire}/>}
   </>
 }
 
@@ -299,65 +302,4 @@ function VisitScheduleDetail({visits}: {visits: SchedulerGroup[]}) {
       </Table>
     </CardContent>
   </Card>
-}
-
-function lanesFor(assignments: SchedulerAssignment[]) {
-  const lanes: SchedulerAssignment[][] = []
-  for (const item of [...assignments].sort((a, b) => a.startSec - b.startSec || a.taskId.localeCompare(b.taskId))) {
-    const available = lanes.find(lane => lane[lane.length - 1].endSec <= item.startSec)
-    if (available) available.push(item)
-    else lanes.push([item])
-  }
-  return lanes
-}
-
-function SchedulerTimeline({result, extent}: {result: SchedulerResult; extent: number}) {
-  const [view, setView] = useState<'visit' | 'station'>('visit')
-  const groups = view === 'visit' ? result.byVisit : result.byStation
-  const ticks = Array.from({length:5}, (_, index) => String(Math.round(extent * index / 4)))
-  const available = groups.some(group => group.assignments.length > 0)
-  return <Card className="scheduler-card">
-    <CardContent>
-      <div className="scheduler-section-heading">
-        <h2>排程時間軸</h2>
-        <div className="scheduler-view-switch" role="group" aria-label="時間軸檢視">
-          <Button variant="outline" aria-pressed={view === 'visit'} onClick={() => setView('visit')}>依受檢者</Button>
-          <Button variant="outline" aria-pressed={view === 'station'} onClick={() => setView('station')}>依站點</Button>
-        </div>
-      </div>
-      {available ? <>
-        <p className="hint">從場次起點顯示至最後一項檢查完成。選取色條可查看起訖秒數。</p>
-        <div className="scheduler-timeline-scroll" tabIndex={0} role="region" aria-label={view === 'visit' ? '受檢者排程時間軸' : '站點排程時間軸'}>
-          <div className="scheduler-timeline">
-            <div className="scheduler-timeline-row scheduler-axis" aria-hidden="true">
-              <span>{view === 'visit' ? '受檢者' : '站點'}</span>
-              <div>{ticks.map((tick, index) => <span key={index} style={{left:`${index * 25}%`}}>{tick}{index === 4 && ' 秒'}</span>)}</div>
-            </div>
-            {groups.map(group => <TimelineRow group={group} horizon={extent} key={group.id}/>)}
-          </div>
-        </div>
-      </> : <p role="status">此結果沒有可顯示的服務時段。</p>}
-    </CardContent>
-  </Card>
-}
-
-function TimelineRow({group, horizon}: {group: SchedulerGroup; horizon: number}) {
-  const [selection, setSelection] = useState<SchedulerAssignment | null>(null)
-  return <div className="scheduler-timeline-row">
-    <div className="scheduler-row-label">{group.label}</div>
-    <div>
-      {lanesFor(group.assignments).map((lane, index) => <ul className="scheduler-track" key={index} aria-label={group.label}>
-        {lane.map(item => {
-          const label = `${item.examCode}，${item.startSec} 到 ${item.endSec} 秒`
-          return <li key={item.taskId} aria-label={label} className="scheduler-interval"
-            style={{left:`${item.startSec / horizon * 100}%`, width:`${(item.endSec - item.startSec) / horizon * 100}%`}}>
-            <button type="button" aria-label={label} title={label} onClick={() => setSelection(item)}>{item.examCode}</button>
-          </li>
-        })}
-      </ul>)}
-      {selection && <p className="scheduler-interval-detail" role="status">
-        {selection.examCode} · {selection.startSec}–{selection.endSec} 秒 · 受檢者 {selection.visitId} · 站點 {selection.checkpointId} · 順序 {selection.orderNo}
-      </p>}
-    </div>
-  </div>
 }

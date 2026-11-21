@@ -18,8 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -56,17 +54,25 @@ final class SchedulerDemoService implements AutoCloseable {
     private final SolverAdapter solver;
     private final long ttl;
     private final Map<String, Slot> jobs = new LinkedHashMap<>();
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
-        var thread = new Thread(task, "scheduler-demo");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final SchedulerDemoWorker worker;
+    private final boolean ownsWorker;
     private Slot active;
 
     SchedulerDemoService(DemoScenarioCatalog catalog, SolverAdapter solver, Duration ttl) {
+        this(catalog, solver, ttl, new SchedulerDemoWorker(), true);
+    }
+
+    SchedulerDemoService(DemoScenarioCatalog catalog, SolverAdapter solver, Duration ttl, SchedulerDemoWorker worker) {
+        this(catalog, solver, ttl, worker, false);
+    }
+
+    private SchedulerDemoService(DemoScenarioCatalog catalog, SolverAdapter solver, Duration ttl,
+                                 SchedulerDemoWorker worker, boolean ownsWorker) {
         this.catalog = catalog;
         this.solver = solver;
         this.ttl = ttl.toNanos();
+        this.worker = worker;
+        this.ownsWorker = ownsWorker;
     }
 
     List<DemoScenarioCatalog.Label> scenarios() {
@@ -83,12 +89,12 @@ final class SchedulerDemoService implements AutoCloseable {
             if (slot.key.equals(key) && (slot == active || reusable(slot, now))) return slot.job;
         }
         if (active != null) throw new V2ApiException(429, "SCHEDULER_BUSY", "目前已有排程求解工作");
-        if (jobs.size() >= MAX_JOBS) jobs.remove(jobs.keySet().iterator().next());
         String jobId = UUID.randomUUID().toString();
         var slot = new Slot(key, new Job(jobId, scenarioId, "RUNNING", List.of(), NOT_PUBLISHED));
+        worker.start(() -> run(slot, scenario, strategy == null ? STRATEGIES : List.of(strategy)));
+        if (jobs.size() >= MAX_JOBS) jobs.remove(jobs.keySet().iterator().next());
         jobs.put(jobId, slot);
         active = slot;
-        worker.submit(() -> run(slot, scenario, strategy == null ? STRATEGIES : List.of(strategy)));
         return slot.job;
     }
 
@@ -120,6 +126,7 @@ final class SchedulerDemoService implements AutoCloseable {
                 slot.finishedAt = System.nanoTime();
                 slot.job = new Job(slot.job.id(), slot.job.scenarioId(), "COMPLETED", List.copyOf(results), NOT_PUBLISHED);
                 active = null;
+                worker.finish();
             }
         }
     }
@@ -206,6 +213,6 @@ final class SchedulerDemoService implements AutoCloseable {
     }
 
     @Override public void close() {
-        worker.shutdownNow();
+        if (ownsWorker) worker.close();
     }
 }

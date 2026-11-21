@@ -1,4 +1,5 @@
 import {v2LocalEnabled} from './v2ReadonlyApi'
+import {createDynamicDemoApi} from './v2SchedulerDynamicDemoApi'
 
 export const strategyLabels = {
   MIN_TOTAL_WAITING_TIME: '最小化總等待時間',
@@ -61,7 +62,7 @@ export interface SchedulerJob {
 }
 
 export class SchedulerDemoError extends Error {
-  constructor(public readonly status: number) {
+  constructor(public readonly status: number, public readonly code?: string, public readonly operation?: 'submit') {
     const descriptions: Record<number, string> = {
       0: '無法連線至本機排程服務。請確認後端與 Vite 代理設定。',
       400: '排程請求無效。請重新選擇情境與策略後再試。',
@@ -152,14 +153,27 @@ function pauseBetweenPolls(signal: AbortSignal) {
   })
 }
 
+let schedulerRequests = Promise.resolve()
+
+function untilAbort<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason)
+    if (signal.aborted) abort()
+    else signal.addEventListener('abort', abort, {once: true})
+    void pending.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+  })
+}
+
 export function createSchedulerDemoApi(username: string, password: string) {
   if (!v2LocalEnabled()) throw new SchedulerDemoError(403)
   const bytes = new TextEncoder().encode(`${username}:${password}`)
   const authorization = `Basic ${btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))}`
 
-  async function request(path: string, signal: AbortSignal, csrf?: string): Promise<unknown> {
+  async function send(path: string, signal: AbortSignal, extra?: HeadersInit, csrf?: string): Promise<unknown> {
     if (!v2LocalEnabled()) throw new SchedulerDemoError(403)
-    const headers = new Headers({Accept:'application/json', Authorization:authorization})
+    const headers = new Headers(extra)
+    headers.set('Accept', 'application/json')
+    headers.set('Authorization', authorization)
     if (csrf !== undefined) headers.set('X-HC-SCHEDULER-CSRF', csrf)
     let response: Response
     try {
@@ -171,7 +185,11 @@ export function createSchedulerDemoApi(username: string, password: string) {
       if (signal.aborted) throw error
       throw new SchedulerDemoError(0)
     }
-    if (!response.ok) throw new SchedulerDemoError(response.status)
+    if (!response.ok) {
+      const body: unknown = await response.json().catch(() => null)
+      const code = record(body) && typeof body.code === 'string' && /^[A-Z_]+$/.test(body.code) ? body.code : undefined
+      throw new SchedulerDemoError(response.status, code, csrf === undefined ? undefined : 'submit')
+    }
     try {
       return await response.json()
     } catch {
@@ -179,7 +197,29 @@ export function createSchedulerDemoApi(username: string, password: string) {
     }
   }
 
+  // Authenticated scheduler GETs can clear the shared cookie, including from another tab.
+  function enqueue(path: string, signal: AbortSignal, headers?: HeadersInit, post = false) {
+    const sendRequest = async () => {
+      signal.throwIfAborted()
+      if (!post) return send(path, signal, headers)
+      const csrf = await send('/csrf', signal)
+      if (!record(csrf) || !string(csrf.token)) throw invalidResponse()
+      signal.throwIfAborted()
+      return send(path, signal, headers, csrf.token)
+    }
+    const dispatch = () => untilAbort(sendRequest(), signal)
+    if (typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function') {
+      return navigator.locks.request('hc-v2-scheduler-demo', {signal}, dispatch)
+    }
+    const pending = schedulerRequests.then(dispatch)
+    schedulerRequests = pending.then(() => undefined, () => undefined)
+    return untilAbort(pending, signal)
+  }
+  const request = (path: string, signal: AbortSignal, headers?: HeadersInit) => enqueue(path, signal, headers)
+  const submit = (path: string, signal: AbortSignal, headers?: HeadersInit) => enqueue(path, signal, headers, true)
+
   return {
+    dynamic: createDynamicDemoApi(request, submit, pauseBetweenPolls, invalidResponse),
     async catalog(signal: AbortSignal) {
       const [scenarios, strategies] = await Promise.all([request('/scenarios', signal), request('/strategies', signal)])
       if (!Array.isArray(scenarios) || !scenarios.every(scenario) || new Set(scenarios.map(item => item.id)).size !== scenarios.length
@@ -191,11 +231,9 @@ export function createSchedulerDemoApi(username: string, password: string) {
       if (!id(scenario.id) || (compare ? strategies.length !== Object.keys(strategyLabels).length : !strategies.includes(selected))) {
         throw new SchedulerDemoError(400)
       }
-      const csrf = await request('/csrf', signal)
-      if (!record(csrf) || !string(csrf.token)) throw invalidResponse()
       const path = `/scenarios/${encodeURIComponent(scenario.id)}${compare ? '/comparisons' : `/runs/${selected}`}`
       const expected = compare ? strategies : [selected]
-      let job = readJob(await request(path, signal, csrf.token), scenario, expected)
+      let job = readJob(await submit(path, signal), scenario, expected)
       while (job.status === 'RUNNING') {
         await pauseBetweenPolls(signal)
         job = readJob(await request(`/jobs/${job.id}`, signal), scenario, expected, job.id)
