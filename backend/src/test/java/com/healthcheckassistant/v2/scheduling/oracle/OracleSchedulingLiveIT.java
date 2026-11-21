@@ -7,6 +7,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.ResultSetExtractor;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
@@ -163,7 +164,7 @@ class OracleSchedulingLiveIT {
                 .map(table -> SCHEMA.name() + "." + table + ":TABLE:READ:" + READER + ":NO").toList());
     }
 
-    private static void verifyProjection(NamedParameterJdbcTemplate jdbc, Connection connection, String sql,
+    static void verifyProjection(NamedParameterJdbcOperations jdbc, Connection connection, String sql,
                                          Map<String, ?> parameters, String projection) {
         jdbc.query(SCHEMA.qualify(sql), parameters, (ResultSetExtractor<Void>) result -> {
             assertThat(DataSourceUtils.getTargetConnection(result.getStatement().getConnection()))

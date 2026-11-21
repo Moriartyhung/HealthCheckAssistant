@@ -5,11 +5,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.datasource.DataSourceUtils;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -35,13 +38,15 @@ class OracleSchedulingPopulatedIT {
             assertThat(connection.getMetaData().getDatabaseMajorVersion()).isEqualTo(19);
         }
         var jdbc = new NamedParameterJdbcTemplate(dataSource);
-        verifyReader(dataSource, jdbc);
+        boolean testSchemaOnly = Boolean.getBoolean("scheduler.oracle.populated.testSchemaOnly");
+        verifyReader(dataSource, jdbc, testSchemaOnly);
         var scenarios = OracleSchedulingFixture.load();
         for (var entry : scenarios.entrySet()) {
             var scenario = entry.getValue();
             var result = repository(dataSource, jdbc, scenario).read(scenario.sessionId(), scenario.version());
             var facts = OracleSchedulingFixture.assertBaseline(scenario, result);
             verifyInputRecords(entry.getKey(), facts);
+            if (testSchemaOnly) verifyWindowAndTravelProjection(facts);
             System.out.println("PASS: " + entry.getKey() + " (12 Java projections and scheduling input records)");
         }
 
@@ -68,15 +73,77 @@ class OracleSchedulingPopulatedIT {
     }
 
     static void verifyReader(DataSource dataSource, NamedParameterJdbcOperations jdbc) {
+        verifyReader(dataSource, jdbc, false);
+    }
+
+    private static void verifyReader(DataSource dataSource, NamedParameterJdbcOperations jdbc, boolean testSchemaOnly) {
         OracleSchedulingReadRepository.readOnlyTransaction(dataSource).executeWithoutResult(status -> {
             var sql = jdbc.getJdbcOperations();
             OracleSchedulingLiveIT.verifySession(sql);
             OracleSchedulingLiveIT.verifyGrants(sql);
+            if (testSchemaOnly) {
+                verifyReadOnlyProjectionMetadata(dataSource, jdbc);
+                System.out.println("PASS: test Reader grants and 12 zero-row projections in one read-only transaction");
+                status.setRollbackOnly();
+                return;
+            }
             var probe = catchThrowableOfType(DataAccessException.class,
                     () -> sql.queryForObject("SELECT COUNT(*) FROM HEALTH_CHECK.HC_SESSION WHERE 1=0", Long.class));
             OracleSchedulingLiveIT.assertOracleError(probe, 942, 1031);
             status.setRollbackOnly();
         });
+    }
+
+    private static void verifyReadOnlyProjectionMetadata(DataSource dataSource, NamedParameterJdbcOperations jdbc) {
+        assertThat(TransactionSynchronizationManager.isCurrentTransactionReadOnly()).isTrue();
+        var probeId = new BigDecimal("9999999999999999999");
+        var parameters = Map.of("session", probeId, "ruleset", probeId, "calendar", probeId,
+                "patients", List.of("SYN02F4C-P01"));
+        var connection = DataSourceUtils.getConnection(dataSource);
+        try {
+            OracleSchedulingLiveIT.verifyProjection(jdbc, connection,
+                    zeroRows(OracleSchedulingReadRepository.SESSION), parameters, OracleSchedulingLiveIT.HEADER);
+            for (var relation : OracleSchedulingReadRepository.Relation.values()) {
+                OracleSchedulingLiveIT.verifyProjection(jdbc, connection, zeroRows(relation.sql), parameters,
+                        OracleSchedulingLiveIT.PROJECTIONS.get(relation));
+            }
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
+    }
+
+    private static String zeroRows(String projection) {
+        return "SELECT * FROM (" + projection + ") WHERE 1 = 0";
+    }
+
+    private static void verifyWindowAndTravelProjection(OracleSchedulingReadRepository.Facts facts) {
+        var capacity = facts.rows().get(CAPACITY_WINDOWS);
+        if (!capacity.isEmpty()) {
+            assertThat(capacity.stream().map(Row::new)).allSatisfy(window ->
+                    assertThat(Duration.between(window.time("OPENS_AT"), window.time("CLOSES_AT")).toSeconds())
+                            .isEqualTo(7_200L));
+            var block = facts.rows().get(OracleSchedulingReadRepository.Relation.OFFERING_WINDOWS).stream()
+                    .map(Row::new).filter(window -> "BLOCK".equals(window.text("WINDOW_KIND")))
+                    .findFirst().orElseThrow();
+            var start = block.time("OPENS_AT");
+            var end = block.time("CLOSES_AT");
+            assertThat(Duration.between(start, end).toSeconds()).isEqualTo(1_800L);
+            assertThat(isInWindow(start, start, end)).isTrue();
+            assertThat(isInWindow(end.minusSeconds(1), start, end)).isTrue();
+            assertThat(isInWindow(end, start, end)).isFalse();
+        }
+        var edges = facts.rows().get(OracleSchedulingReadRepository.Relation.TRAVEL).stream().map(Row::new).toList();
+        assertThat(edges).hasSize(2).allSatisfy(edge -> {
+            assertThat(edge.text("RECORD_KIND")).isEqualTo("EDGE");
+            assertThat(edge.id("FROM_LOCATION_ID")).isNotEqualTo(edge.id("TO_LOCATION_ID"));
+            var reverse = edges.stream().filter(other -> other.id("TO_LOCATION_ID").equals(edge.id("FROM_LOCATION_ID"))
+                    && other.id("FROM_LOCATION_ID").equals(edge.id("TO_LOCATION_ID"))).findFirst().orElseThrow();
+            assertThat(edge.number("MIN_SEC")).isNotEqualTo(reverse.number("MIN_SEC"));
+        });
+    }
+
+    private static boolean isInWindow(OffsetDateTime time, OffsetDateTime start, OffsetDateTime end) {
+        return !time.isBefore(start) && time.isBefore(end);
     }
 
     static OracleSchedulingReadRepository repository(DataSource dataSource, NamedParameterJdbcOperations jdbc,
