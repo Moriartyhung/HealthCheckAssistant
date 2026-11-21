@@ -121,6 +121,10 @@ class OracleDynamicProjectionTest {
     }
 
     private static byte[] preparedSnapshot() throws IOException {
+        return preparedSnapshot(draft -> {});
+    }
+
+    static byte[] preparedSnapshot(java.util.function.Consumer<ObjectNode> change) throws IOException {
         var jdbc = mock(NamedParameterJdbcOperations.class);
         when(jdbc.queryForList(contains("FROM HEALTH_CHECK_TEST.HC_SESSION s"), anyMap())).thenReturn(List.of(
                 row("SESSION_ID", number(SESSION), "RULESET_ID", number("5"), "SESSION_ROW_VERSION", number("7"),
@@ -156,10 +160,12 @@ class OracleDynamicProjectionTest {
         assertEquals(OracleSchedulingFixture.INCOMPLETE, result.issues());
         assertFalse(result.toString().contains(PRIVATE_ID));
         verify(jdbc).queryForList(contains("t.RECORD_KIND = 'EDGE'"), anyMap());
-        return project(result.facts().orElseThrow());
+        var draft = project(result.facts().orElseThrow());
+        change.accept(draft);
+        return DynamicReplanFlow.prepare(JSON.writeValueAsBytes(draft));
     }
 
-    private static byte[] project(OracleSchedulingReadRepository.Facts rows) throws IOException {
+    private static ObjectNode project(OracleSchedulingReadRepository.Facts rows) throws IOException {
         var visit = rows.rows().get(VISITS).get(0);
         var header = rows.session();
         assertEquals("CHECKED_IN", visit.get("STATUS"));
@@ -283,7 +289,7 @@ class OracleDynamicProjectionTest {
         reference.addObject().put("taskId", FIRST).put("offeringId", OFFER).put("startSec", 20).put("endSec", 40);
         reference.addObject().put("taskId", SECOND).put("offeringId", NEXT_OFFER).put("startSec", 55).put("endSec", 75);
         ((ObjectNode) payload.path("objectivePolicy")).putObject("visitDueSec").put(VISIT, 110);
-        return DynamicReplanFlow.prepare(JSON.writeValueAsBytes(request));
+        return request;
     }
 
     @SafeVarargs

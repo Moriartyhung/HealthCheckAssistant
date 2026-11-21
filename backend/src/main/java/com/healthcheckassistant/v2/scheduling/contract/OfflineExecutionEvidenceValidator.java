@@ -13,12 +13,14 @@ import static com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSna
 final class OfflineExecutionEvidenceValidator {
     private OfflineExecutionEvidenceValidator() {}
 
-    static void verify(JsonNode payload, int nowSec) {
+    /** Returns the first execution estimate cutoff, or MAX_VALUE when none is active. */
+    static int verify(JsonNode payload, int nowSec) {
         var facts = Facts.read(payload);
         verifyBaseline(facts);
         var attempts = new HashSet<String>();
         var activeVisits = new HashSet<String>();
         boolean queued = false;
+        int earliestEstimateEndSec = Integer.MAX_VALUE;
         for (var entry : facts.tasks().entrySet()) {
             String taskId = entry.getKey();
             var task = entry.getValue();
@@ -28,7 +30,8 @@ final class OfflineExecutionEvidenceValidator {
             switch (state) {
                 case "QUEUED" -> queued = true;
                 case "IN_PROGRESS" -> {
-                    verifyActive(facts, task, observation, slot, nowSec);
+                    int expectedEndSec = verifyActive(facts, task, observation, slot, nowSec);
+                    earliestEstimateEndSec = Math.min(earliestEstimateEndSec, expectedEndSec);
                     conflict(attempts.add(text(observation, "attemptId")));
                     conflict(activeVisits.add(text(task, "visitId")));
                 }
@@ -87,6 +90,7 @@ final class OfflineExecutionEvidenceValidator {
             check(!terminal(from) || terminal(to),
                     "POLICY_UNRESOLVED", "TERMINAL_PRECEDENCE_UNRESOLVED", "policy");
         }
+        return earliestEstimateEndSec;
     }
 
     private static void verifyBaseline(Facts facts) {
@@ -120,16 +124,18 @@ final class OfflineExecutionEvidenceValidator {
         }
     }
 
-    private static void verifyActive(Facts facts, JsonNode task, JsonNode observation, JsonNode slot, int nowSec) {
+    private static int verifyActive(Facts facts, JsonNode task, JsonNode observation, JsonNode slot, int nowSec) {
         missing(observation != null && observation.path("attemptId").isTextual()
                         && observation.path("offeringId").isTextual()
                         && observation.path("actualStartSec").isIntegralNumber(),
                 "EXECUTION_HISTORY_MISSING", "executions");
         missing(observation.path("expectedEndSec").isIntegralNumber(), "EXECUTION_ESTIMATE_MISSING", "executions");
-        check(number(observation, "expectedEndSec") > Math.max(facts.cutoff(), nowSec),
+        int expectedEndSec = number(observation, "expectedEndSec");
+        check(expectedEndSec > Math.max(facts.cutoff(), nowSec),
                 "STALE_SNAPSHOT", "EXECUTION_ESTIMATE_INACTIVE", "executions");
         missing(slot != null, "FIXED_OCCUPANCY_MISSING", "executions");
         conflict("SELECTED".equals(text(task, "selectionDecision")) && observation.path("actualEndSec").isNull());
+        return expectedEndSec;
     }
 
     private static void verifyAnchor(Facts facts, JsonNode constraint, String side) {

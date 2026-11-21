@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import static com.healthcheckassistant.v2.scheduling.contract.DynamicReplanFlow.NOT_PUBLISHED;
 import static com.healthcheckassistant.v2.scheduling.contract.DynamicReplanFlow.REVISIONS;
 import static com.healthcheckassistant.v2.scheduling.contract.DynamicReplanVerifier.array;
 import static com.healthcheckassistant.v2.scheduling.contract.DynamicReplanVerifier.index;
@@ -54,6 +55,22 @@ public final class OfflineEvidenceSnapshotValidator {
 
     public record Receipt(String snapshotHash, String inputHash, String baseRevisionHash) {}
 
+    public record IntegrationResult(String outcome, String diagnostic, String javaValidation,
+                                    String dataClass, String publicationStatus, Receipt receipt) {}
+
+    private record ValidatedSnapshot(byte[] input, Manifest manifest, Instant epoch, Receipt receipt,
+                                     int earliestEstimateEndSec) {}
+
+    /** Preserves evidence diagnostics through the existing Stage 05 transport callback. */
+    private static final class IntegrationRefusal extends RuntimeException {
+        private final SchedulerContractException diagnostic;
+
+        IntegrationRefusal(SchedulerContractException diagnostic) {
+            super(diagnostic);
+            this.diagnostic = diagnostic;
+        }
+    }
+
     private final Clock clock;
     private final Source source;
     private final Map<String, Authority> authorities;
@@ -65,6 +82,55 @@ public final class OfflineEvidenceSnapshotValidator {
     }
 
     public Receipt validate(String sessionId, Mode mode) {
+        return validateSnapshot(sessionId, mode).receipt();
+    }
+
+    /** Rehearses the existing Stage 05 contract with exactly the bytes validated by the offline authority. */
+    public IntegrationResult integrate(String sessionId, Mode mode, DynamicReplanFlow stage05, Duration budget) {
+        Objects.requireNonNull(stage05);
+        Objects.requireNonNull(budget);
+        try {
+            var snapshot = validateSnapshot(sessionId, mode);
+            var result = stage05.solve(snapshot.input(), () -> liveEvidence(sessionId, snapshot), budget);
+            // Stage 05 has no post-transport callback when the adapter itself throws.
+            if (result.solverStatus() == null && Set.of("SOLVER_TIMEOUT", "SOLVER_ERROR").contains(result.outcome())) {
+                liveEvidence(sessionId, snapshot);
+            }
+            var receipt = switch (result.outcome()) {
+                case "CANDIDATE_READY", "NO_REMAINING_TASKS" -> snapshot.receipt();
+                default -> null;
+            };
+            return new IntegrationResult(result.outcome(), receipt == null ? result.outcome() : null,
+                    result.javaValidation(), "SYNTHETIC", result.publicationStatus(), receipt);
+        } catch (IntegrationRefusal refused) {
+            return integrationFailure(refused.diagnostic);
+        } catch (SchedulerContractException refused) {
+            return integrationFailure(refused);
+        }
+    }
+
+    private static IntegrationResult integrationFailure(SchedulerContractException failure) {
+        return new IntegrationResult(failure.status(), failure.code(), "NOT_RUN", null, NOT_PUBLISHED, null);
+    }
+
+    private DynamicReplanFlow.SnapshotEvidence liveEvidence(String sessionId, ValidatedSnapshot snapshot) {
+        try {
+            var current = source.current(sessionId);
+            Instant checkedAt = clock.instant();
+            verifyCurrentGrant(sessionId, snapshot.manifest(), current, checkedAt);
+            verifyUnchangedManifest(snapshot.manifest(), current, checkedAt);
+            var evidence = snapshotEvidence(snapshot.receipt(), snapshot.epoch(), checkedAt);
+            check(evidence.currentSec() < snapshot.earliestEstimateEndSec(),
+                    "STALE_SNAPSHOT", "EXECUTION_ESTIMATE_INACTIVE", "executions");
+            return evidence;
+        } catch (SchedulerContractException refused) {
+            throw new IntegrationRefusal(refused);
+        } catch (ArithmeticException invalid) {
+            throw new IntegrationRefusal(reject("INPUT_INVALID", "SNAPSHOT_TIME_INVALID", "snapshot"));
+        }
+    }
+
+    private ValidatedSnapshot validateSnapshot(String sessionId, Mode mode) {
         check(mode == Mode.SYNTHETIC && present(sessionId), "ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE", "scope");
         var before = source.current(sessionId);
         Instant readFrom = clock.instant();
@@ -72,28 +138,48 @@ public final class OfflineEvidenceSnapshotValidator {
         verifySourceScopes(before, readFrom);
         verifyManifest(before, readFrom);
 
-        byte[] raw = source.read(sessionId, before);
+        byte[] raw = null;
+        SchedulerContractException projectionFailure = null;
+        try {
+            raw = source.read(sessionId, before);
+        } catch (SchedulerContractException failure) {
+            projectionFailure = failure;
+        } catch (DynamicReplanVerifier.Refusal failure) {
+            projectionFailure = reject(failure.code(), failure.code(), "snapshot");
+        }
         byte[] frozen = raw == null || raw.length > DynamicReplanFlow.MAX_BYTES ? null : raw.clone();
         Instant readUntil = clock.instant();
         var after = source.current(sessionId);
         Instant checkedAt = clock.instant();
-        requireGrant(after, sessionId, checkedAt, "FORMAL_SCOPE_CHANGED");
-        check(before.grant().equals(after.grant()), "ACCESS_DENIED", "FORMAL_SCOPE_CHANGED", "scope");
-        verifySourceScopes(after, checkedAt);
+        verifyCurrentGrant(sessionId, before, after, checkedAt);
 
         try {
             JsonNode request = frozen == null ? null : StrictSchedulerJsonReader.parse(frozen);
             if (request != null) verifyRequestScope(request, sessionId);
-            verifyActiveProofs(after, checkedAt);
-            check(before.equals(after), "STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED", "snapshot");
+            if (projectionFailure != null && "ACCESS_DENIED".equals(projectionFailure.status())) {
+                throw projectionFailure;
+            }
+            verifyUnchangedManifest(before, after, checkedAt);
+            if (projectionFailure != null) throw projectionFailure;
             check(raw == null || frozen != null, "INPUT_INVALID", "SNAPSHOT_TOO_LARGE", "snapshot");
             check(request != null, "DATA_INCOMPLETE", "SNAPSHOT_EVIDENCE_MISSING", "snapshot");
-            return validateFrozen(request, before, readFrom, readUntil, checkedAt);
+            return validateFrozen(frozen, request, before, readFrom, readUntil, checkedAt);
         } catch (DynamicReplanVerifier.Refusal e) {
             throw reject(e.code(), e.code(), "snapshot");
         } catch (DateTimeException | ArithmeticException e) {
             throw reject("INPUT_INVALID", "SNAPSHOT_TIME_INVALID", "snapshot");
         }
+    }
+
+    private void verifyCurrentGrant(String sessionId, Manifest before, Manifest current, Instant now) {
+        requireGrant(current, sessionId, now, "FORMAL_SCOPE_CHANGED");
+        check(before.grant().equals(current.grant()), "ACCESS_DENIED", "FORMAL_SCOPE_CHANGED", "scope");
+        verifySourceScopes(current, now);
+    }
+
+    private static void verifyUnchangedManifest(Manifest before, Manifest current, Instant now) {
+        verifyActiveProofs(current, now);
+        check(before.equals(current), "STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED", "snapshot");
     }
 
     private static void requireGrant(Manifest manifest, String sessionId, Instant now, String code) {
@@ -214,8 +300,8 @@ public final class OfflineEvidenceSnapshotValidator {
         }
     }
 
-    private static Receipt validateFrozen(JsonNode request, Manifest manifest, Instant readFrom,
-                                          Instant readUntil, Instant checkedAt) {
+    private static ValidatedSnapshot validateFrozen(byte[] frozen, JsonNode request, Manifest manifest,
+                                                    Instant readFrom, Instant readUntil, Instant checkedAt) {
         int capturedSec = DynamicReplanFlow.validateEnvelope(request);
         var payload = request.path("payload");
         var facts = payload.path("facts");
@@ -236,11 +322,16 @@ public final class OfflineEvidenceSnapshotValidator {
 
         String revisionHash = SchedulerContractHashes.baseRevisionHash(facts);
         var epoch = OffsetDateTime.parse(text(facts.path("time"), "epochAt")).toInstant();
-        var nowSec = Math.toIntExact(Duration.between(epoch, checkedAt).getSeconds());
-        DynamicReplanFlow.verifyCurrent(request, capturedSec,
-                new DynamicReplanFlow.SnapshotEvidence(text(request, "inputHash"), revisionHash, nowSec, true));
-        OfflineExecutionEvidenceValidator.verify(payload, nowSec);
-        return new Receipt(text(request, "snapshotHash"), text(request, "inputHash"), revisionHash);
+        var receipt = new Receipt(text(request, "snapshotHash"), text(request, "inputHash"), revisionHash);
+        var evidence = snapshotEvidence(receipt, epoch, checkedAt);
+        DynamicReplanFlow.verifyCurrent(request, capturedSec, evidence);
+        int earliestEstimateEndSec = OfflineExecutionEvidenceValidator.verify(payload, evidence.currentSec());
+        return new ValidatedSnapshot(frozen, manifest, epoch, receipt, earliestEstimateEndSec);
+    }
+
+    private static DynamicReplanFlow.SnapshotEvidence snapshotEvidence(Receipt receipt, Instant epoch, Instant checkedAt) {
+        int currentSec = Math.toIntExact(Duration.between(epoch, checkedAt).getSeconds());
+        return new DynamicReplanFlow.SnapshotEvidence(receipt.inputHash(), receipt.baseRevisionHash(), currentSec, true);
     }
 
     private static void verifyBindings(Manifest manifest, JsonNode revisions, Map<String, JsonNode> rows) {

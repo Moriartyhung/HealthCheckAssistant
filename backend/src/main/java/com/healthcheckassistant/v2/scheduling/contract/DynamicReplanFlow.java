@@ -24,7 +24,7 @@ public final class DynamicReplanFlow {
     public static final String VERSION = "hc-scheduler-dynamic/0.1";
     private static final String PROFILE = "JCS-SHA256";
     private static final String FACTS_PROFILE = "hc-scheduler-dynamic-facts/0.1";
-    private static final String NOT_PUBLISHED = "NOT_PUBLISHED";
+    static final String NOT_PUBLISHED = "NOT_PUBLISHED";
     static final int MAX_BYTES = 512_000;
     static final Set<String> REVISIONS = Set.of("baseline", "session", "ruleset", "calendar", "demands",
             "executions", "observations", "locks", "travel", "policy", "scope");
