@@ -176,6 +176,11 @@ final class DynamicReplanVerifier {
     }
 
     static void verifyLocksAndHistory(Facts facts, Map<String, Assignment> assignments, String baselineRunId) {
+        verifyHistory(facts);
+        verifyHistoricalLocks(facts, assignments.keySet(), baselineRunId);
+    }
+
+    static void verifyHistory(Facts facts) {
         var attempts = new HashSet<String>();
         require(facts.tasks().keySet().containsAll(facts.history().keySet()), "CHECK_FAILED");
         for (var entry : facts.tasks().entrySet()) {
@@ -209,8 +214,11 @@ final class DynamicReplanVerifier {
                 require(expectedEnd == null && (start == null || end != null), "CHECK_FAILED");
             }
         }
+    }
+
+    static void verifyHistoricalLocks(Facts facts, Set<String> assignedTaskIds, String baselineRunId) {
         for (var entry : facts.locks().entrySet()) {
-            if (assignments.containsKey(entry.getKey())) continue;
+            if (assignedTaskIds.contains(entry.getKey())) continue;
             var task = lookup(facts.tasks(), entry.getKey());
             var observation = lookup(facts.history(), entry.getKey());
             var lock = entry.getValue();
@@ -228,6 +236,20 @@ final class DynamicReplanVerifier {
     private static boolean matches(Assignment row, JsonNode slot) {
         return row.offeringId().equals(text(slot, "offeringId")) && row.startSec() == number(slot, "startSec")
                 && row.endSec() == number(slot, "endSec");
+    }
+
+    static void verifyFixedAssignments(Facts facts, String baselineRunId) {
+        for (var entry : facts.fixed().entrySet()) {
+            String taskId = entry.getKey();
+            var task = lookup(facts.tasks(), taskId);
+            var slot = entry.getValue();
+            String offeringId = text(slot, "offeringId");
+            var offering = lookup(facts.offerings(), offeringId);
+            var assignment = new Assignment(taskId, text(task, "visitId"), number(task, "occurrenceNo"),
+                    null, offeringId, text(offering, "checkpointId"), number(slot, "startSec"),
+                    number(slot, "endSec"), 0, text(slot, "lockKind"));
+            verifyAssignment(facts, assignment, baselineRunId);
+        }
     }
 
     static CapacityConflict fixedCapacityConflict(JsonNode payload) {

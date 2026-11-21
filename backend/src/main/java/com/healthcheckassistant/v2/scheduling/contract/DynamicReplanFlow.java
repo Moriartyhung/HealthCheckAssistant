@@ -25,8 +25,8 @@ public final class DynamicReplanFlow {
     private static final String PROFILE = "JCS-SHA256";
     private static final String FACTS_PROFILE = "hc-scheduler-dynamic-facts/0.1";
     private static final String NOT_PUBLISHED = "NOT_PUBLISHED";
-    private static final int MAX_BYTES = 512_000;
-    private static final Set<String> REVISIONS = Set.of("baseline", "session", "ruleset", "calendar", "demands",
+    static final int MAX_BYTES = 512_000;
+    static final Set<String> REVISIONS = Set.of("baseline", "session", "ruleset", "calendar", "demands",
             "executions", "observations", "locks", "travel", "policy", "scope");
     private static final Set<String> PREFLIGHT_CODES = Set.of("DATA_INCOMPLETE", "STALE_SNAPSHOT",
             "POLICY_UNRESOLVED", "FIXED_ASSIGNMENT_CONFLICT", "ACCESS_DENIED", "INPUT_INVALID",
@@ -133,7 +133,7 @@ public final class DynamicReplanFlow {
         }
     }
 
-    private static int validateEnvelope(JsonNode request) {
+    static int validateEnvelope(JsonNode request) {
         exact(request, "contractVersion hashProfile correlationId snapshotId snapshotHash inputHash payload");
         require(VERSION.equals(text(request, "contractVersion")) && PROFILE.equals(text(request, "hashProfile")),
                 "UNSUPPORTED_CONTRACT");
@@ -209,7 +209,7 @@ public final class DynamicReplanFlow {
         return SchedulerContractHashes.hash(projection);
     }
 
-    private static void verifyCurrent(JsonNode request, int capturedSec, SnapshotEvidence live) {
+    static void verifyCurrent(JsonNode request, int capturedSec, SnapshotEvidence live) {
         require(live != null && live.authorized(), "ACCESS_DENIED");
         var facts = request.at("/payload/facts");
         var baseline = request.at("/payload/baseline");
