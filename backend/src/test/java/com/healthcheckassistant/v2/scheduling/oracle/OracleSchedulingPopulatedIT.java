@@ -94,7 +94,7 @@ class OracleSchedulingPopulatedIT {
         });
     }
 
-    private static void verifyReadOnlyProjectionMetadata(DataSource dataSource, NamedParameterJdbcOperations jdbc) {
+    static void verifyReadOnlyProjectionMetadata(DataSource dataSource, NamedParameterJdbcOperations jdbc) {
         assertThat(TransactionSynchronizationManager.isCurrentTransactionReadOnly()).isTrue();
         var probeId = new BigDecimal("9999999999999999999");
         var parameters = Map.of("session", probeId, "ruleset", probeId, "calendar", probeId,
@@ -116,7 +116,7 @@ class OracleSchedulingPopulatedIT {
         return "SELECT * FROM (" + projection + ") WHERE 1 = 0";
     }
 
-    private static void verifyWindowAndTravelProjection(OracleSchedulingReadRepository.Facts facts) {
+    static void verifyWindowAndTravelProjection(OracleSchedulingReadRepository.Facts facts) {
         var capacity = facts.rows().get(CAPACITY_WINDOWS);
         if (!capacity.isEmpty()) {
             assertThat(capacity.stream().map(Row::new)).allSatisfy(window ->
@@ -165,7 +165,7 @@ class OracleSchedulingPopulatedIT {
     }
 
     // Exercise the fields available to the existing draft records. Formal evidence remains absent.
-    private static void verifyInputRecords(String name, OracleSchedulingReadRepository.Facts facts) {
+    static void verifyInputRecords(String name, OracleSchedulingReadRepository.Facts facts) {
         var header = new Row(facts.session());
         var session = new SchedulingInput.Session(header.id("SESSION_ID"), header.id("RULESET_ID"),
                 header.text("SESSION_MODE"), header.text("SESSION_STATUS"), header.time("STARTS_AT"),
