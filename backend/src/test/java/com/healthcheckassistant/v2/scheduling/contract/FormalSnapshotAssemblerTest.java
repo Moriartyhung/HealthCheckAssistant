@@ -66,6 +66,14 @@ class FormalSnapshotAssemblerTest {
         reject("DATA_INCOMPLETE", "DEMAND_UNAPPROVED");
     }
 
+    @Test void rejectsMissingDemandSource() {
+        var ex = assertThrows(SchedulerContractException.class, () -> assembler(
+                session -> Optional.of(view()), query -> Optional.empty())
+                .assemble(SESSION, FormalSnapshotAssembler.Mode.SYNTHETIC));
+        assertEquals("DATA_INCOMPLETE", ex.status());
+        assertEquals("DEMAND_UNAPPROVED", ex.code());
+    }
+
     @Test void rejectsWrongPatientInDemand() {
         var ex = assertThrows(SchedulerContractException.class, () -> assembler(
                 session -> Optional.of(view()), q -> demand("SYN-OTHER")).assemble(SESSION, FormalSnapshotAssembler.Mode.SYNTHETIC));

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -129,14 +130,117 @@ class DynamicReplanIntegrationTest {
         assertTrue(result.assignments().isEmpty());
     }
 
+    @ParameterizedTest(name = "{1}")
+    @CsvSource({
+            "S01,POLICY_SOURCE_MISSING,DATA_INCOMPLETE",
+            "S01,POLICY_VERSION_MISSING,INPUT_INVALID",
+            "S03,LOCK_SET_INCOMPLETE,DATA_INCOMPLETE",
+            "S01,OBSERVATION_EXPIRED,STALE_SNAPSHOT",
+            "S01,OPTIONAL_SELECTION_MISSING,DATA_INCOMPLETE",
+            "S01,DIRECTED_EDGE_MISSING,DATA_INCOMPLETE",
+            "S04,CAPACITY_COVERAGE_MISSING,DATA_INCOMPLETE",
+            "S01,UNAPPROVED_DATA_CLASS,ACCESS_DENIED"
+    })
+    void refusesIncompleteOrUntrustedSnapshot(String scenario, String reason, String expected) throws Exception {
+        var request = (ObjectNode) StrictSchedulerJsonReader.parse(fixture(scenario));
+        var facts = (ObjectNode) request.at("/payload/facts");
+        var sources = (ArrayNode) facts.path("sources");
+        switch (reason) {
+            case "POLICY_SOURCE_MISSING" -> {
+                for (int index = 0; index < sources.size(); index++) {
+                    if ("policy".equals(sources.get(index).path("kind").textValue())) {
+                        sources.remove(index);
+                        break;
+                    }
+                }
+            }
+            case "POLICY_VERSION_MISSING" -> ((ObjectNode) facts.path("revisionVector")).remove("policy");
+            case "LOCK_SET_INCOMPLETE" -> {
+                facts.putArray("locks");
+                source(sources, "locks").put("complete", false);
+            }
+            case "OBSERVATION_EXPIRED" -> source(sources, "observations").put("validUntilSec", 40);
+            case "OPTIONAL_SELECTION_MISSING" -> {
+                var optional = ((ObjectNode) facts.at("/tasks/1")).put("required", false);
+                optional.remove("selectionDecision");
+            }
+            case "DIRECTED_EDGE_MISSING" -> {
+                var edges = (ArrayNode) facts.path("travelEdges");
+                for (int index = 0; index < edges.size(); index++) {
+                    var edge = edges.get(index);
+                    if ("L1".equals(edge.path("fromLocationId").textValue())
+                            && "L2".equals(edge.path("toLocationId").textValue())) {
+                        edges.remove(index);
+                        break;
+                    }
+                }
+            }
+            case "CAPACITY_COVERAGE_MISSING" -> {
+                var capacity = (ArrayNode) facts.path("capacityWindows");
+                for (int index = capacity.size() - 1; index >= 0; index--) {
+                    if ("S2".equals(capacity.get(index).path("checkpointId").textValue())) capacity.remove(index);
+                }
+            }
+            case "UNAPPROVED_DATA_CLASS" -> facts.put("dataClass", "FORMAL");
+            default -> fail("Unrecognized mutation");
+        }
+        rehash(request);
+        boolean reachesAdapter = switch (reason) {
+            case "OPTIONAL_SELECTION_MISSING", "DIRECTED_EDGE_MISSING", "CAPACITY_COVERAGE_MISSING" -> true;
+            default -> false;
+        };
+        SolverAdapter subprocess = reachesAdapter ? adapter()
+                : (bytes, budget) -> fail("Rejected snapshot reached the adapter: " + reason);
+        var result = new DynamicReplanFlow(subprocess).solve(JSON.writeValueAsBytes(request),
+                () -> evidence(request), BUDGET);
+        assertEquals(expected, result.outcome());
+        assertNoCandidate(result);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"demands", "observations", "locks", "policy"})
+    void discardsCandidateWhenAnIndividualSourceVersionChanges(String kind) throws Exception {
+        byte[] request = fixture("S01");
+        var parsed = StrictSchedulerJsonReader.parse(request);
+        var live = evidence(parsed);
+        var changed = ((ObjectNode) parsed.at("/payload/facts/revisionVector").deepCopy()).put(kind, "2");
+        var reread = new DynamicReplanFlow.SnapshotEvidence(live.inputHash(),
+                SchedulerContractHashes.hash(changed), live.currentSec(), true);
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+
+        var result = new DynamicReplanFlow(adapter()).solve(request,
+                () -> reads.getAndIncrement() == 0 ? live : reread, BUDGET);
+
+        assertEquals(2, reads.get());
+        assertEquals("STALE_SNAPSHOT", result.outcome());
+        assertNoCandidate(result);
+    }
+
+    private static ObjectNode source(ArrayNode sources, String kind) {
+        for (var row : sources) {
+            if (kind.equals(row.path("kind").textValue())) return (ObjectNode) row;
+        }
+        return fail("Missing source " + kind);
+    }
+
+    private static void assertNoCandidate(DynamicReplanFlow.Result result) {
+        assertEquals("NOT_PUBLISHED", result.publicationStatus());
+        assertNull(result.candidateRunId());
+        assertTrue(result.assignments().isEmpty());
+    }
+
     private static void rebind(ObjectNode request, ObjectNode reply) {
+        rehash(request);
+        reply.set("snapshotHash", request.path("snapshotHash"));
+        reply.set("inputHash", request.path("inputHash"));
+    }
+
+    private static void rehash(ObjectNode request) {
         var projection = JSON.createObjectNode().put("snapshotProfile", "hc-scheduler-dynamic-facts/0.1");
         projection.set("baseline", request.at("/payload/baseline"));
         projection.set("facts", request.at("/payload/facts"));
         request.put("snapshotHash", SchedulerContractHashes.hash(projection));
         request.put("inputHash", SchedulerContractHashes.inputHash(request));
-        reply.set("snapshotHash", request.path("snapshotHash"));
-        reply.set("inputHash", request.path("inputHash"));
     }
 
     @Test

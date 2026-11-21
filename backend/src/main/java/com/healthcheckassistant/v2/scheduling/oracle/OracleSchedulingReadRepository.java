@@ -150,7 +150,8 @@ public final class OracleSchedulingReadRepository {
             return reject("ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE");
         }
         var result = Objects.requireNonNull(transaction.execute(tx -> readFacts(sessionId, expected, aliases)));
-        if (result.facts().isPresent() && !aliases.equals(currentAliases(sessionId))) {
+        // Diagnostics also reveal scoped information and require authorization at return time.
+        if (!aliases.equals(currentAliases(sessionId))) {
             return reject("ACCESS_DENIED", "FORMAL_SCOPE_CHANGED");
         }
         return result;

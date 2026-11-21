@@ -104,6 +104,60 @@ class OracleSchedulingReadRepositoryTest {
         }));
     }
 
+    @Test void deniesRevokedScopeEvenWhenNoFactsAreReturned() {
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var repository = new OracleSchedulingReadRepository(jdbc, TransactionOperations.withoutTransaction(),
+                session -> reads.getAndIncrement() == 0 ? Optional.of(Map.of("INTERNAL", "ALIAS")) : Optional.empty(),
+                OracleSchedulingSchema.HEALTH_CHECK_TEST);
+        when(jdbc.queryForList(contains("FROM HEALTH_CHECK_TEST.HC_SESSION"), anyMap()))
+                .thenReturn(List.of(header("101", "DRAFT")));
+
+        var result = repository.read("101", version);
+
+        assertEquals("ACCESS_DENIED", result.status());
+        assertEquals(List.of("FORMAL_SCOPE_CHANGED"), result.issues());
+        assertTrue(result.facts().isEmpty());
+    }
+
+    @Test void rejectsUnscopedPatient() {
+        stub("HC_SESSION s", List.of(header("101", "APPROVED")));
+        stub("HC_VISIT v", List.of(Map.of("VISIT_ID", new BigDecimal("42"), "SESSION_ID", new BigDecimal("101"),
+                "RULESET_ID", new BigDecimal("5"), "PATIENT_ID", "SYN-OUT-OF-SCOPE")));
+        var result = repository(true).read("101", version);
+        assertEquals("ACCESS_DENIED", result.status());
+        assertEquals(List.of("VISIT_SCOPE_MISMATCH"), result.issues());
+        assertTrue(result.facts().isEmpty());
+    }
+
+    @Test void rejectsRevokedScopeAfterReadingFacts() {
+        stub("HC_SESSION s", List.of(header("101", "APPROVED")));
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        var repository = new OracleSchedulingReadRepository(jdbc, TransactionOperations.withoutTransaction(),
+                session -> reads.getAndIncrement() == 0 ? Optional.of(Map.of("INTERNAL", "ALIAS")) : Optional.empty(),
+                OracleSchedulingSchema.HEALTH_CHECK);
+
+        var result = repository.read("101", version);
+
+        assertEquals("ACCESS_DENIED", result.status());
+        assertEquals(List.of("FORMAL_SCOPE_CHANGED"), result.issues());
+        assertTrue(result.facts().isEmpty());
+    }
+
+    @Test void rejectsOldRulesetAndCalendarRevisions() {
+        stub("HC_SESSION s", List.of(header("101", "APPROVED")));
+        var repository = repository(true);
+        var obsoleteVersions = List.of(
+                new OracleSchedulingReadRepository.Version("5", "7", "9", "11", "13", "2"),
+                new OracleSchedulingReadRepository.Version("5", "7", "9", "11", "12", "3"),
+                new OracleSchedulingReadRepository.Version("5", "7", "9", "10", "13", "3"));
+        for (var obsolete : obsoleteVersions) {
+            var result = repository.read("101", obsolete);
+            assertEquals("STALE_SNAPSHOT", result.status());
+            assertEquals(List.of("SOURCE_VERSION_CHANGED"), result.issues());
+            assertTrue(result.facts().isEmpty());
+        }
+    }
+
     private OracleSchedulingReadRepository repository(boolean allowed) {
         return new OracleSchedulingReadRepository(jdbc, TransactionOperations.withoutTransaction(),
                 session -> allowed ? Optional.of(Map.of("INTERNAL", "ALIAS")) : Optional.empty(), OracleSchedulingSchema.HEALTH_CHECK);
