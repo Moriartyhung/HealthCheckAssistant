@@ -139,7 +139,9 @@ class DynamicReplanIntegrationTest {
             "S01,OPTIONAL_SELECTION_MISSING,DATA_INCOMPLETE",
             "S01,DIRECTED_EDGE_MISSING,DATA_INCOMPLETE",
             "S04,CAPACITY_COVERAGE_MISSING,DATA_INCOMPLETE",
-            "S01,UNAPPROVED_DATA_CLASS,ACCESS_DENIED"
+            "S01,UNAPPROVED_DATA_CLASS,ACCESS_DENIED",
+            "S01,CROSS_SESSION_SOURCE,ACCESS_DENIED",
+            "S02,ACTUAL_OCCUPANCY_CONFLICT,FIXED_ASSIGNMENT_CONFLICT"
     })
     void refusesIncompleteOrUntrustedSnapshot(String scenario, String reason, String expected) throws Exception {
         var request = (ObjectNode) StrictSchedulerJsonReader.parse(fixture(scenario));
@@ -182,11 +184,14 @@ class DynamicReplanIntegrationTest {
                 }
             }
             case "UNAPPROVED_DATA_CLASS" -> facts.put("dataClass", "FORMAL");
+            case "CROSS_SESSION_SOURCE" -> source(sources, "policy").put("sessionId", "SYN-OTHER-SESSION");
+            case "ACTUAL_OCCUPANCY_CONFLICT" -> ((ObjectNode) facts.at("/fixedOccupancies/0")).put("endSec", 69);
             default -> fail("Unrecognized mutation");
         }
         rehash(request);
         boolean reachesAdapter = switch (reason) {
-            case "OPTIONAL_SELECTION_MISSING", "DIRECTED_EDGE_MISSING", "CAPACITY_COVERAGE_MISSING" -> true;
+            case "OPTIONAL_SELECTION_MISSING", "DIRECTED_EDGE_MISSING", "CAPACITY_COVERAGE_MISSING",
+                    "ACTUAL_OCCUPANCY_CONFLICT" -> true;
             default -> false;
         };
         SolverAdapter subprocess = reachesAdapter ? adapter()
@@ -284,6 +289,27 @@ class DynamicReplanIntegrationTest {
                         current.inputHash(), current.revisionHash(), current.currentSec(), false), BUDGET);
         assertEquals("ACCESS_DENIED", denied.outcome());
         assertTrue(denied.assignments().isEmpty());
+    }
+
+    @Test
+    void withholdsCandidateWhenAuthorizationIsRevokedInFlight() throws Exception {
+        byte[] request = fixture("S01");
+        var current = evidence(StrictSchedulerJsonReader.parse(request));
+        var revoked = new AtomicBoolean();
+        var flow = new DynamicReplanFlow((bytes, budget) -> {
+            byte[] reply = adapter().solve(bytes, budget);
+            revoked.set(true);
+            return reply;
+        });
+
+        var result = flow.solve(request, () -> revoked.get()
+                ? new DynamicReplanFlow.SnapshotEvidence(current.inputHash(), current.revisionHash(),
+                        current.currentSec(), false)
+                : current, BUDGET);
+
+        assertTrue(revoked.get());
+        assertEquals("ACCESS_DENIED", result.outcome());
+        assertNoCandidate(result);
     }
 
     private static DynamicReplanFlow.SnapshotEvidence evidence(JsonNode request) {
