@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -506,6 +507,7 @@ class OfflineOracleSnapshotIntegrationTest {
         Consumer<ObjectNode> mutate = draft -> {};
         Consumer<List<Map<String, Object>>> editTasks = tasks -> {};
         Function<OracleSchedulingReadRepository.Facts, Map<String, String>> demandSelection;
+        BiConsumer<ObjectNode, OracleSchedulingReadRepository.Facts> liveProjection = (draft, facts) -> {};
         Runnable afterProjection = () -> {};
         Runnable afterManifest = () -> {};
         final SyntheticAuthorization authorization;
@@ -580,10 +582,7 @@ class OfflineOracleSnapshotIntegrationTest {
                     visitParameters = Map.copyOf(parameters);
                     onVisitRead.run();
                 };
-                byte[] bytes = demandSelection == null
-                        ? OracleDynamicProjectionTest.preparedSnapshot(mutate, authorization::aliases, visitRead, projectedPatient)
-                        : OracleDynamicProjectionTest.preparedSnapshot(mutate, authorization::aliases, visitRead,
-                                projectedPatient, editTasks, demandSelection);
+                byte[] bytes = project(visitRead);
                 afterProjection.run();
                 return bytes;
             } catch (IOException failure) {
@@ -591,8 +590,19 @@ class OfflineOracleSnapshotIntegrationTest {
             }
         }
 
+        byte[] project(Consumer<Map<String, ?>> visitRead) throws IOException {
+            Function<OracleSchedulingReadRepository.Facts, Map<String, String>> selection = demandSelection == null
+                    ? OracleDynamicProjectionTest::selectedFixtureTasks : demandSelection;
+            return OracleDynamicProjectionTest.preparedSnapshot(mutate, authorization::aliases, visitRead,
+                    projectedPatient, editTasks, selection, liveProjection);
+        }
+
         Optional<String> authorizedAlias(String patient) {
             return authorization.aliases(SESSION).map(aliases -> aliases.get(patient));
+        }
+
+        void advanceClock(Instant now) {
+            clock.now = now;
         }
 
         OfflineEvidenceSnapshotValidator validator() {

@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -137,13 +138,22 @@ class OracleDynamicProjectionTest {
     static byte[] preparedSnapshot(Consumer<ObjectNode> change, OracleSchedulingReadRepository.FormalScope scope,
                                    Consumer<Map<String, ?>> onVisitRead, String projectedPatient) throws IOException {
         return preparedSnapshot(change, scope, onVisitRead, projectedPatient, tasks -> {},
-                rows -> Map.of(FIRST, "SELECTED", SECOND, "SELECTED", REPEATED, "NOT_SELECTED"));
+                OracleDynamicProjectionTest::selectedFixtureTasks);
     }
 
     static byte[] preparedSnapshot(Consumer<ObjectNode> change, OracleSchedulingReadRepository.FormalScope scope,
                                    Consumer<Map<String, ?>> onVisitRead, String projectedPatient,
                                    Consumer<List<Map<String, Object>>> editTasks,
                                    Function<OracleSchedulingReadRepository.Facts, Map<String, String>> selection)
+            throws IOException {
+        return preparedSnapshot(change, scope, onVisitRead, projectedPatient, editTasks, selection, (draft, facts) -> {});
+    }
+
+    static byte[] preparedSnapshot(Consumer<ObjectNode> change, OracleSchedulingReadRepository.FormalScope scope,
+                                   Consumer<Map<String, ?>> onVisitRead, String projectedPatient,
+                                   Consumer<List<Map<String, Object>>> editTasks,
+                                   Function<OracleSchedulingReadRepository.Facts, Map<String, String>> selection,
+                                   BiConsumer<ObjectNode, OracleSchedulingReadRepository.Facts> liveProjection)
             throws IOException {
         var jdbc = mock(NamedParameterJdbcOperations.class);
         when(jdbc.queryForList(contains("FROM HEALTH_CHECK_TEST.HC_SESSION s"), anyMap())).thenReturn(List.of(
@@ -167,9 +177,12 @@ class OracleDynamicProjectionTest {
         stub(jdbc, "HC_EXAM_DEF d",
                 row("RULESET_ID", number("5"), "EXAM_DEF_ID", number(EXAM), "EXAM_CODE", "SYN-A"),
                 row("RULESET_ID", number("5"), "EXAM_DEF_ID", number(NEXT_EXAM), "EXAM_CODE", "SYN-B"));
-        stub(jdbc, "HC_VISIT_EVENT e", row("VISIT_EVENT_ID", number("53"), "RULESET_ID", number("5"),
-                "VISIT_ID", number(VISIT), "EVENT_TYPE", "LOCATION_OBSERVED", "OCCURRED_AT", time(40),
-                "LOCATION_ID", number(LOCATION)));
+        stub(jdbc, "HC_VISIT_EVENT e",
+                row("VISIT_EVENT_ID", number("52"), "RULESET_ID", number("5"), "VISIT_ID", number(VISIT),
+                        "EVENT_TYPE", "ARRIVED", "OCCURRED_AT", time(1), "SOURCE_REF", "SYN-CHECKIN"),
+                row("VISIT_EVENT_ID", number("53"), "RULESET_ID", number("5"), "VISIT_ID", number(VISIT),
+                        "EVENT_TYPE", "LOCATION_OBSERVED", "OCCURRED_AT", time(40), "LOCATION_ID", number(LOCATION),
+                        "SOURCE_REF", "SYN-LOCATION"));
         stub(jdbc, "HC_CP_WINDOW w", capacity(STATION, 0, 180, "1"),
                 capacity("72", 0, 90, "1"), capacity("72", 90, 180, "2"));
         stub(jdbc, "HC_OFFER_WINDOW w", window(OFFER, "ALLOW", 0, 180),
@@ -194,8 +207,13 @@ class OracleDynamicProjectionTest {
         verify(jdbc).queryForList(contains("t.RECORD_KIND = 'EDGE'"), anyMap());
         var facts = result.facts().orElseThrow();
         var draft = project(facts, selection.apply(facts));
+        liveProjection.accept(draft, facts);
         change.accept(draft);
         return DynamicReplanFlow.prepare(JSON.writeValueAsBytes(draft));
+    }
+
+    static Map<String, String> selectedFixtureTasks(OracleSchedulingReadRepository.Facts rows) {
+        return Map.of(FIRST, "SELECTED", SECOND, "SELECTED", REPEATED, "NOT_SELECTED");
     }
 
     private static ObjectNode project(OracleSchedulingReadRepository.Facts rows,
@@ -236,7 +254,8 @@ class OracleDynamicProjectionTest {
                 .put("mobilityProfile", (String) visit.get("MOBILITY_PROFILE"))
                 .put("releaseSec", seconds(visit.get("RELEASE_AT"))).put("deadlineSec", seconds(visit.get("DUE_AT")));
         var observations = facts.putObject("observations");
-        var locationEvent = rows.rows().get(EVENTS).get(0);
+        var locationEvent = rows.rows().get(EVENTS).stream()
+                .filter(event -> "LOCATION_OBSERVED".equals(event.get("EVENT_TYPE"))).findFirst().orElseThrow();
         observations.putArray("visits").addObject().put("visitId", id(locationEvent, "VISIT_ID"))
                 .put("observedAtSec", seconds(locationEvent.get("OCCURRED_AT")))
                 .put("availableAtSec", seconds(locationEvent.get("OCCURRED_AT")))
@@ -256,13 +275,14 @@ class OracleDynamicProjectionTest {
         // The current Reader has no HC_EXECUTION query or test grant for it.
         var execution = row("EXECUTION_ID", number("91"), "TASK_ID", number(FIRST), "OFFERING_ID", number(OFFER),
                 "ATTEMPT_NO", number("1"), "STATUS", "COMPLETED", "SOURCE_KIND", "LIVE", "STARTED_AT", time(20), "ENDED_AT", time(40));
-        assertEquals(tasks.get(0).path("status").textValue(), execution.get("STATUS"));
-        assertEquals(1, integer(execution, "ATTEMPT_NO"));
-        observations.putArray("tasks").addObject()
-                .put("taskId", id(execution, "TASK_ID")).put("attemptId", id(execution, "EXECUTION_ID"))
-                .put("offeringId", id(execution, "OFFERING_ID")).put("observedAtSec", 40)
-                .put("actualStartSec", seconds(execution.get("STARTED_AT")))
-                .put("actualEndSec", seconds(execution.get("ENDED_AT"))).putNull("expectedEndSec").putNull("reason");
+        var history = observations.putArray("tasks");
+        if (execution.get("STATUS").equals(tasks.get(0).path("status").textValue())) {
+            assertEquals(1, integer(execution, "ATTEMPT_NO"));
+            history.addObject().put("taskId", id(execution, "TASK_ID")).put("attemptId", id(execution, "EXECUTION_ID"))
+                    .put("offeringId", id(execution, "OFFERING_ID")).put("observedAtSec", 40)
+                    .put("actualStartSec", seconds(execution.get("STARTED_AT")))
+                    .put("actualEndSec", seconds(execution.get("ENDED_AT"))).putNull("expectedEndSec").putNull("reason");
+        }
 
         var offers = facts.putArray("offerings");
         for (var offer : rows.rows().get(OFFERINGS)) {
@@ -400,7 +420,7 @@ class OracleDynamicProjectionTest {
         return EPOCH.plusSeconds(second).format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSSSSxxx"));
     }
 
-    private static int seconds(Object timestamp) {
+    static int seconds(Object timestamp) {
         var offset = Duration.between(EPOCH, OffsetDateTime.parse((String) timestamp));
         if (offset.getNano() != 0) throw new ArithmeticException("Subsecond precision cannot be represented");
         return Math.toIntExact(offset.getSeconds());
