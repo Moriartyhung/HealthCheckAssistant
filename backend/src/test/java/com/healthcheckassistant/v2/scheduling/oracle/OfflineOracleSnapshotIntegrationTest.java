@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 import static com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.*;
@@ -44,9 +45,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class OfflineOracleSnapshotIntegrationTest {
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final String SESSION = "9007199254740993";
-    private static final Scope SCOPE = new Scope(SESSION, "5", "SYN-ORACLE-SCOPE");
-    private static final Instant CAPTURE = Instant.parse("2026-11-21T00:00:40Z");
+    static final String SESSION = "9007199254740993";
+    static final Scope SCOPE = new Scope(SESSION, "5", "SYN-ORACLE-SCOPE");
+    static final Instant CAPTURE = Instant.parse("2026-11-21T00:00:40Z");
     private static final Duration BUDGET = Duration.ofSeconds(12);
     private static final Map<String, String> REFERENCES = Map.of(
             "baseline", "session", "calendar", "session", "demands", "ruleset",
@@ -54,7 +55,7 @@ class OfflineOracleSnapshotIntegrationTest {
             "travel", "ruleset", "policy", "ruleset", "ruleset", "session", "session", "scope");
 
     // Commitments are stored by the test authority before any JDBC/projection read.
-    private static final Pin VALID = new Pin("461e81448b43f303ced3db0b5265cb9fde94f7d765f7691b91bf655f99d6db69", "422da797b333c4cfc95ded65954c51bad9cea15b56ed3d8faa69e3b25f6e0b8e");
+    static final Pin VALID = new Pin("461e81448b43f303ced3db0b5265cb9fde94f7d765f7691b91bf655f99d6db69", "422da797b333c4cfc95ded65954c51bad9cea15b56ed3d8faa69e3b25f6e0b8e");
     private static final Pin MISSING_EDGE = new Pin("adbfb7b52af32a216446a30676db4512548d8a0ad8b92a6e130eb3914c5a928c", "f68b1904320574494afbefdb33de6b019b2aeb7ff4c48931401e431d816f548e");
     private static final Pin CAPACITY_CONFLICT = new Pin("bf476ba13486759a5caf0dc2eb669620dd86abf86b5b95252289a6f08d296f95", "c75bcf6d22cb1d326bc16504bcb694aa7ba6cbc8b24ea8ab0d72a357528433ea");
     private static final String VALID_REVISIONS = "6fe977194edd682ec6168830c645b3b44d26c14881a9557cf5f0762aa1fe81e3";
@@ -415,20 +416,20 @@ class OfflineOracleSnapshotIntegrationTest {
         return (bytes, budget) -> fail("Rejected snapshot reached the synthetic transport");
     }
 
-    private static SolverAdapter python() {
+    static SolverAdapter python() {
         return PythonSubprocessSolverAdapter.isolatedScript(Path.of(System.getProperty("scheduler.dynamic.python")),
                 Path.of("../scheduler-offline"), Path.of("dynamic_replan.py"), null,
                 new PythonSubprocessSolverAdapter.Limits(512_000, 512_000, 32_000));
     }
 
-    private static void reject(IntegrationResult result, String outcome, String diagnostic) {
+    static void reject(IntegrationResult result, String outcome, String diagnostic) {
         assertEquals(outcome, result.outcome());
         assertEquals(diagnostic, result.diagnostic());
         assertEquals("NOT_PUBLISHED", result.publicationStatus());
         assertNull(result.receipt());
     }
 
-    private record Pin(String snapshot, String input) {}
+    record Pin(String snapshot, String input) {}
 
     private static final class MutableClock extends Clock {
         Instant now = CAPTURE;
@@ -497,12 +498,14 @@ class OfflineOracleSnapshotIntegrationTest {
         }
     }
 
-    private static final class Sample implements Source {
-        final Pin pin;
+    static final class Sample implements Source {
+        Pin pin;
         final Map<String, SourceEvidence> evidence = new LinkedHashMap<>();
         final Map<String, Authority> authorities = new HashMap<>();
         final MutableClock clock = new MutableClock();
         Consumer<ObjectNode> mutate = draft -> {};
+        Consumer<List<Map<String, Object>>> editTasks = tasks -> {};
+        Function<OracleSchedulingReadRepository.Facts, Map<String, String>> demandSelection;
         Runnable afterProjection = () -> {};
         Runnable afterManifest = () -> {};
         final SyntheticAuthorization authorization;
@@ -573,16 +576,23 @@ class OfflineOracleSnapshotIntegrationTest {
             assertEquals(SCOPE, expected.grant().scope());
             projections++;
             try {
-                byte[] bytes = OracleDynamicProjectionTest.preparedSnapshot(mutate, authorization::aliases,
-                        parameters -> {
-                            visitParameters = Map.copyOf(parameters);
-                            onVisitRead.run();
-                        }, projectedPatient);
+                Consumer<Map<String, ?>> visitRead = parameters -> {
+                    visitParameters = Map.copyOf(parameters);
+                    onVisitRead.run();
+                };
+                byte[] bytes = demandSelection == null
+                        ? OracleDynamicProjectionTest.preparedSnapshot(mutate, authorization::aliases, visitRead, projectedPatient)
+                        : OracleDynamicProjectionTest.preparedSnapshot(mutate, authorization::aliases, visitRead,
+                                projectedPatient, editTasks, demandSelection);
                 afterProjection.run();
                 return bytes;
             } catch (IOException failure) {
                 throw new UncheckedIOException(failure);
             }
+        }
+
+        Optional<String> authorizedAlias(String patient) {
+            return authorization.aliases(SESSION).map(aliases -> aliases.get(patient));
         }
 
         OfflineEvidenceSnapshotValidator validator() {

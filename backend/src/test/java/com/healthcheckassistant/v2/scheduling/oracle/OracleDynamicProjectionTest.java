@@ -16,11 +16,13 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import static com.healthcheckassistant.v2.scheduling.oracle.OracleSchedulingReadRepository.Relation.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,11 +34,11 @@ class OracleDynamicProjectionTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final OffsetDateTime EPOCH = OffsetDateTime.parse("2026-11-21T08:00:00+08:00");
     private static final String SESSION = "9007199254740993";
-    private static final String FIRST = "9007199254740995";
-    private static final String SECOND = "9007199254740996";
+    static final String FIRST = "9007199254740995";
+    static final String SECOND = "9007199254740996";
     static final String PRIVATE_ID = "SYN-INTERNAL-VISIT";
     static final String SUBJECT_ALIAS = "SYN-SUBJECT";
-    private static final String REPEATED = "9007199254740997";
+    static final String REPEATED = "9007199254740997";
     private static final String VISIT = "42";
     private static final String EXAM = "8";
     private static final String NEXT_EXAM = "9";
@@ -134,6 +136,15 @@ class OracleDynamicProjectionTest {
 
     static byte[] preparedSnapshot(Consumer<ObjectNode> change, OracleSchedulingReadRepository.FormalScope scope,
                                    Consumer<Map<String, ?>> onVisitRead, String projectedPatient) throws IOException {
+        return preparedSnapshot(change, scope, onVisitRead, projectedPatient, tasks -> {},
+                rows -> Map.of(FIRST, "SELECTED", SECOND, "SELECTED", REPEATED, "NOT_SELECTED"));
+    }
+
+    static byte[] preparedSnapshot(Consumer<ObjectNode> change, OracleSchedulingReadRepository.FormalScope scope,
+                                   Consumer<Map<String, ?>> onVisitRead, String projectedPatient,
+                                   Consumer<List<Map<String, Object>>> editTasks,
+                                   Function<OracleSchedulingReadRepository.Facts, Map<String, String>> selection)
+            throws IOException {
         var jdbc = mock(NamedParameterJdbcOperations.class);
         when(jdbc.queryForList(contains("FROM HEALTH_CHECK_TEST.HC_SESSION s"), anyMap())).thenReturn(List.of(
                 row("SESSION_ID", number(SESSION), "RULESET_ID", number("5"), "SESSION_ROW_VERSION", number("7"),
@@ -145,12 +156,17 @@ class OracleDynamicProjectionTest {
             onVisitRead.accept(query.getArgument(1));
             return List.of(scoped("VISIT_ID", number(VISIT), "PATIENT_ID", projectedPatient,
                     "STATUS", "CHECKED_IN", "FLOW_MODE", "ADVANCED", "ARRIVAL_SEQ", number("3"),
-                    "CHECKED_IN_AT", time(1), "RELEASE_AT", time(2), "DUE_AT", time(180),
+                    "OCCURRENCE_NO", number("1"), "CHECKED_IN_AT", time(1), "RELEASE_AT", time(2), "DUE_AT", time(180),
                     "MOBILITY_PROFILE", "WALK"));
         });
-        stub(jdbc, "HC_VISIT_EXAM e", task(FIRST, EXAM, "1", "COMPLETED", "Y", 2, 60),
+        var tasks = new ArrayList<>(List.of(task(FIRST, EXAM, "1", "COMPLETED", "Y", 2, 60),
                 task(SECOND, NEXT_EXAM, "1", "PENDING", "N", 42, 175),
-                task(REPEATED, NEXT_EXAM, "2", "PENDING", "N", 42, 175));
+                task(REPEATED, NEXT_EXAM, "2", "PENDING", "N", 42, 175)));
+        editTasks.accept(tasks);
+        when(jdbc.queryForList(contains("FROM HEALTH_CHECK_TEST.HC_VISIT_EXAM e"), anyMap())).thenReturn(tasks);
+        stub(jdbc, "HC_EXAM_DEF d",
+                row("RULESET_ID", number("5"), "EXAM_DEF_ID", number(EXAM), "EXAM_CODE", "SYN-A"),
+                row("RULESET_ID", number("5"), "EXAM_DEF_ID", number(NEXT_EXAM), "EXAM_CODE", "SYN-B"));
         stub(jdbc, "HC_VISIT_EVENT e", row("VISIT_EVENT_ID", number("53"), "RULESET_ID", number("5"),
                 "VISIT_ID", number(VISIT), "EVENT_TYPE", "LOCATION_OBSERVED", "OCCURRED_AT", time(40),
                 "LOCATION_ID", number(LOCATION)));
@@ -176,12 +192,14 @@ class OracleDynamicProjectionTest {
         assertEquals(OracleSchedulingFixture.INCOMPLETE, result.issues());
         assertFalse(result.toString().contains(PRIVATE_ID));
         verify(jdbc).queryForList(contains("t.RECORD_KIND = 'EDGE'"), anyMap());
-        var draft = project(result.facts().orElseThrow());
+        var facts = result.facts().orElseThrow();
+        var draft = project(facts, selection.apply(facts));
         change.accept(draft);
         return DynamicReplanFlow.prepare(JSON.writeValueAsBytes(draft));
     }
 
-    private static ObjectNode project(OracleSchedulingReadRepository.Facts rows) throws IOException {
+    private static ObjectNode project(OracleSchedulingReadRepository.Facts rows,
+                                      Map<String, String> selected) throws IOException {
         var visit = rows.rows().get(VISITS).get(0);
         var header = rows.session();
         assertEquals("CHECKED_IN", visit.get("STATUS"));
@@ -225,7 +243,6 @@ class OracleDynamicProjectionTest {
                 .put("locationId", id(locationEvent, "LOCATION_ID"));
 
         var tasks = facts.putArray("tasks");
-        var selected = Map.of(FIRST, "SELECTED", SECOND, "SELECTED", REPEATED, "NOT_SELECTED");
         for (var task : rows.rows().get(TASKS)) {
             String flag = (String) task.get("REQUIRED");
             assertTrue(List.of("Y", "N").contains(flag));
@@ -371,7 +388,7 @@ class OracleDynamicProjectionTest {
         return new BigDecimal(value);
     }
 
-    private static String id(Map<String, Object> row, String field) {
+    static String id(Map<String, Object> row, String field) {
         return ((BigDecimal) row.get(field)).toBigIntegerExact().toString();
     }
 
@@ -379,7 +396,7 @@ class OracleDynamicProjectionTest {
         return ((BigDecimal) row.get(field)).intValueExact();
     }
 
-    private static String time(int second) {
+    static String time(int second) {
         return EPOCH.plusSeconds(second).format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSSSSxxx"));
     }
 
