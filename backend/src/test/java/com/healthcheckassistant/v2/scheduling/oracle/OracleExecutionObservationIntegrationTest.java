@@ -289,7 +289,7 @@ class OracleExecutionObservationIntegrationTest {
     private record Estimate(String attemptId, String observedAt, String expectedEndAt, String methodRef) {}
     private record Departure(String eventId, String sourceRef, String availableAt, String revision) {}
 
-    private static final class Scene {
+    static final class Scene {
         final Sample sample = new Sample(VALID);
         final List<Attempt> attempts = new ArrayList<>();
         final List<Event> events = new ArrayList<>();
