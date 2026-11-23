@@ -7,6 +7,7 @@ import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -192,6 +193,36 @@ public final class OfflineEvidenceSnapshotValidator {
     }
 
     private void verifySourceScopes(Manifest manifest, Instant now) {
+        verifySourceScopes(manifest, now, authorities);
+    }
+
+    /** Preflight for a partial execution read. This does not issue a complete snapshot receipt. */
+    public static void verifyExecutionReadGrant(String sessionId, Manifest before, Manifest current, Instant now,
+                                                Map<String, Authority> authorities) {
+        String code = before == null ? "FORMAL_SCOPE_UNAVAILABLE" : "FORMAL_SCOPE_CHANGED";
+        requireGrant(current, sessionId, now, code);
+        if (before != null) {
+            check(before.grant().equals(current.grant())
+                            && Objects.equals(before.sources().get("scope"), current.sources().get("scope")),
+                    "ACCESS_DENIED", code, "scope");
+        }
+        verifySourceScopes(current, now, authorities);
+    }
+
+    /** Verify just the source proofs and dependency needed for execution projection. */
+    public static void verifyExecutionReadEvidence(Manifest manifest, Instant now) {
+        verifyActiveProofs(manifest, now);
+        verifyKnownDependencyVersions(manifest.sources());
+        for (String kind : List.of("scope", "demands", "executions")) {
+            verifyProof(kind, manifest.sources().get(kind));
+            verifyCoverage(kind, manifest.sources().get(kind));
+        }
+        var execution = manifest.sources().get("executions");
+        check(execution.dependencies() != null && present(execution.dependencies().get("demands")),
+                "DATA_INCOMPLETE", "SOURCE_DEPENDENCY_MISSING", "executions");
+    }
+
+    private static void verifySourceScopes(Manifest manifest, Instant now, Map<String, Authority> authorities) {
         for (String kind : REVISIONS.stream().sorted().toList()) {
             var evidence = manifest.sources().get(kind);
             if (evidence == null) continue;
@@ -234,27 +265,30 @@ public final class OfflineEvidenceSnapshotValidator {
         verifyKnownDependencyVersions(manifest.sources());
         check(REVISIONS.containsAll(manifest.sources().keySet()), "INPUT_INVALID", "SOURCE_KIND_UNSUPPORTED", "snapshot");
         var kinds = REVISIONS.stream().sorted().toList();
-        for (String kind : kinds) {
-            var evidence = manifest.sources().get(kind);
-            check(evidence != null && evidence.proof() != null && evidence.authority() != null
-                            && evidence.scope() != null && present(evidence.authority().id())
-                            && present(evidence.authority().approverRole()) && present(evidence.proof().revision())
-                            && present(evidence.sourceRef()) && present(evidence.approvalRef())
-                            && evidence.proof().validFrom() != null && evidence.proof().expiresAt() != null
-                            && evidence.lifecycle() != null && present(evidence.lifecycle().ref())
-                            && present(evidence.lifecycle().generation()) && digest(evidence.digest()),
-                    "DATA_INCOMPLETE", "SOURCE_EVIDENCE_MISSING", kind);
-            check(evidence.proof().approval() == FormalSchedulingSource.Approval.SYNTHETIC_TEST_ONLY,
-                    "DATA_INCOMPLETE", "SOURCE_UNAPPROVED", kind);
-        }
+        for (String kind : kinds) verifyProof(kind, manifest.sources().get(kind));
         verifyDependencies(manifest.sources());
-        for (String kind : kinds) {
-            var coverage = manifest.sources().get(kind).coverage();
-            check(coverage != null && coverage.complete() && coverage.memberCount() >= 0
-                            && present(coverage.evidenceRef()) && present(coverage.watermark()),
-                    "DATA_INCOMPLETE", "SOURCE_COVERAGE_UNCONFIRMED", kind);
-        }
+        for (String kind : kinds) verifyCoverage(kind, manifest.sources().get(kind));
         check(digest(manifest.snapshotHash()) && digest(manifest.inputHash()), "DATA_INCOMPLETE", "SNAPSHOT_EVIDENCE_MISSING", "snapshot");
+    }
+
+    private static void verifyProof(String kind, SourceEvidence evidence) {
+        check(evidence != null && evidence.proof() != null && evidence.authority() != null
+                        && evidence.scope() != null && present(evidence.authority().id())
+                        && present(evidence.authority().approverRole()) && present(evidence.proof().revision())
+                        && present(evidence.sourceRef()) && present(evidence.approvalRef())
+                        && evidence.proof().validFrom() != null && evidence.proof().expiresAt() != null
+                        && evidence.lifecycle() != null && present(evidence.lifecycle().ref())
+                        && present(evidence.lifecycle().generation()) && digest(evidence.digest()),
+                "DATA_INCOMPLETE", "SOURCE_EVIDENCE_MISSING", kind);
+        check(evidence.proof().approval() == FormalSchedulingSource.Approval.SYNTHETIC_TEST_ONLY,
+                "DATA_INCOMPLETE", "SOURCE_UNAPPROVED", kind);
+    }
+
+    private static void verifyCoverage(String kind, SourceEvidence evidence) {
+        var coverage = evidence.coverage();
+        check(coverage != null && coverage.complete() && coverage.memberCount() >= 0
+                        && present(coverage.evidenceRef()) && present(coverage.watermark()),
+                "DATA_INCOMPLETE", "SOURCE_COVERAGE_UNCONFIRMED", kind);
     }
 
     private static void verifyKnownDependencyVersions(Map<String, SourceEvidence> sources) {
