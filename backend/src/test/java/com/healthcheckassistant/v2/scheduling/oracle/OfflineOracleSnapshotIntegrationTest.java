@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.healthcheckassistant.v2.visit.VisitReadScope;
+import com.healthcheckassistant.v2.visit.VisitScopeResolver;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicReplanFlow;
 import com.healthcheckassistant.v2.scheduling.contract.FormalSchedulingSource;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator;
@@ -19,8 +21,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,9 +32,12 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 import static com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -91,9 +98,114 @@ class OfflineOracleSnapshotIntegrationTest {
         assertEquals(4, sample.manifestsRead);
     }
 
+    @Test void sharedAuthorizationValidatesResolverJdbcAndEvidence() throws IOException {
+        var sample = new Sample(VALID);
+        VisitScopeResolver resolver = sample.authorization;
+        var privateId = OracleDynamicProjectionTest.PRIVATE_ID;
+        assertTrue(resolver.resolve(sample.authorization.principal).orElseThrow().allows(SESSION, privateId));
+        assertTrue(resolver.resolve(() -> "SYN-PRINCIPAL").isEmpty());
+
+        var receipt = sample.validator().validate(SESSION, Mode.SYNTHETIC);
+
+        assertEquals(new Receipt(VALID.snapshot(), VALID.input(), VALID_REVISIONS), receipt);
+        assertEquals(new BigDecimal(SESSION), sample.visitParameters.get("session"));
+        assertEquals(List.of(privateId), sample.visitParameters.get("patients"));
+        assertEquals(1, sample.projections);
+        assertEquals(2, sample.manifestsRead);
+    }
+
+    @Test void sharedAuthorizationDeniesAnotherSessionBeforeJdbc() throws IOException {
+        var sample = new Sample(VALID);
+        reject(sample.validator().integrate("9007199254740994", Mode.SYNTHETIC,
+                        new DynamicReplanFlow(noTransport()), BUDGET),
+                "ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE");
+        assertTrue(sample.authorization.aliases("9007199254740994").isEmpty());
+        assertEquals(0, sample.projections);
+    }
+
+    @Test void sharedAuthorizationRejectsOutOfScopePatientFromJdbc() throws IOException {
+        var sample = new Sample(VALID);
+        sample.projectedPatient = "SYN-OTHER-PATIENT";
+        assertFalse(sample.authorization.resolve(sample.authorization.principal).orElseThrow()
+                .allows(SESSION, sample.projectedPatient));
+
+        reject(sample.integrate(noTransport()), "ACCESS_DENIED", "VISIT_SCOPE_MISMATCH");
+        assertEquals(List.of(OracleDynamicProjectionTest.PRIVATE_ID), sample.visitParameters.get("patients"));
+        assertEquals(1, sample.projections);
+        assertEquals(2, sample.manifestsRead);
+    }
+
+    @Test void sharedAuthorizationRejectsRevocationDuringJdbc() throws IOException {
+        var sample = new Sample(VALID);
+        sample.onVisitRead = sample.authorization::revoke;
+
+        reject(sample.integrate(noTransport()), "ACCESS_DENIED", "FORMAL_SCOPE_CHANGED");
+        assertTrue(sample.authorization.aliases(SESSION).isEmpty());
+        assertEquals(1, sample.projections);
+        assertEquals(2, sample.manifestsRead);
+    }
+
+    @Test void sharedAuthorizationDoesNotReviveOldSnapshotAfterSameMemberReissue() throws IOException {
+        var sample = new Sample(VALID);
+        var original = sample.current(SESSION);
+        var aliases = sample.authorization.aliases(SESSION).orElseThrow();
+        sample.onVisitRead = () -> {
+            sample.authorization.revoke();
+            assertTrue(sample.authorization.aliases(SESSION).isEmpty());
+            sample.authorization.reissue();
+        };
+
+        reject(sample.integrate(noTransport()), "ACCESS_DENIED", "FORMAL_SCOPE_CHANGED");
+        var renewed = sample.current(SESSION);
+        assertEquals(aliases, sample.authorization.aliases(SESSION).orElseThrow());
+        assertEquals(original.grant().scope(), renewed.grant().scope());
+        assertNotEquals(original.grant().revision(), renewed.grant().revision());
+        assertNotEquals(original.sources().get("scope").lifecycle().generation(),
+                renewed.sources().get("scope").lifecycle().generation());
+
+        sample.onVisitRead = () -> {};
+        reject(sample.integrate(noTransport()), "STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED");
+        assertEquals(2, sample.projections);
+    }
+
+    @Test void sharedAuthorizationRejectsGrantAtExpiryBoundary() throws IOException {
+        var sample = new Sample(VALID);
+        sample.clock.now = sample.authorization.grant().validUntil();
+
+        reject(sample.integrate(noTransport()), "ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE");
+        assertTrue(sample.authorization.aliases(SESSION).isEmpty());
+        assertEquals(0, sample.projections);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "version,ACCESS_DENIED,FORMAL_SCOPE_CHANGED",
+            "coverage,DATA_INCOMPLETE,SOURCE_COVERAGE_UNCONFIRMED",
+            "revocation,ACCESS_DENIED,FORMAL_SCOPE_CHANGED",
+            "authority,ACCESS_DENIED,SOURCE_AUTHORITY_MISMATCH"
+    })
+    void sharedAuthorizationRejectsUnprovenEvidence(String missing, String status, String diagnostic) throws IOException {
+        var sample = new Sample(VALID);
+        sample.authorization.changeEvidence = evidence -> {
+            var proof = evidence.proof();
+            if ("version".equals(missing)) {
+                proof = new FormalSchedulingSource.Evidence(null, proof.approval(), proof.validFrom(), proof.expiresAt());
+            }
+            var authority = "authority".equals(missing)
+                    ? new Authority("SYN-UNTRUSTED-AUTHORITY", evidence.authority().approverRole()) : evidence.authority();
+            return new SourceEvidence(proof, authority, true, evidence.scope(), evidence.digest(),
+                    evidence.dependencies(), "coverage".equals(missing) ? null : evidence.coverage(),
+                    "revocation".equals(missing) ? null : evidence.lifecycle(),
+                    evidence.sourceRef(), evidence.approvalRef());
+        };
+
+        reject(sample.integrate(noTransport()), status, diagnostic);
+        assertEquals(0, sample.projections);
+    }
+
     @Test void deniesAbsentOrFormalAuthorizationWithoutReadingOracleRows() throws IOException {
         var absent = new Sample(VALID);
-        absent.authorized = false;
+        absent.authorization.revoke();
         reject(absent.integrate(noTransport()), "ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE");
         assertEquals(0, absent.projections);
 
@@ -108,7 +220,7 @@ class OfflineOracleSnapshotIntegrationTest {
         var sample = new Sample(VALID);
         sample.afterProjection = () -> {
             sample.changeVersion("demands");
-            sample.authorized = false;
+            sample.authorization.revoke();
             throw new SchedulerContractException("DATA_INCOMPLETE", "ORACLE_PROJECTION_MISSING", "$/projection");
         };
         reject(sample.integrate(noTransport()), "ACCESS_DENIED", "FORMAL_SCOPE_CHANGED");
@@ -222,7 +334,7 @@ class OfflineOracleSnapshotIntegrationTest {
         reject(sample.integrate((bytes, budget) -> {
             byte[] answer = adapter.solve(bytes, budget);
             assertEquals("CANDIDATE_READY", JSON.readTree(answer).path("outcome").textValue());
-            sample.authorized = false;
+            sample.authorization.revoke();
             return answer;
         }), "ACCESS_DENIED", "FORMAL_SCOPE_CHANGED");
         assertEquals(4, sample.manifestsRead);
@@ -249,7 +361,7 @@ class OfflineOracleSnapshotIntegrationTest {
     @Test void rechecksAuthorizationAfterTransportFailure() throws IOException {
         var sample = new Sample(VALID);
         reject(sample.integrate((bytes, budget) -> {
-            sample.authorized = false;
+            sample.authorization.revoke();
             throw new IOException("Synthetic adapter failure");
         }), "ACCESS_DENIED", "FORMAL_SCOPE_CHANGED");
     }
@@ -326,6 +438,65 @@ class OfflineOracleSnapshotIntegrationTest {
         @Override public Instant instant() { return now; }
     }
 
+    private static final class SyntheticAuthorization implements VisitScopeResolver {
+        private final Principal principal = () -> "SYN-PRINCIPAL";
+        private final Map<String, String> members = Map.of(
+                OracleDynamicProjectionTest.PRIVATE_ID, OracleDynamicProjectionTest.SUBJECT_ALIAS);
+        private final MutableClock clock;
+        private final SourceEvidence template;
+        private int generation = 1;
+        private boolean authorized = true;
+        private final Instant validUntil = CAPTURE.plusSeconds(30);
+        private UnaryOperator<SourceEvidence> changeEvidence = UnaryOperator.identity();
+
+        SyntheticAuthorization(MutableClock clock, SourceEvidence template) {
+            this.clock = clock;
+            this.template = template;
+        }
+
+        void revoke() {
+            generation++;
+            authorized = false;
+        }
+
+        void reissue() {
+            generation++;
+            authorized = true;
+        }
+
+        Grant grant() {
+            return new Grant(template.scope(), principal.getName(), Integer.toString(generation), authorized,
+                    CAPTURE.minusSeconds(5), validUntil);
+        }
+
+        SourceEvidence evidence(Grant grant) {
+            var templateProof = template.proof();
+            var proof = new FormalSchedulingSource.Evidence(grant.revision(), grant.authorized()
+                    ? templateProof.approval() : FormalSchedulingSource.Approval.REVOKED,
+                    templateProof.validFrom(), templateProof.expiresAt());
+            var coverage = new Coverage(template.coverage().evidenceRef(), grant.revision(), true, members.size());
+            var lifecycle = new Lifecycle(template.lifecycle().ref(), grant.revision(), null);
+            return changeEvidence.apply(new SourceEvidence(proof, template.authority(), true, grant.scope(),
+                    template.digest(), template.dependencies(), coverage, lifecycle, template.sourceRef(),
+                    template.approvalRef()));
+        }
+
+        @Override public Optional<VisitReadScope> resolve(Principal requested) {
+            var grant = grant();
+            var now = clock.instant();
+            if (requested != principal || !grant.authorized()
+                    || now.isBefore(grant.validFrom()) || !now.isBefore(grant.validUntil())) {
+                return Optional.empty();
+            }
+            return Optional.of(new VisitReadScope(grant.principalRef(), Map.of(grant.scope().sessionId(), members.keySet())));
+        }
+
+        Optional<Map<String, String>> aliases(String sessionId) {
+            return resolve(principal).filter(scope -> scope.patients(sessionId).equals(members.keySet()))
+                    .map(scope -> members);
+        }
+    }
+
     private static final class Sample implements Source {
         final Pin pin;
         final Map<String, SourceEvidence> evidence = new LinkedHashMap<>();
@@ -334,7 +505,10 @@ class OfflineOracleSnapshotIntegrationTest {
         Consumer<ObjectNode> mutate = draft -> {};
         Runnable afterProjection = () -> {};
         Runnable afterManifest = () -> {};
-        boolean authorized = true;
+        final SyntheticAuthorization authorization;
+        Runnable onVisitRead = () -> {};
+        Map<String, ?> visitParameters = Map.of();
+        String projectedPatient = OracleDynamicProjectionTest.PRIVATE_ID;
         int projections;
         int manifestsRead;
 
@@ -359,6 +533,7 @@ class OfflineOracleSnapshotIntegrationTest {
                         new Lifecycle(row.path("revocationRef").textValue(), "1", null),
                         row.path("sourceRef").textValue(), "SYN-APPROVAL"));
             }
+            authorization = new SyntheticAuthorization(clock, evidence.remove("scope"));
         }
 
         void changeVersion(String kind) {
@@ -375,10 +550,20 @@ class OfflineOracleSnapshotIntegrationTest {
         }
 
         @Override public Manifest current(String sessionId) {
-            assertEquals(SESSION, sessionId);
             manifestsRead++;
-            var manifest = new Manifest(new Grant(SCOPE, "SYN-PRINCIPAL", "1", authorized, CAPTURE.minusSeconds(5),
-                    CAPTURE.plusSeconds(30)), pin.snapshot(), pin.input(), evidence);
+            if (!SCOPE.sessionId().equals(sessionId)) return null;
+
+            var grant = authorization.grant();
+            var sources = new LinkedHashMap<>(evidence);
+            sources.put("scope", authorization.evidence(grant));
+            for (String kind : List.of("session", "observations")) {
+                var row = sources.get(kind);
+                sources.put(kind, new SourceEvidence(row.proof(), row.authority(), row.synthetic(), row.scope(),
+                        row.digest(), Map.of("scope", grant.revision()), row.coverage(), row.lifecycle(),
+                        row.sourceRef(), row.approvalRef()));
+            }
+
+            var manifest = new Manifest(grant, pin.snapshot(), pin.input(), sources);
             afterManifest.run();
             return manifest;
         }
@@ -388,7 +573,11 @@ class OfflineOracleSnapshotIntegrationTest {
             assertEquals(SCOPE, expected.grant().scope());
             projections++;
             try {
-                byte[] bytes = OracleDynamicProjectionTest.preparedSnapshot(mutate);
+                byte[] bytes = OracleDynamicProjectionTest.preparedSnapshot(mutate, authorization::aliases,
+                        parameters -> {
+                            visitParameters = Map.copyOf(parameters);
+                            onVisitRead.run();
+                        }, projectedPatient);
                 afterProjection.run();
                 return bytes;
             } catch (IOException failure) {

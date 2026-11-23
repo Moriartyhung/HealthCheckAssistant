@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicReplanFlow;
 import com.healthcheckassistant.v2.scheduling.contract.PythonSubprocessSolverAdapter;
 import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractHashes;
+import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
@@ -19,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static com.healthcheckassistant.v2.scheduling.oracle.OracleSchedulingReadRepository.Relation.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,7 +34,8 @@ class OracleDynamicProjectionTest {
     private static final String SESSION = "9007199254740993";
     private static final String FIRST = "9007199254740995";
     private static final String SECOND = "9007199254740996";
-    private static final String PRIVATE_ID = "SYN-INTERNAL-VISIT";
+    static final String PRIVATE_ID = "SYN-INTERNAL-VISIT";
+    static final String SUBJECT_ALIAS = "SYN-SUBJECT";
     private static final String REPEATED = "9007199254740997";
     private static final String VISIT = "42";
     private static final String EXAM = "8";
@@ -124,7 +127,13 @@ class OracleDynamicProjectionTest {
         return preparedSnapshot(draft -> {});
     }
 
-    static byte[] preparedSnapshot(java.util.function.Consumer<ObjectNode> change) throws IOException {
+    static byte[] preparedSnapshot(Consumer<ObjectNode> change) throws IOException {
+        return preparedSnapshot(change, session -> Optional.of(Map.of(PRIVATE_ID, SUBJECT_ALIAS)),
+                parameters -> {}, PRIVATE_ID);
+    }
+
+    static byte[] preparedSnapshot(Consumer<ObjectNode> change, OracleSchedulingReadRepository.FormalScope scope,
+                                   Consumer<Map<String, ?>> onVisitRead, String projectedPatient) throws IOException {
         var jdbc = mock(NamedParameterJdbcOperations.class);
         when(jdbc.queryForList(contains("FROM HEALTH_CHECK_TEST.HC_SESSION s"), anyMap())).thenReturn(List.of(
                 row("SESSION_ID", number(SESSION), "RULESET_ID", number("5"), "SESSION_ROW_VERSION", number("7"),
@@ -132,9 +141,13 @@ class OracleDynamicProjectionTest {
                         "RULESET_ROW_VERSION", number("3"), "RULESET_STATUS", "APPROVED", "CALENDAR_STATUS", "PUBLISHED",
                         "STARTS_AT", time(0), "ENDS_AT", time(180), "TIMEZONE_REGION", "Asia/Taipei",
                         "VERSION_CODE", "SYN-R3", "RULESET_HASH", "a".repeat(64))));
-        stub(jdbc, "HC_VISIT v", scoped("VISIT_ID", number(VISIT), "PATIENT_ID", PRIVATE_ID, "STATUS", "CHECKED_IN", "FLOW_MODE", "ADVANCED",
-                "ARRIVAL_SEQ", number("3"), "CHECKED_IN_AT", time(1), "RELEASE_AT", time(2), "DUE_AT", time(180),
-                "MOBILITY_PROFILE", "WALK"));
+        when(jdbc.queryForList(contains("FROM HEALTH_CHECK_TEST.HC_VISIT v"), anyMap())).thenAnswer(query -> {
+            onVisitRead.accept(query.getArgument(1));
+            return List.of(scoped("VISIT_ID", number(VISIT), "PATIENT_ID", projectedPatient,
+                    "STATUS", "CHECKED_IN", "FLOW_MODE", "ADVANCED", "ARRIVAL_SEQ", number("3"),
+                    "CHECKED_IN_AT", time(1), "RELEASE_AT", time(2), "DUE_AT", time(180),
+                    "MOBILITY_PROFILE", "WALK"));
+        });
         stub(jdbc, "HC_VISIT_EXAM e", task(FIRST, EXAM, "1", "COMPLETED", "Y", 2, 60),
                 task(SECOND, NEXT_EXAM, "1", "PENDING", "N", 42, 175),
                 task(REPEATED, NEXT_EXAM, "2", "PENDING", "N", 42, 175));
@@ -154,8 +167,11 @@ class OracleDynamicProjectionTest {
                         "MIN_LAG_SEC", number("10"), "MAX_LAG_SEC", number("120"))));
 
         var repository = new OracleSchedulingReadRepository(jdbc, TransactionOperations.withoutTransaction(),
-                session -> Optional.of(Map.of(PRIVATE_ID, "SYN-SUBJECT")), OracleSchedulingSchema.HEALTH_CHECK_TEST);
+                scope, OracleSchedulingSchema.HEALTH_CHECK_TEST);
         var result = repository.read(SESSION, new OracleSchedulingReadRepository.Version("5", "7", "9", "11", "13", "3"));
+        if (result.facts().isEmpty()) {
+            throw new SchedulerContractException(result.status(), result.issues().get(0), "$/projection");
+        }
         assertEquals("DATA_INCOMPLETE", result.status());
         assertEquals(OracleSchedulingFixture.INCOMPLETE, result.issues());
         assertFalse(result.toString().contains(PRIVATE_ID));
