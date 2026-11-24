@@ -1,0 +1,1983 @@
+{
+  "type": "object",
+  "properties": {
+    "contractVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "hashProfile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "snapshotId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "snapshotHash": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "dataClass": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "scenarioId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "capturedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "time": {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "tickSec": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "epochAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "horizonSec": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "timezoneRegion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "unit",
+            "tickSec",
+            "epochAt",
+            "horizonSec",
+            "timezoneRegion"
+          ],
+          "additionalProperties": false
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "rulesetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "mode": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "startsAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "endsAt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "rowVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "stateRev": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "activeCalRev": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            }
+          },
+          "required": [
+            "sessionId",
+            "rulesetId",
+            "mode",
+            "status",
+            "startsAt",
+            "endsAt",
+            "rowVersion",
+            "stateRev",
+            "activeCalRev"
+          ],
+          "additionalProperties": false
+        },
+        "ruleset": {
+          "type": "object",
+          "properties": {
+            "rulesetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "versionCode": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "rowVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "contentHash": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "generation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "approvalStatus": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "reference",
+                "revision",
+                "contentHash",
+                "generation",
+                "approvalStatus"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "rulesetId",
+            "versionCode",
+            "status",
+            "rowVersion",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "calendar": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "rulesetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "calRev": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "rowVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "contentHash": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "generation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "approvalStatus": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "reference",
+                "revision",
+                "contentHash",
+                "generation",
+                "approvalStatus"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "sessionId",
+            "rulesetId",
+            "calRev",
+            "rowVersion",
+            "status",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "revisionVector": {
+          "type": "object",
+          "properties": {
+            "sessionRowVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "stateRev": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "rulesetRowVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "calendarRev": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "calendarRowVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "scopeGeneration": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "writerGeneration": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "observationRevision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "lockRevision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            },
+            "policyRevision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^(0|[1-9][0-9]{0,18})$"
+            }
+          },
+          "required": [
+            "sessionRowVersion",
+            "stateRev",
+            "rulesetRowVersion",
+            "calendarRev",
+            "calendarRowVersion",
+            "scopeGeneration",
+            "writerGeneration",
+            "observationRevision",
+            "lockRevision",
+            "policyRevision"
+          ],
+          "additionalProperties": false
+        },
+        "policies": {
+          "type": "object",
+          "properties": {
+            "scheduling": {
+              "type": "object",
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "contentHash": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "generation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "approvalStatus": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "reference",
+                "revision",
+                "contentHash",
+                "generation",
+                "approvalStatus"
+              ],
+              "additionalProperties": false
+            },
+            "objective": {
+              "type": "object",
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "contentHash": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "generation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "approvalStatus": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "reference",
+                "revision",
+                "contentHash",
+                "generation",
+                "approvalStatus"
+              ],
+              "additionalProperties": false
+            },
+            "travel": {
+              "type": "object",
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "contentHash": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "generation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "approvalStatus": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "reference",
+                "revision",
+                "contentHash",
+                "generation",
+                "approvalStatus"
+              ],
+              "additionalProperties": false
+            },
+            "alias": {
+              "type": "object",
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "contentHash": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "generation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "approvalStatus": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "reference",
+                "revision",
+                "contentHash",
+                "generation",
+                "approvalStatus"
+              ],
+              "additionalProperties": false
+            },
+            "selection": {
+              "type": "object",
+              "properties": {
+                "reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "revision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "contentHash": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "generation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                },
+                "approvalStatus": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "reference",
+                "revision",
+                "contentHash",
+                "generation",
+                "approvalStatus"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "scheduling",
+            "objective",
+            "travel",
+            "alias",
+            "selection"
+          ],
+          "additionalProperties": false
+        },
+        "visits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "rulesetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "visitId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "subjectRef": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "occurrenceNo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,9}$"
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "flowMode": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "mobilityProfile": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "rowVersion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(0|[1-9][0-9]{0,18})$"
+              },
+              "releaseSec": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "dueSec": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "initialObservation": {
+                "type": "object",
+                "properties": {
+                  "locationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[1-9][0-9]{0,18}$"
+                  },
+                  "atSec": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "reference": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "revision": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(0|[1-9][0-9]{0,18})$"
+                      },
+                      "contentHash": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "generation": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512,
+                        "pattern": "^(0|[1-9][0-9]{0,18})$"
+                      },
+                      "approvalStatus": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      }
+                    },
+                    "required": [
+                      "reference",
+                      "revision",
+                      "contentHash",
+                      "generation",
+                      "approvalStatus"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "locationId",
+                  "atSec",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "demandSource": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "contentHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "approvalStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "catalogHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "policyRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "policyHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "reference",
+                  "revision",
+                  "contentHash",
+                  "generation",
+                  "approvalStatus",
+                  "catalogHash",
+                  "policyRef",
+                  "policyHash"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "sessionId",
+              "rulesetId",
+              "visitId",
+              "subjectRef",
+              "occurrenceNo",
+              "status",
+              "flowMode",
+              "mobilityProfile",
+              "rowVersion",
+              "releaseSec",
+              "dueSec",
+              "initialObservation",
+              "demandSource"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "exams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "examDefId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "rulesetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "examCode": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "flowRole": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "fastingMode": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "minFastSec": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "examDefId",
+              "rulesetId",
+              "examCode",
+              "kind",
+              "flowRole",
+              "fastingMode",
+              "minFastSec"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "rulesetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "taskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "visitId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "examDefId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "occurrenceNo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,9}$"
+              },
+              "variantCode": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "selectionDecision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "selectionEvidenceRef": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "sourceKind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "rowVersion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(0|[1-9][0-9]{0,18})$"
+              },
+              "earliestStartSec": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "latestEndSec": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "completedSec": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "sessionId",
+              "rulesetId",
+              "taskId",
+              "visitId",
+              "examDefId",
+              "occurrenceNo",
+              "variantCode",
+              "required",
+              "selectionDecision",
+              "selectionEvidenceRef",
+              "status",
+              "sourceKind",
+              "rowVersion",
+              "earliestStartSec",
+              "latestEndSec",
+              "completedSec"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "locationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "rulesetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              }
+            },
+            "required": [
+              "locationId",
+              "rulesetId"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "stations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "checkpointId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "rulesetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "locationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "contentHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "approvalStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "reference",
+                  "revision",
+                  "contentHash",
+                  "generation",
+                  "approvalStatus"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "checkpointId",
+              "rulesetId",
+              "locationId",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "offerings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offeringId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "rulesetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "examDefId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "checkpointId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "durationSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "resourceDemand": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "sourceMinutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "contentHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "approvalStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "reference",
+                  "revision",
+                  "contentHash",
+                  "generation",
+                  "approvalStatus"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "offeringId",
+              "rulesetId",
+              "examDefId",
+              "checkpointId",
+              "durationSec",
+              "resourceDemand",
+              "sourceMinutes",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "capacityWindows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "rulesetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "cpWindowId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "calRev": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^(0|[1-9][0-9]{0,18})$"
+              },
+              "checkpointId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "startSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "endSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "capacity": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "contentHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "approvalStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "reference",
+                  "revision",
+                  "contentHash",
+                  "generation",
+                  "approvalStatus"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "sessionId",
+              "rulesetId",
+              "cpWindowId",
+              "calRev",
+              "checkpointId",
+              "startSec",
+              "endSec",
+              "capacity",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "effectiveOfferWindows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offeringId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "windowNo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,9}$"
+              },
+              "startSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "endSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "sourceWindowRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "maxItems": 20000
+              }
+            },
+            "required": [
+              "offeringId",
+              "windowNo",
+              "startSec",
+              "endSec",
+              "sourceWindowRefs"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "travelEdges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "travelId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "fromLocationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "toLocationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "mobilityProfile": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "selectedSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "minSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "contentHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "approvalStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "reference",
+                  "revision",
+                  "contentHash",
+                  "generation",
+                  "approvalStatus"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "travelId",
+              "fromLocationId",
+              "toLocationId",
+              "mobilityProfile",
+              "selectedSec",
+              "minSec",
+              "maxSec",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "constraintId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "strength": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "fromTaskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "toTaskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "fromAnchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "toAnchor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "minLagSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxLagSec": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "contentHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "approvalStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "reference",
+                  "revision",
+                  "contentHash",
+                  "generation",
+                  "approvalStatus"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "constraintId",
+              "type",
+              "strength",
+              "fromTaskId",
+              "toTaskId",
+              "fromAnchor",
+              "toAnchor",
+              "minLagSec",
+              "maxLagSec",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "softPreferences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "preferenceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "taskIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "maxItems": 20000
+              },
+              "targetSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "contentHash": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^(0|[1-9][0-9]{0,18})$"
+                  },
+                  "approvalStatus": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "reference",
+                  "revision",
+                  "contentHash",
+                  "generation",
+                  "approvalStatus"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "preferenceId",
+              "type",
+              "taskIds",
+              "targetSec",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "objective": {
+          "type": "object",
+          "properties": {
+            "policyRef": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "direction": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "aggregation": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "components": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "componentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "weight": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "componentId",
+                  "unit",
+                  "weight"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20000
+            }
+          },
+          "required": [
+            "policyRef",
+            "direction",
+            "aggregation",
+            "components"
+          ],
+          "additionalProperties": false
+        },
+        "locks": {
+          "type": "array",
+          "items": false,
+          "maxItems": 20000
+        },
+        "initialObservationsComplete": {
+          "type": "boolean"
+        },
+        "executionMode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "run": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "rulesetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512,
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "parentRunId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "requiredCapabilities": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "maxItems": 20000
+            },
+            "solverLimits": {
+              "type": "object",
+              "properties": {
+                "wallTimeSec": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "numWorkers": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "randomSeed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "maxDeterministicTime": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                }
+              },
+              "required": [
+                "wallTimeSec",
+                "numWorkers",
+                "randomSeed",
+                "maxDeterministicTime"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "sessionId",
+            "rulesetId",
+            "runId",
+            "parentRunId",
+            "requiredCapabilities",
+            "solverLimits"
+          ],
+          "additionalProperties": false
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sessionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "rulesetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "candidateId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "runId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "taskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "visitId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "examDefId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "offeringId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "checkpointId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "locationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "windowNo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[1-9][0-9]{0,9}$"
+              },
+              "earliestSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "latestEndSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "durationSec": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "resourceDemand": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "sessionId",
+              "rulesetId",
+              "candidateId",
+              "runId",
+              "taskId",
+              "visitId",
+              "examDefId",
+              "offeringId",
+              "checkpointId",
+              "locationId",
+              "windowNo",
+              "earliestSec",
+              "latestEndSec",
+              "durationSec",
+              "resourceDemand"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        }
+      },
+      "required": [
+        "dataClass",
+        "capturedAt",
+        "time",
+        "session",
+        "ruleset",
+        "calendar",
+        "revisionVector",
+        "policies",
+        "visits",
+        "exams",
+        "tasks",
+        "locations",
+        "stations",
+        "offerings",
+        "capacityWindows",
+        "effectiveOfferWindows",
+        "travelEdges",
+        "constraints",
+        "softPreferences",
+        "objective",
+        "locks",
+        "initialObservationsComplete",
+        "executionMode",
+        "run",
+        "candidates"
+      ],
+      "additionalProperties": false
+    },
+    "inputHash": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "contractVersion",
+    "hashProfile",
+    "correlationId",
+    "snapshotId",
+    "snapshotHash",
+    "payload",
+    "inputHash"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hc-scheduler:0.2-proposal:input"
+}

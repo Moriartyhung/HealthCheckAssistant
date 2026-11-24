@@ -1,3 +1,17 @@
+# V2.1 第四階段結案審核（2026-11-20 Asia/Taipei）
+
+- 記錄使用者在 Windows 11 Chrome 的人工驗收結果，涵蓋四策略、排程明細、無解、原 Admin 導覽與比較表主要排版。
+- 求解狀態欄加入最小寬度與單行狀態碼。保留表格水平捲動，結果契約與 Java 驗算維持原樣。狀態欄 Chrome 複驗與窄視窗最右欄完整截圖待補。
+- 本機展示帳號準備紀錄在資料庫開發日誌獨立保存。第五階段待人工核定，正式資料與寫入放行條件依既有 Roadmap。 [結案驗收](v2/integration/v2_1_stage04_scheduler_demo_acceptance.md)
+
+# V2.1 第四階段合成排程展示（2026-11-19 Asia/Taipei）
+
+- 以 `0e943a3` 為基準，在本機分支 `review/v2.1-scheduler-demo` 延伸 v0.3。Java 現有驗算器先固定請求與快照，並在同一條驗算路徑獨立計算共同等待、完成時間和逾時指標。
+- 新增本機展示專用的白名單及工作管理，採獨立 CSRF、單一 worker、重複工作重用及記憶體保留上限。Python 子程序沿用既有 Adapter，展示模式僅提供必要的執行環境變數。
+- 新增 Admin 排程頁。甘特圖以回傳的起訖秒數繪製，無解、逾時、驗算失敗與子程序錯誤各自顯示。既有 Admin 進度監控及 Staff／Patient 流程維持原路由。
+- 本機整合的第一輪查出三人 fixture 繼承了 10 秒上限，且展示路徑被列入既有 OpenAPI。將展示 fixture 重生為 5 秒並維持既有 OpenAPI 路徑集合。唯讀審查補上無解證明一致性及整數 worker 上限檢查。
+- [API 契約與執行方式](v2/integration/v2_1_stage04_scheduler_demo.md) · [整合驗收與規模結果](v2/integration/v2_1_stage04_scheduler_demo_acceptance.md)
+
 # Frontend Prototype v1 執行紀錄
 
 依 database/HealthCheckAssistant_Codex_Prompt.md 與使用者確認的十二項範圍實作。

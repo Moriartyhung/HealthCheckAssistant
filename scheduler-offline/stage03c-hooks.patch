@@ -1,0 +1,50 @@
+--- a/scheduler-prototype/src/hc_sched/v02/model.py
++++ b/scheduler-prototype/src/hc_sched/v02/model.py
+@@ -98,0 +99 @@
++    route_arcs: dict[str, list[tuple[str | None, str | None, Any]]] = field(default_factory=dict)
+@@ -177,0 +179 @@
++    route_arcs = {}
+@@ -207,0 +210,2 @@
++        ids = [None] + [item.task.task_id for item in vt]
++        route_arcs[v.visit_id] = [(ids[i], ids[j], lit) for i, j, lit in arcs]
+@@ -230 +234 @@
+-    return BuiltModel(cp, m, env, scale, H, tasks, stats)
++    return BuiltModel(cp, m, env, scale, H, tasks, stats, route_arcs)
+--- a/scheduler-prototype/src/hc_sched/v02/solve.py
++++ b/scheduler-prototype/src/hc_sched/v02/solve.py
+@@ -229 +229,2 @@
+-                tamper: Callable[[dict[str, Any]], None] | None = None) -> SolveOutcome:
++                tamper: Callable[[dict[str, Any]], None] | None = None,
++                objective_policy=None) -> SolveOutcome:
+@@ -260 +261,4 @@
+-        comps = build_objective(bm)
++        if objective_policy is None:
++            build_objective(bm)
++        else:
++            objective_policy.build(bm)
+@@ -307 +311,2 @@
+-    exact = recompute_components(env, asg)
++    evaluate = recompute_components if objective_policy is None else objective_policy.evaluate
++    exact = evaluate(env, asg)
+@@ -325 +330 @@
+-    report = check_result(env, result)
++    report = check_result(env, result, evaluate=evaluate)
+--- a/scheduler-prototype/src/hc_sched/v02/checker.py
++++ b/scheduler-prototype/src/hc_sched/v02/checker.py
+@@ -63 +63 @@
+-def check_result(env: Envelope, result: dict[str, Any]) -> CheckReport:
++def check_result(env: Envelope, result: dict[str, Any], *, evaluate=None) -> CheckReport:
+@@ -66 +66 @@
+-        _check(env, result, rep)
++        _check(env, result, rep, evaluate or recompute_components)
+@@ -72 +72 @@
+-def _check(env: Envelope, r: dict[str, Any], rep: CheckReport) -> None:
++def _check(env: Envelope, r: dict[str, Any], rep: CheckReport, evaluate) -> None:
+@@ -228 +228 @@
+-    _check_objective(env, solver, asg, rep)
++    _check_objective(env, solver, asg, rep, evaluate)
+@@ -256,2 +256,2 @@
+-def _check_objective(env: Envelope, solver: dict, asg: dict[str, dict], rep: CheckReport) -> None:
+-    expected = recompute_components(env, asg)
++def _check_objective(env: Envelope, solver: dict, asg: dict[str, dict], rep: CheckReport, evaluate) -> None:
++    expected = evaluate(env, asg)

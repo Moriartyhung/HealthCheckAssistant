@@ -1,0 +1,1010 @@
+{
+  "contractVersion": "hc-scheduler/0.2-proposal",
+  "syntheticOnly": true,
+  "cases": [
+    {
+      "caseId": "F01-normal",
+      "family": "F01",
+      "purpose": "Stage1 F01 input parser/hash/time/reference subcase: normal",
+      "inputFile": "F01/normal.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F02-occurrences",
+      "family": "F02",
+      "purpose": "Stage1 F02 input parser/hash/time/reference subcase: occurrences",
+      "inputFile": "F02/occurrences.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F02-duplicate-natural-key",
+      "family": "F02",
+      "purpose": "Stage1 F02 input parser/hash/time/reference subcase: duplicate-natural-key",
+      "inputFile": "F02/duplicate-natural-key.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "DUPLICATE_TASK_KEY",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "e4b65dcd28ccaf7b49ac0d8455d034179e7f95a91e1af742060ca3622d140d4d",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F03-optional-undecided",
+      "family": "F03",
+      "purpose": "Stage1 F03 input parser/hash/time/reference subcase: optional-undecided",
+      "inputFile": "F03/optional-undecided.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F03-optional-selected-without-evidence",
+      "family": "F03",
+      "purpose": "Stage1 F03 input parser/hash/time/reference subcase: optional-selected-without-evidence",
+      "inputFile": "F03/optional-selected-without-evidence.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "SELECTION_EVIDENCE_MISSING",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "8b250cf972d82c7880ba564458c2b4f8226739bcaeaa49af652bd0b0662c3472",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F03-required-excluded",
+      "family": "F03",
+      "purpose": "Stage1 F03 input parser/hash/time/reference subcase: required-excluded",
+      "inputFile": "F03/required-excluded.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "SELECTION_CONFLICT",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "d010a8968c48722ddeaa884cae0b30ed5267fcd682351c60a86ab2b68a9a2b14",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F04-cross-location-candidates",
+      "family": "F04",
+      "purpose": "Stage1 F04 input parser/hash/time/reference subcase: cross-location-candidates",
+      "inputFile": "F04/cross-location-candidates.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F04-candidate-wrong-parent",
+      "family": "F04",
+      "purpose": "Stage1 F04 input parser/hash/time/reference subcase: candidate-wrong-parent",
+      "inputFile": "F04/candidate-wrong-parent.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "PARENT_MISMATCH",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "b10d234a5b4a686b65ac197774ccddda4130bca06c2e0343000252019626748f",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F13-cross-midnight",
+      "family": "F13",
+      "purpose": "Stage1 F13 input parser/hash/time/reference subcase: cross-midnight",
+      "inputFile": "F13/cross-midnight.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "a12049feeeb1f295d6311702812f83c77e3db4331503e564072302b84f49cb5b",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F14-common-microseconds",
+      "family": "F14",
+      "purpose": "Stage1 F14 input parser/hash/time/reference subcase: common-microseconds",
+      "inputFile": "F14/common-microseconds.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F14-nonintegral-offset",
+      "family": "F14",
+      "purpose": "Stage1 F14 input parser/hash/time/reference subcase: nonintegral-offset",
+      "inputFile": "F14/nonintegral-offset.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "TIME_PRECISION_UNSUPPORTED",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "6c5052c31ba1f279febaa3afa01243d70e84c7897a80c712bb7e9591663f4698",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F15-region-offset-mismatch",
+      "family": "F15",
+      "purpose": "Stage1 F15 input parser/hash/time/reference subcase: region-offset-mismatch",
+      "inputFile": "F15/region-offset-mismatch.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "TIMEZONE_MISMATCH",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "5b4c3531db163b9237a796d0e0e8c8f0e74e39e7322179d8286b7059f1e7d917",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F15-dst-overlap-distinct-instants",
+      "family": "F15",
+      "purpose": "Stage1 F15 input parser/hash/time/reference subcase: dst-overlap-distinct-instants",
+      "inputFile": "F15/dst-overlap-distinct-instants.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "71e5a1ea72f9de074c36a5b39fc1c432fef236e308456bd69a29a5e19f1d0b78",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F17-input-hash-mismatch",
+      "family": "F17",
+      "purpose": "Stage1 F17 input parser/hash/time/reference subcase: input-hash-mismatch",
+      "inputFile": "F17/input-hash-mismatch.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "INPUT_HASH_MISMATCH",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "9b40f55412a26268b43bf05db94be80fb2174f229e4e4b5347727258f4b9da40",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F17-snapshot-hash-mismatch",
+      "family": "F17",
+      "purpose": "Stage1 F17 input parser/hash/time/reference subcase: snapshot-hash-mismatch",
+      "inputFile": "F17/snapshot-hash-mismatch.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "SNAPSHOT_HASH_MISMATCH",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "04f17852344d22593bec390f9031883dc825184a5a47049ec236f2c9db79b0fd",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F17-duplicate-key",
+      "family": "F17",
+      "purpose": "Stage1 F17 input parser/hash/time/reference subcase: duplicate-key",
+      "inputFile": "F17/duplicate-key.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "INVALID_JSON",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "3c3de86ea49f947023fc9cdb168ecb25a26bbec0d274e09914c7a2f60004f595",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F17-escaped-duplicate-key",
+      "family": "F17",
+      "purpose": "Stage1 F17 input parser/hash/time/reference subcase: escaped-duplicate-key",
+      "inputFile": "F17/escaped-duplicate-key.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "INVALID_JSON",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "b2aa71f4fbe77f7ef843af4ed75769b7a3e455456e3856db99413d3750d649cd",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-boolean-as-integer",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: boolean-as-integer",
+      "inputFile": "F22/boolean-as-integer.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "TYPE_INVALID",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "95a092e0bf2b8a1178a2ce90400418b8d853c646fa76a52878d2eebfe10f74e9",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-string-required",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: string-required",
+      "inputFile": "F22/string-required.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "TYPE_INVALID",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "c9a4ee323954237c6de31bee009b16f3fff1d3c617bb92c18434d0b783c3e584",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-numeric-id",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: numeric-id",
+      "inputFile": "F22/numeric-id.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "TYPE_INVALID",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "096cb39824c87c88504538222815dec7e3167d9adc0ff75356d518a70bb269e2",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-decimal-integer",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: decimal-integer",
+      "inputFile": "F22/decimal-integer.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "INTEGER_LEXEME_INVALID",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "525e580ceedf84ffa2ba36cec70fdb5bb86c8271ec18d5b90fd11a8c5c0a4a01",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-exponent-integer",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: exponent-integer",
+      "inputFile": "F22/exponent-integer.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "INTEGER_LEXEME_INVALID",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "a070ad9c6dce4d55ee4edd3c6499766e843af2b97923a723853883c1c80d9bbb",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-negative-zero",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: negative-zero",
+      "inputFile": "F22/negative-zero.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "INTEGER_LEXEME_INVALID",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "bac1b74507f186b52bbcabbccac4bf47ad04f7e4bd1f1604bfaf5db52e1936d3",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-nan",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: nan",
+      "inputFile": "F22/nan.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "INVALID_JSON",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "c63165806617a75454556868ef45a166833c51477f0a19e72b12a656e1dedbec",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-unknown-field",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: unknown-field",
+      "inputFile": "F22/unknown-field.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "UNKNOWN_FIELD",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "024a5c0dd1154c8d2ee51462ad9bf8baedd4e797e4dc0fd506490a27f4fddbf8",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F22-zero-capacity",
+      "family": "F22",
+      "purpose": "Stage1 F22 input parser/hash/time/reference subcase: zero-capacity",
+      "inputFile": "F22/zero-capacity.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "VALUE_INVALID",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "b20520e3aded1c875fc2a7c3f815868256ca2d672f7598e190f07117310d8d6f",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F28-seven-digits-epochAt",
+      "family": "F28",
+      "purpose": "Stage1 F28 input parser/hash/time/reference subcase: seven-digits-epochAt",
+      "inputFile": "F28/seven-digits-epochAt.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "TIME_PRECISION_UNSUPPORTED",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "c48f942f71f7feee7a5823b9ff1e37e86b5c1d2e99774bc6f9fc29fcd3413748",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F28-seven-digits-startsAt",
+      "family": "F28",
+      "purpose": "Stage1 F28 input parser/hash/time/reference subcase: seven-digits-startsAt",
+      "inputFile": "F28/seven-digits-startsAt.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "TIME_PRECISION_UNSUPPORTED",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "c879c3cd5f54bcdadd05a662c290030732df9d1dc1f776892313303ff6b9c4a8",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F28-seven-digits-capturedAt",
+      "family": "F28",
+      "purpose": "Stage1 F28 input parser/hash/time/reference subcase: seven-digits-capturedAt",
+      "inputFile": "F28/seven-digits-capturedAt.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "TIME_PRECISION_UNSUPPORTED",
+      "hashScope": "28 section 5: facts snapshot, full envelope except inputHash, revisionVector",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "622f22a1fa3afed2610c5f050ad7dc893d0545d4357d91b00a6a4ca2403f80cd",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F03-optional-selected-verified",
+      "family": "F03",
+      "purpose": "Stage1 F03 input parser/hash/time/reference subcase: optional-selected-verified-synthetic-port",
+      "inputFile": "F03/optional-selected-verified.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "syntheticSelectionEvidence": {
+        "42": "SYN-SELECTION-42"
+      },
+      "hashScope": "28 section5 projections; evidence is non-wire harness metadata",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "e21d4dc5b0b81708c40fd78fa38a9f8cff6ee9889bd8528fb6ae0a83db78ae04",
+      "hashScopeRef": "hashProfiles"
+    },
+    {
+      "caseId": "F12-ruleset-draft",
+      "family": "F12",
+      "purpose": "Cross-language repair: ruleset-draft",
+      "inputFile": "F12/ruleset-draft.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "SOURCE_UNAPPROVED",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "4c3a0cfe2f85ebc416d4ec1bbb83b71963787c39b8ed389fc9a288db23c78fb5"
+    },
+    {
+      "caseId": "F12-calendar-draft",
+      "family": "F12",
+      "purpose": "Cross-language repair: calendar-draft",
+      "inputFile": "F12/calendar-draft.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "SOURCE_UNAPPROVED",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "96797dcadca725883825e6b5e0941e578602c83bede7d6d469af007c19592dbc"
+    },
+    {
+      "caseId": "F12-approval-revoked",
+      "family": "F12",
+      "purpose": "Cross-language repair: approval-revoked",
+      "inputFile": "F12/approval-revoked.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "SOURCE_UNAPPROVED",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "bded2ca3050bd3f452c60d54af83c27ec44667205298f55b31942c1fef364376"
+    },
+    {
+      "caseId": "F12-approved-metadata-synthetic-only",
+      "family": "F12",
+      "purpose": "Cross-language repair: approved-metadata-synthetic-only",
+      "inputFile": "F12/approved-metadata-synthetic-only.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "c0eb836b33cd197e5b431c1e47dbd246172bb252a157cf3e8f1291f2f386184f"
+    },
+    {
+      "caseId": "F04-candidate-narrower-than-intersection",
+      "family": "F04",
+      "purpose": "Cross-language repair: candidate-narrower-than-intersection",
+      "inputFile": "F04/candidate-narrower-than-intersection.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "CANDIDATE_BOUNDS_INVALID",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "cb0f4031779224c7599909d3eb0674285a76990af1c90f1bd2446201a03c8671"
+    },
+    {
+      "caseId": "F12-selected-task-no-candidate",
+      "family": "F12",
+      "purpose": "Cross-language repair: selected-task-no-candidate",
+      "inputFile": "F12/selected-task-no-candidate.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "CANDIDATE_MISSING",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "8d5775d734c9c5300a781880e8b7d1169fec03e1625e48bd3b95723003d45313"
+    },
+    {
+      "caseId": "F30-known-hard-window-empty",
+      "family": "F30",
+      "purpose": "Cross-language repair: known-hard-window-empty",
+      "inputFile": "F30/known-hard-window-empty.json",
+      "expectedStatus": "INFEASIBLE",
+      "expectedCode": "HARD_WINDOW_EMPTY",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "136d317856e9aa937d4acfc4b6a82a840e303484162843fb57eefdad956db68e"
+    },
+    {
+      "caseId": "F03-selected-reference-unverified",
+      "family": "F03",
+      "purpose": "Cross-language repair: selected-reference-unverified",
+      "inputFile": "F03/selected-reference-unverified.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "SELECTION_EVIDENCE_UNVERIFIED",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "e21d4dc5b0b81708c40fd78fa38a9f8cff6ee9889bd8528fb6ae0a83db78ae04"
+    },
+    {
+      "caseId": "F01-scenario-null",
+      "family": "F01",
+      "purpose": "Cross-language repair: scenario-null",
+      "inputFile": "F01/scenario-null.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "516dbab6182236eb32069c07d52cb30018a31cca0af6da4022207e591dd0fe59"
+    },
+    {
+      "caseId": "F01-scenario-omitted",
+      "family": "F01",
+      "purpose": "Cross-language repair: scenario-omitted",
+      "inputFile": "F01/scenario-omitted.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "8116f9c5ae376a37206d6f6620389a267192a44eb545eb6a9942c248e1ed4f4b"
+    },
+    {
+      "caseId": "F22-whitespace-only",
+      "family": "F22",
+      "purpose": "Cross-language repair: whitespace-only",
+      "inputFile": "F22/whitespace-only.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "VALUE_INVALID",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "d1b657600d90f178ba56b72f5fab9ba17094c028481c285a2676691d6cdd5180"
+    },
+    {
+      "caseId": "F22-escaped-control-character",
+      "family": "F22",
+      "purpose": "Cross-language repair: escaped-control-character",
+      "inputFile": "F22/escaped-control-character.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "VALUE_INVALID",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "fa28e71c22383b8b7a7a8d6958c01402c7cf38441fdcbab20fa72c6bc8604282"
+    },
+    {
+      "caseId": "F22-c1-control-character",
+      "family": "F22",
+      "purpose": "Cross-language repair: c1-control-character",
+      "inputFile": "F22/c1-control-character.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "VALUE_INVALID",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "b56216bf55fa2d3a6684b69ecda0353e6cf5bb07cc9875ded3a15335ba6a2eb0"
+    },
+    {
+      "caseId": "F22-unicode-512-scalars",
+      "family": "F22",
+      "purpose": "Cross-language repair: unicode-512-scalars",
+      "inputFile": "F22/unicode-512-scalars.json",
+      "expectedStatus": "STRUCTURALLY_VALID_DRAFT",
+      "expectedCode": null,
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "aeadc838bb061082b1763346ae6e911272b5cf8d0d3842f6a8c9ef56bbe0faad"
+    },
+    {
+      "caseId": "F22-unicode-513-scalars",
+      "family": "F22",
+      "purpose": "Cross-language repair: unicode-513-scalars",
+      "inputFile": "F22/unicode-513-scalars.json",
+      "expectedStatus": "INPUT_INVALID",
+      "expectedCode": "VALUE_INVALID",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "ce972407b660e156e8cf6785a0b519f82a2d6ee0da25b4a44bcfbb2c3ac4b1a6"
+    },
+    {
+      "caseId": "F30-all-known-windows-too-short",
+      "family": "F30",
+      "purpose": "Cross-language repair: all-known-windows-too-short",
+      "inputFile": "F30/all-known-windows-too-short.json",
+      "expectedStatus": "INFEASIBLE",
+      "expectedCode": "HARD_WINDOW_EMPTY",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "ca90edfc2cc7ea62e870a0758aa0dc451e17e6023b0bb4ca380dfce4b1c0bd7a"
+    },
+    {
+      "caseId": "F12-missing-window-exclusion-evidence",
+      "family": "F12",
+      "purpose": "Cross-language repair: missing-window-exclusion-evidence",
+      "inputFile": "F12/missing-window-exclusion-evidence.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "CANDIDATE_MISSING",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "a5eb6ab0bdaad6c86d05ec96ebeefd6027e437ba18b0ece1d1b1a05ffd9112d0"
+    },
+    {
+      "caseId": "F12-matching-offering-absent",
+      "family": "F12",
+      "purpose": "Cross-language repair: matching-offering-absent",
+      "inputFile": "F12/matching-offering-absent.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "CANDIDATE_MISSING",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "df012755ae68a7bb95749efa0d3506cf6db6dddd37618b874a0c1fe6609f42a9"
+    },
+    {
+      "caseId": "F12-ruleset-unrecognized-status",
+      "family": "F12",
+      "purpose": "Cross-language repair: ruleset-unrecognized-status",
+      "inputFile": "F12/ruleset-unrecognized-status.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "SOURCE_UNAPPROVED",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "32263f2d4db54ef898a0babec9ea1acec4e9bb98021a5ba50c0db008229cede9"
+    },
+    {
+      "caseId": "F12-calendar-unrecognized-status",
+      "family": "F12",
+      "purpose": "Cross-language repair: calendar-unrecognized-status",
+      "inputFile": "F12/calendar-unrecognized-status.json",
+      "expectedStatus": "DATA_INCOMPLETE",
+      "expectedCode": "SOURCE_UNAPPROVED",
+      "hashScope": "28 section5 exact projections",
+      "hashScopeRef": "hashProfiles",
+      "runJava": true,
+      "runPython": true,
+      "scope": "INPUT_STRUCTURE_ONLY",
+      "rawSha256": "62926360fa0d9cad044ce6db14ce7c9ccfebe0d2df23647fa418bc893a8d6a9f"
+    }
+  ],
+  "canonicalVectors": "F17/canonical-vectors.json",
+  "deferred": [
+    "F04 solver station forcing",
+    "F15 local-time-only source import",
+    "complete result validation",
+    "other F01-F30 families"
+  ],
+  "hashProjectionKeys": [
+    "dataClass",
+    "capturedAt",
+    "time",
+    "session",
+    "ruleset",
+    "calendar",
+    "revisionVector",
+    "policies",
+    "visits",
+    "exams",
+    "tasks",
+    "locations",
+    "stations",
+    "offerings",
+    "capacityWindows",
+    "travelEdges",
+    "constraints",
+    "softPreferences",
+    "locks",
+    "initialObservationsComplete"
+  ],
+  "hashProfiles": {
+    "profile": "JCS-SHA256-V1",
+    "snapshotProfile": "hc-scheduler-facts/0.2",
+    "snapshotFactsKeys": [
+      "dataClass",
+      "capturedAt",
+      "time",
+      "session",
+      "ruleset",
+      "calendar",
+      "revisionVector",
+      "policies",
+      "visits",
+      "exams",
+      "tasks",
+      "locations",
+      "stations",
+      "offerings",
+      "capacityWindows",
+      "travelEdges",
+      "constraints",
+      "softPreferences",
+      "locks",
+      "initialObservationsComplete"
+    ],
+    "inputKeys": [
+      "contractVersion",
+      "hashProfile",
+      "correlationId",
+      "snapshotId",
+      "snapshotHash",
+      "payload"
+    ],
+    "excludedInputKey": "inputHash",
+    "baseRevisionPath": "payload.revisionVector",
+    "unicodeNormalization": "NONE",
+    "objectKeyOrder": "UTF16_CODE_UNITS",
+    "integerLexemesOnly": true
+  },
+  "canonicalVectorPurpose": "Independent safe-integer JCS golden bytes/hash: UTF16 keys, NFC versus NFD, escaping; both Java and Python must run",
+  "rawBytePolicy": {
+    "scope": "exact git blob/checkout bytes",
+    "normalization": "NONE",
+    "attributes": ".gitattributes: * -text",
+    "manifestSelfHashExcluded": true
+  },
+  "artifacts": [
+    {
+      "path": ".gitattributes",
+      "rawSha256": "4d38107df05d7dbda2d67373999175e55c3ebfe17b8db734b6b77b43e4003e18"
+    },
+    {
+      "path": "F01/normal.json",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47"
+    },
+    {
+      "path": "F01/result-feasible.json",
+      "rawSha256": "cd0982a259d9663243f36a15e64aaa38ed351bab993d11064c024ed862b43a1d"
+    },
+    {
+      "path": "F01/scenario-null.json",
+      "rawSha256": "516dbab6182236eb32069c07d52cb30018a31cca0af6da4022207e591dd0fe59"
+    },
+    {
+      "path": "F01/scenario-omitted.json",
+      "rawSha256": "8116f9c5ae376a37206d6f6620389a267192a44eb545eb6a9942c248e1ed4f4b"
+    },
+    {
+      "path": "F02/duplicate-natural-key.json",
+      "rawSha256": "e4b65dcd28ccaf7b49ac0d8455d034179e7f95a91e1af742060ca3622d140d4d"
+    },
+    {
+      "path": "F02/occurrences.json",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47"
+    },
+    {
+      "path": "F03/optional-selected-verified.json",
+      "rawSha256": "e21d4dc5b0b81708c40fd78fa38a9f8cff6ee9889bd8528fb6ae0a83db78ae04"
+    },
+    {
+      "path": "F03/optional-selected-without-evidence.json",
+      "rawSha256": "8b250cf972d82c7880ba564458c2b4f8226739bcaeaa49af652bd0b0662c3472"
+    },
+    {
+      "path": "F03/optional-undecided.json",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47"
+    },
+    {
+      "path": "F03/required-excluded.json",
+      "rawSha256": "d010a8968c48722ddeaa884cae0b30ed5267fcd682351c60a86ab2b68a9a2b14"
+    },
+    {
+      "path": "F03/selected-reference-unverified.json",
+      "rawSha256": "e21d4dc5b0b81708c40fd78fa38a9f8cff6ee9889bd8528fb6ae0a83db78ae04"
+    },
+    {
+      "path": "F04/candidate-narrower-than-intersection.json",
+      "rawSha256": "cb0f4031779224c7599909d3eb0674285a76990af1c90f1bd2446201a03c8671"
+    },
+    {
+      "path": "F04/candidate-wrong-parent.json",
+      "rawSha256": "b10d234a5b4a686b65ac197774ccddda4130bca06c2e0343000252019626748f"
+    },
+    {
+      "path": "F04/cross-location-candidates.json",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47"
+    },
+    {
+      "path": "F12/approval-revoked.json",
+      "rawSha256": "bded2ca3050bd3f452c60d54af83c27ec44667205298f55b31942c1fef364376"
+    },
+    {
+      "path": "F12/approved-metadata-synthetic-only.json",
+      "rawSha256": "c0eb836b33cd197e5b431c1e47dbd246172bb252a157cf3e8f1291f2f386184f"
+    },
+    {
+      "path": "F12/calendar-draft.json",
+      "rawSha256": "96797dcadca725883825e6b5e0941e578602c83bede7d6d469af007c19592dbc"
+    },
+    {
+      "path": "F12/calendar-unrecognized-status.json",
+      "rawSha256": "62926360fa0d9cad044ce6db14ce7c9ccfebe0d2df23647fa418bc893a8d6a9f"
+    },
+    {
+      "path": "F12/matching-offering-absent.json",
+      "rawSha256": "df012755ae68a7bb95749efa0d3506cf6db6dddd37618b874a0c1fe6609f42a9"
+    },
+    {
+      "path": "F12/missing-window-exclusion-evidence.json",
+      "rawSha256": "a5eb6ab0bdaad6c86d05ec96ebeefd6027e437ba18b0ece1d1b1a05ffd9112d0"
+    },
+    {
+      "path": "F12/ruleset-draft.json",
+      "rawSha256": "4c3a0cfe2f85ebc416d4ec1bbb83b71963787c39b8ed389fc9a288db23c78fb5"
+    },
+    {
+      "path": "F12/ruleset-unrecognized-status.json",
+      "rawSha256": "32263f2d4db54ef898a0babec9ea1acec4e9bb98021a5ba50c0db008229cede9"
+    },
+    {
+      "path": "F12/selected-task-no-candidate.json",
+      "rawSha256": "8d5775d734c9c5300a781880e8b7d1169fec03e1625e48bd3b95723003d45313"
+    },
+    {
+      "path": "F13/cross-midnight.json",
+      "rawSha256": "a12049feeeb1f295d6311702812f83c77e3db4331503e564072302b84f49cb5b"
+    },
+    {
+      "path": "F14/common-microseconds.json",
+      "rawSha256": "fc3f3c2627be9ae502ef91fbd8d2ee5e80381ab619831041fef4e49da1d60d47"
+    },
+    {
+      "path": "F14/nonintegral-offset.json",
+      "rawSha256": "6c5052c31ba1f279febaa3afa01243d70e84c7897a80c712bb7e9591663f4698"
+    },
+    {
+      "path": "F15/dst-overlap-distinct-instants.json",
+      "rawSha256": "71e5a1ea72f9de074c36a5b39fc1c432fef236e308456bd69a29a5e19f1d0b78"
+    },
+    {
+      "path": "F15/region-offset-mismatch.json",
+      "rawSha256": "5b4c3531db163b9237a796d0e0e8c8f0e74e39e7322179d8286b7059f1e7d917"
+    },
+    {
+      "path": "F17/canonical-vectors.json",
+      "rawSha256": "30173545278fe1746a3e52c33bab311d0929d3f236deedacab04e8120ea979a5"
+    },
+    {
+      "path": "F17/duplicate-key.json",
+      "rawSha256": "3c3de86ea49f947023fc9cdb168ecb25a26bbec0d274e09914c7a2f60004f595"
+    },
+    {
+      "path": "F17/escaped-duplicate-key.json",
+      "rawSha256": "b2aa71f4fbe77f7ef843af4ed75769b7a3e455456e3856db99413d3750d649cd"
+    },
+    {
+      "path": "F17/input-hash-mismatch.json",
+      "rawSha256": "9b40f55412a26268b43bf05db94be80fb2174f229e4e4b5347727258f4b9da40"
+    },
+    {
+      "path": "F17/snapshot-hash-mismatch.json",
+      "rawSha256": "04f17852344d22593bec390f9031883dc825184a5a47049ec236f2c9db79b0fd"
+    },
+    {
+      "path": "F22/boolean-as-integer.json",
+      "rawSha256": "95a092e0bf2b8a1178a2ce90400418b8d853c646fa76a52878d2eebfe10f74e9"
+    },
+    {
+      "path": "F22/c1-control-character.json",
+      "rawSha256": "b56216bf55fa2d3a6684b69ecda0353e6cf5bb07cc9875ded3a15335ba6a2eb0"
+    },
+    {
+      "path": "F22/decimal-integer.json",
+      "rawSha256": "525e580ceedf84ffa2ba36cec70fdb5bb86c8271ec18d5b90fd11a8c5c0a4a01"
+    },
+    {
+      "path": "F22/escaped-control-character.json",
+      "rawSha256": "fa28e71c22383b8b7a7a8d6958c01402c7cf38441fdcbab20fa72c6bc8604282"
+    },
+    {
+      "path": "F22/exponent-integer.json",
+      "rawSha256": "a070ad9c6dce4d55ee4edd3c6499766e843af2b97923a723853883c1c80d9bbb"
+    },
+    {
+      "path": "F22/nan.json",
+      "rawSha256": "c63165806617a75454556868ef45a166833c51477f0a19e72b12a656e1dedbec"
+    },
+    {
+      "path": "F22/negative-zero.json",
+      "rawSha256": "bac1b74507f186b52bbcabbccac4bf47ad04f7e4bd1f1604bfaf5db52e1936d3"
+    },
+    {
+      "path": "F22/numeric-id.json",
+      "rawSha256": "096cb39824c87c88504538222815dec7e3167d9adc0ff75356d518a70bb269e2"
+    },
+    {
+      "path": "F22/string-required.json",
+      "rawSha256": "c9a4ee323954237c6de31bee009b16f3fff1d3c617bb92c18434d0b783c3e584"
+    },
+    {
+      "path": "F22/unicode-512-scalars.json",
+      "rawSha256": "aeadc838bb061082b1763346ae6e911272b5cf8d0d3842f6a8c9ef56bbe0faad"
+    },
+    {
+      "path": "F22/unicode-513-scalars.json",
+      "rawSha256": "ce972407b660e156e8cf6785a0b519f82a2d6ee0da25b4a44bcfbb2c3ac4b1a6"
+    },
+    {
+      "path": "F22/unknown-field.json",
+      "rawSha256": "024a5c0dd1154c8d2ee51462ad9bf8baedd4e797e4dc0fd506490a27f4fddbf8"
+    },
+    {
+      "path": "F22/whitespace-only.json",
+      "rawSha256": "d1b657600d90f178ba56b72f5fab9ba17094c028481c285a2676691d6cdd5180"
+    },
+    {
+      "path": "F22/zero-capacity.json",
+      "rawSha256": "b20520e3aded1c875fc2a7c3f815868256ca2d672f7598e190f07117310d8d6f"
+    },
+    {
+      "path": "F28/seven-digits-capturedAt.json",
+      "rawSha256": "622f22a1fa3afed2610c5f050ad7dc893d0545d4357d91b00a6a4ca2403f80cd"
+    },
+    {
+      "path": "F28/seven-digits-epochAt.json",
+      "rawSha256": "c48f942f71f7feee7a5823b9ff1e37e86b5c1d2e99774bc6f9fc29fcd3413748"
+    },
+    {
+      "path": "F28/seven-digits-startsAt.json",
+      "rawSha256": "c879c3cd5f54bcdadd05a662c290030732df9d1dc1f776892313303ff6b9c4a8"
+    },
+    {
+      "path": "F30/all-known-windows-too-short.json",
+      "rawSha256": "ca90edfc2cc7ea62e870a0758aa0dc451e17e6023b0bb4ca380dfce4b1c0bd7a"
+    },
+    {
+      "path": "F30/known-hard-window-empty.json",
+      "rawSha256": "136d317856e9aa937d4acfc4b6a82a840e303484162843fb57eefdad956db68e"
+    },
+    {
+      "path": "README.md",
+      "rawSha256": "8dfe2bd952e4dc42e69c100d4d91dc226e8612f87fe2c11521af52db7fcf4f41"
+    },
+    {
+      "path": "schema/input.schema.json",
+      "rawSha256": "82b012b142d6cdd2f036e202f4f5b497806d67e18658b668a9a455d2579230c5"
+    },
+    {
+      "path": "schema/result.schema.json",
+      "rawSha256": "e143509c60f8af1d3d539b6e10e24d23dd8f8ad4a94709c7a320fa17c029dc26"
+    }
+  ]
+}

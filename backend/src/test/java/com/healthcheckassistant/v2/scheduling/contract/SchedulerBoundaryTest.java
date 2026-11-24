@@ -1,0 +1,49 @@
+package com.healthcheckassistant.v2.scheduling.contract;
+import com.fasterxml.jackson.databind.*;import com.fasterxml.jackson.databind.node.*;import org.junit.jupiter.api.Test;import java.nio.file.*;import java.nio.charset.StandardCharsets;import java.util.*;import static org.junit.jupiter.api.Assertions.*;
+class SchedulerBoundaryTest {
+ final ObjectMapper m=new ObjectMapper();final StrictSchedulerJsonReader reader=new StrictSchedulerJsonReader();
+ ObjectNode baseline()throws Exception{return (ObjectNode)m.readTree(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve("F01/normal.json")));}
+ ObjectNode result()throws Exception{return (ObjectNode)m.readTree(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve("F01/result-feasible.json")));}
+ byte[] bytes(JsonNode n)throws Exception{return m.writeValueAsBytes(n);}
+ void sign(ObjectNode n){n.put("snapshotHash",SchedulerContractHashes.snapshotHash(n.get("payload")));n.put("inputHash",SchedulerContractHashes.inputHash(n));}
+ void reject(ObjectNode n,String code)throws Exception{sign(n);assertEquals(code,assertThrows(SchedulerContractException.class,()->reader.readInput(bytes(n))).code());}
+ @Test void versionNeverDowngrades()throws Exception{var n=baseline();n.put("contractVersion","hc-scheduler/999");reject(n,"UNSUPPORTED_CONTRACT");}
+ @Test void unknownCapability()throws Exception{var n=baseline();((ArrayNode)n.at("/payload/run/requiredCapabilities")).add("UNKNOWN_FEATURE");reject(n,"UNSUPPORTED_CAPABILITY");}
+ @Test void executionMode()throws Exception{var n=baseline();((ObjectNode)n.get("payload")).put("executionMode","RESCHEDULE");reject(n,"UNSUPPORTED_CAPABILITY");}
+ @Test void rejectsProduction()throws Exception{var n=baseline();((ObjectNode)n.get("payload")).put("dataClass","PRODUCTION");reject(n,"NON_SYNTHETIC_DATA_REJECTED");}
+ @Test void missingFact()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/tasks/0")).remove("required");reject(n,"MISSING_FACT");}
+ @Test void nullBound()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/visits/0")).putNull("releaseSec");sign(n);assertNotNull(reader.readInput(bytes(n)));}
+ @Test void leadingZeroId()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/tasks/0")).put("taskId","040");reject(n,"VALUE_INVALID");}
+ @Test void exact105Seconds()throws Exception{var d=reader.readInput(bytes(baseline()));assertEquals(105,d.payload().at("/offerings/0/durationSec").longValue());assertEquals("2099-01-02T00:01:45.123456+08:00",SchedulerTimeBounds.restore(d.payload().at("/time/epochAt").asText(),105,"Asia/Taipei").toString());}
+ @Test void runChangesOnlyInputHash()throws Exception{var a=baseline();var b=a.deepCopy();((ObjectNode)b.at("/payload/run/solverLimits")).put("wallTimeSec",9);assertEquals(SchedulerContractHashes.snapshotHash(a.get("payload")),SchedulerContractHashes.snapshotHash(b.get("payload")));assertNotEquals(SchedulerContractHashes.inputHash(a),SchedulerContractHashes.inputHash(b));assertEquals(SchedulerContractHashes.baseRevisionHash(a.get("payload")),SchedulerContractHashes.baseRevisionHash(b.get("payload")));}
+ @Test void factChangesBothHashes()throws Exception{var a=baseline();var b=a.deepCopy();((ObjectNode)b.at("/payload/tasks/0")).put("rowVersion","2");assertNotEquals(SchedulerContractHashes.snapshotHash(a.get("payload")),SchedulerContractHashes.snapshotHash(b.get("payload")));assertNotEquals(SchedulerContractHashes.inputHash(a),SchedulerContractHashes.inputHash(b));}
+ @Test void baseRevisionGolden()throws Exception{assertEquals(result().at("/run/baseRevisionHash").asText(),SchedulerContractHashes.baseRevisionHash(baseline().get("payload")));}
+ @Test void invalidUtf8(){assertEquals("INVALID_JSON",assertThrows(SchedulerContractException.class,()->reader.readInput(new byte[]{(byte)0xc3,0x28})).code());}
+ @Test void trailingJson()throws Exception{var s=new String(bytes(baseline()),StandardCharsets.UTF_8)+"{}";assertEquals("INVALID_JSON",assertThrows(SchedulerContractException.class,()->reader.readInput(s.getBytes(StandardCharsets.UTF_8))).code());}
+ @Test void loneSurrogate(){assertEquals("INVALID_UNICODE",assertThrows(SchedulerContractException.class,()->reader.readInput("{\"x\":\"\\ud800\"}".getBytes(StandardCharsets.UTF_8))).code());}
+ @Test void selectedOptionalNotSelfApproved()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/tasks/2")).put("selectionDecision","SELECTED").put("selectionEvidenceRef","SYN-UNVERIFIED");reject(n,"SELECTION_EVIDENCE_UNVERIFIED");}
+ @Test void nanDiagnostic()throws Exception{var n=result();((ObjectNode)n.at("/solver/diagnostics")).put("wallTimeSec","NaN");assertEquals("VALUE_INVALID",assertThrows(SchedulerContractException.class,()->reader.readResult(bytes(n))).code());}
+ @Test void failedCheckCannotCarryAssignments()throws Exception{var n=result();n.put("resultStatus","CHECK_FAILED").put("acceptanceStatus","REJECTED");assertEquals("RESULT_NOT_ACCEPTED",assertThrows(SchedulerContractException.class,()->reader.readResult(bytes(n))).code());}
+ @Test void schemaCopiesMatch()throws Exception{for(String type:List.of("input","result"))try(var in=getClass().getResourceAsStream("/scheduler-v02/"+type+".schema.json")){assertArrayEquals(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve("schema/"+type+".schema.json")),in.readAllBytes());}}
+
+ @Test void associatedResultHashesAndParents()throws Exception {assertNotNull(reader.readResult(bytes(result()),reader.readInput(bytes(baseline()))));}
+ @Test void wrongBaseRevisionRejected()throws Exception {var n=result();((ObjectNode)n.get("run")).put("baseRevisionHash","0".repeat(64));assertEquals("BASE_REVISION_HASH_MISMATCH",assertThrows(SchedulerContractException.class,()->reader.readResult(bytes(n),reader.readInput(bytes(baseline())))).code());}
+ @Test void wrongResultTaskRejected()throws Exception {var n=result();((ObjectNode)n.at("/assignments/0")).put("taskId","999");assertEquals("RESULT_BINDING_MISMATCH",assertThrows(SchedulerContractException.class,()->reader.readResult(bytes(n),reader.readInput(bytes(baseline())))).code());}
+ @Test void infinityRejected()throws Exception {String raw=new String(bytes(baseline()),StandardCharsets.UTF_8).replace("\"tickSec\":1","\"tickSec\":Infinity");assertEquals("INVALID_JSON",assertThrows(SchedulerContractException.class,()->reader.readInput(raw.getBytes(StandardCharsets.UTF_8))).code());}
+ @Test void resourceLimitRejected(){assertEquals("RESOURCE_LIMIT",assertThrows(SchedulerContractException.class,()->reader.readInput(new byte[2_000_001])).code());}
+ @Test void sourceRevocationNotDefaulted()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/visits/0/demandSource")).put("approvalStatus","REVOKED");reject(n,"SOURCE_UNAPPROVED");}
+ @Test void unknownObjectiveRejected()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/objective/components/0")).put("componentId","UNKNOWN_METRIC");reject(n,"UNSUPPORTED_CAPABILITY");}
+ @Test void requiredUnknownCandidateCannotPrune()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/candidates/0")).put("earliestSec",1);reject(n,"CANDIDATE_BOUNDS_INVALID");}
+
+ @Test void capacityOverlapRejected()throws Exception{var n=baseline();var w=((ObjectNode)n.at("/payload/capacityWindows/0")).deepCopy();w.put("cpWindowId","62").put("startSec",100);((ArrayNode)n.at("/payload/capacityWindows")).add(w);reject(n,"CAPACITY_WINDOW_OVERLAP");}
+ @Test void effectiveWindowCannotCrossGap()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/capacityWindows/0")).put("endSec",100);reject(n,"WINDOW_COVERAGE_INVALID");}
+ @Test void effectiveWindowNeedsSources()throws Exception{var n=baseline();((ArrayNode)n.at("/payload/effectiveOfferWindows/0/sourceWindowRefs")).removeAll();reject(n,"WINDOW_COVERAGE_INVALID");}
+ @Test void capacityChangeDoesNotSplitAvailability()throws Exception{var n=baseline();var windows=(ArrayNode)n.at("/payload/capacityWindows");var first=(ObjectNode)windows.get(0);var second=first.deepCopy();first.put("endSec",100);second.put("cpWindowId","62").put("startSec",100).put("capacity",2);windows.add(second);((ArrayNode)n.at("/payload/effectiveOfferWindows/0/sourceWindowRefs")).add("62");sign(n);assertNotNull(reader.readInput(bytes(n)));}
+ @Test void zeroWallTimeRejected()throws Exception{var n=baseline();((ObjectNode)n.at("/payload/run/solverLimits")).put("wallTimeSec",0);reject(n,"VALUE_INVALID");}
+ @Test void invalidDeterministicLimitRejected()throws Exception{for(String x:List.of("NaN","-1","garbage")){var n=baseline();((ObjectNode)n.at("/payload/run/solverLimits")).put("maxDeterministicTime",x);reject(n,"VALUE_INVALID");}}
+ @Test void unknownResultMayHaveNullObjective()throws Exception{var n=result();n.put("resultStatus","UNKNOWN");((ObjectNode)n.get("solver")).put("solveStatus","UNKNOWN").putNull("objectiveValue");((ArrayNode)n.get("assignments")).removeAll();assertNotNull(reader.readResult(bytes(n)));}
+
+ @Test void keyOrderDoesNotChangeCanonicalHash()throws Exception{var a=m.readTree("{\"b\":2,\"a\":1}");var b=m.readTree("{\"a\":1,\"b\":2}");assertEquals(SchedulerContractHashes.hash(a),SchedulerContractHashes.hash(b));assertNotEquals(SchedulerContractHashes.hash(m.readTree("[1,2]")),SchedulerContractHashes.hash(m.readTree("[2,1]")));}
+ @Test void restoresAcrossMidnight()throws Exception{assertEquals(java.time.OffsetDateTime.parse("2099-01-02T00:00:15+08:00"),SchedulerTimeBounds.restore("2099-01-01T23:59:30+08:00",45,"Asia/Taipei"));assertEquals(java.time.OffsetDateTime.parse("2099-01-02T00:02:00+08:00"),SchedulerTimeBounds.restore("2099-01-01T23:59:30+08:00",150,"Asia/Taipei"));}
+ @Test void restoresDstUsingNewOffset()throws Exception{assertEquals(java.time.OffsetDateTime.parse("2026-11-01T01:30:00-05:00"),SchedulerTimeBounds.restore("2026-11-01T01:30:00-04:00",3600,"America/New_York"));}
+}

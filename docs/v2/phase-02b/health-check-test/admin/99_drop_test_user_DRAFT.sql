@@ -1,6 +1,14 @@
 -- DESTRUCTIVE DBA DRAFT. Separate manual cleanup approval; never part of setup/migration.
-@@01_admin_settings_DRAFT.sql
-@@00_admin_guard.sql
+@"&&HC_PHASE02B_SQL_ROOT/health-check-test/admin/01_admin_settings_DRAFT.sql"
+DEFINE HC_TEST_ADMIN_GUARD_LOADED = NO
+@"&&HC_PHASE02B_SQL_ROOT/health-check-test/admin/00_admin_guard.sql"
+BEGIN
+  IF '&&HC_TEST_ADMIN_GUARD_LOADED' <> 'YES' THEN
+    RAISE_APPLICATION_ERROR(-20600, 'STOP: required test guard script was not loaded');
+  END IF;
+END;
+/
+UNDEFINE HC_TEST_ADMIN_GUARD_LOADED
 DECLARE
   n NUMBER;
 BEGIN

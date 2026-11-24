@@ -1,0 +1,2 @@
+# Shared fixture digests bind exact Git bytes. Never convert EOL on checkout/checkin.
+* -text

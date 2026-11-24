@@ -1,0 +1,12 @@
+package com.healthcheckassistant.v2.scheduling.contract;
+import com.fasterxml.jackson.databind.*;import org.junit.jupiter.api.Test;import java.nio.file.*;import java.nio.charset.StandardCharsets;import java.security.MessageDigest;import java.util.*;import static org.junit.jupiter.api.Assertions.*;
+class CrossLanguageRepairTest {
+ final ObjectMapper m=new ObjectMapper();
+ static String digest(byte[] bytes)throws Exception{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}
+ @Test void allInputRawHashesMatchExactBytes()throws Exception{for(var c:m.readTree(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve("manifest.json"))).get("cases"))assertEquals(c.get("rawSha256").asText(),digest(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve(c.get("inputFile").asText()))),c.get("caseId").asText());}
+ @Test void rawHashNeverNormalizesEol()throws Exception{byte[] lf="{\n}\n".getBytes(StandardCharsets.UTF_8),crlf="{\r\n}\r\n".getBytes(StandardCharsets.UTF_8);assertNotEquals(digest(lf),digest(crlf));}
+ @Test void scenarioNullDoesNotAffectSnapshotButAffectsInput()throws Exception{var normal=m.readTree(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve("F01/normal.json")));var nullable=m.readTree(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve("F01/scenario-null.json")));assertEquals(normal.get("snapshotHash"),nullable.get("snapshotHash"));assertNotEquals(normal.get("inputHash"),nullable.get("inputHash"));}
+
+ @Test void entireArtifactInventoryMatchesBytes()throws Exception{var a=m.readTree(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve("manifest.json"))).get("artifacts");assertNotNull(a);for(var v:a)assertEquals(v.get("rawSha256").asText(),digest(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve(v.get("path").asText()))),v.get("path").asText());}
+ @Test void artifactInventoryCoversAllFilesExceptManifest()throws Exception{Set<String> listed=new HashSet<>();for(var a:m.readTree(Files.readAllBytes(SharedFixtureContractTest.ROOT.resolve("manifest.json"))).get("artifacts"))assertTrue(listed.add(a.get("path").asText()));try(var files=Files.walk(SharedFixtureContractTest.ROOT)){Set<String> actual=new HashSet<>();files.filter(Files::isRegularFile).forEach(p->{String key=SharedFixtureContractTest.ROOT.relativize(p).toString().replace('\\','/');if(!key.equals("manifest.json"))actual.add(key);});assertEquals(actual,listed);}}
+}

@@ -1,0 +1,107 @@
+-- Manual owner-only change and recovery for the separately approved snapshot test.
+WHENEVER OSERROR EXIT FAILURE ROLLBACK
+WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+SET AUTOCOMMIT OFF
+SET SERVEROUTPUT ON
+SET VERIFY OFF
+SET DEFINE ON
+DEFINE HC_SYNTHETIC_SNAPSHOT_ACTION = NOT_APPROVED
+
+DECLARE
+  c_baseline CONSTANT VARCHAR2(64) := '3384E2FEFC13A0CEBAC0557F5B0DA6D2E45AD4E57D06BDBFFFB82107F1BDD6B5';
+  c_changed  CONSTANT VARCHAR2(64) := '80B75C21BD4DD763A676E2DC007010DB2ADC1834A705D1AAC55B08205E2821F9';
+  v_action CONSTANT VARCHAR2(40) := NVL(TRIM('&&HC_SYNTHETIC_SNAPSHOT_ACTION'), '#');
+  v_from_session NUMBER;
+  v_to_session NUMBER;
+  v_from_state NUMBER;
+  v_to_state NUMBER;
+  v_from_calendar NUMBER;
+  v_to_calendar NUMBER;
+  v_from_capacity NUMBER;
+  v_to_capacity NUMBER;
+  v_from_hash VARCHAR2(64);
+  v_to_hash VARCHAR2(64);
+  n NUMBER;
+BEGIN
+  SET TRANSACTION READ WRITE;
+
+  IF v_action NOT IN ('APPLY_SYNTH-02F4C-R1', 'RESTORE_SYNTH-02F4C-R1') THEN
+    RAISE_APPLICATION_ERROR(-20740, 'STOP: snapshot operation not approved');
+  END IF;
+  IF NVL(UPPER(SYS_CONTEXT('USERENV','DB_NAME')), '#') <> 'ORCL'
+     OR NVL(LOWER(SYS_CONTEXT('USERENV','DB_UNIQUE_NAME')), '#') <> 'orcl'
+     OR NVL(LOWER(SYS_CONTEXT('USERENV','CON_NAME')), '#') <> 'orcl'
+     OR NVL(UPPER(SYS_CONTEXT('USERENV','SERVICE_NAME')), '#') NOT IN ('ORCL', 'SYS$USERS')
+     OR NVL(SYS_CONTEXT('USERENV','ISDBA'), '#') <> 'FALSE'
+     OR SYS_CONTEXT('USERENV','PROXY_USER') IS NOT NULL
+     OR NVL(SYS_CONTEXT('USERENV','SESSION_USER'), '#') <> 'HEALTH_CHECK_TEST'
+     OR NVL(SYS_CONTEXT('USERENV','CURRENT_SCHEMA'), '#') <> 'HEALTH_CHECK_TEST' THEN
+    RAISE_APPLICATION_ERROR(-20741, 'STOP: wrong snapshot test database or owner');
+  END IF;
+
+  LOCK TABLE HEALTH_CHECK_TEST.HC_MIG_BATCH, HEALTH_CHECK_TEST.HC_SESSION,
+             HEALTH_CHECK_TEST.HC_CAL_REV, HEALTH_CHECK_TEST.HC_CP_WINDOW
+    IN EXCLUSIVE MODE NOWAIT;
+  SELECT COUNT(*) INTO n FROM ALL_TRIGGERS WHERE TABLE_OWNER = 'HEALTH_CHECK_TEST';
+  IF n <> 0 THEN RAISE_APPLICATION_ERROR(-20742, 'STOP: trigger on test table'); END IF;
+  SELECT COUNT(*) INTO n FROM ALL_POLICIES WHERE OBJECT_OWNER = 'HEALTH_CHECK_TEST';
+  IF n <> 0 THEN RAISE_APPLICATION_ERROR(-20743, 'STOP: row policy on test object'); END IF;
+  SELECT COUNT(*) INTO n FROM HEALTH_CHECK_TEST.HC_MIG_BATCH
+   WHERE BATCH_ID = 904400980 AND BATCH_CODE = 'SYNTH-02F4C-R1' AND STATUS = 'ACCEPTED'
+     AND SOURCE_DIGEST = '737C815094E645489502A26D63740C5BD2B2A123F20FE5EBC09CDC3BC6FD3957';
+  IF n <> 1 THEN RAISE_APPLICATION_ERROR(-20744, 'STOP: accepted synthetic batch missing'); END IF;
+
+  IF v_action = 'APPLY_SYNTH-02F4C-R1' THEN
+    v_from_session := 7;
+    v_to_session := 8;
+    v_from_state := 9;
+    v_to_state := 10;
+    v_from_calendar := 2;
+    v_to_calendar := 3;
+    v_from_capacity := 2;
+    v_to_capacity := 3;
+    v_from_hash := c_baseline;
+    v_to_hash := c_changed;
+  ELSE
+    v_from_session := 8;
+    v_to_session := 7;
+    v_from_state := 10;
+    v_to_state := 9;
+    v_from_calendar := 3;
+    v_to_calendar := 2;
+    v_from_capacity := 3;
+    v_to_capacity := 2;
+    v_from_hash := c_changed;
+    v_to_hash := c_baseline;
+  END IF;
+
+  UPDATE HEALTH_CHECK_TEST.HC_SESSION
+     SET ROW_VERSION = v_to_session, STATE_REV = v_to_state
+   WHERE SESSION_ID = 904400501 AND SESSION_CODE = 'SYN-02F4C-MAIN'
+     AND RULESET_ID = 904400101 AND ACTIVE_CAL_REV = 2 AND STATUS = 'OPEN'
+     AND ROW_VERSION = v_from_session AND STATE_REV = v_from_state;
+  IF SQL%ROWCOUNT <> 1 THEN RAISE_APPLICATION_ERROR(-20745, 'STOP: session state differs'); END IF;
+
+  UPDATE HEALTH_CHECK_TEST.HC_CAL_REV
+     SET ROW_VERSION = v_to_calendar, CONTENT_HASH = v_to_hash
+   WHERE SESSION_ID = 904400501 AND RULESET_ID = 904400101 AND CAL_REV = 2 AND STATUS = 'PUBLISHED'
+     AND SOURCE_REF = 'synthetic:02f4c/r1/calendar/904400501/2'
+     AND ROW_VERSION = v_from_calendar AND CONTENT_HASH = v_from_hash;
+  IF SQL%ROWCOUNT <> 1 THEN RAISE_APPLICATION_ERROR(-20746, 'STOP: calendar state differs'); END IF;
+
+  UPDATE HEALTH_CHECK_TEST.HC_CP_WINDOW
+     SET CAPACITY = v_to_capacity
+   WHERE CP_WINDOW_ID = 904400802 AND SESSION_ID = 904400501 AND CAL_REV = 2
+     AND RULESET_ID = 904400101 AND CHECKPOINT_ID = 904400211 AND CAPACITY = v_from_capacity
+     AND SOURCE_REF = 'synthetic:02f4c/r1/capacity/2';
+  IF SQL%ROWCOUNT <> 1 THEN RAISE_APPLICATION_ERROR(-20747, 'STOP: capacity state differs'); END IF;
+
+  COMMIT;
+  DBMS_OUTPUT.PUT_LINE('PASS: ' || v_action || ' committed (3 synthetic rows)');
+EXCEPTION
+  WHEN OTHERS THEN
+    ROLLBACK;
+    RAISE;
+END;
+/
+UNDEFINE HC_SYNTHETIC_SNAPSHOT_ACTION

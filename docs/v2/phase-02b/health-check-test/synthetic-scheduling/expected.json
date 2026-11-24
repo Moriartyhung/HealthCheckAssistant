@@ -1,0 +1,799 @@
+{
+  "batch": "SYNTH-02F4C-R1",
+  "source": "synthetic:02f4c/r1",
+  "sourceDigest": "737C815094E645489502A26D63740C5BD2B2A123F20FE5EBC09CDC3BC6FD3957",
+  "tableCounts": {
+    "PATIENT": {
+      "count": 3,
+      "sha256": "56DBE81B56CDA939005D0D89105FEDF6E4ED4F26057787728D41F100399C578A"
+    },
+    "CHECK_STATION": {
+      "count": 2,
+      "sha256": "16B29570A5D3B9878728582954F1F02FDF3C3B86ED570C8C820E5E8B21D321B8"
+    },
+    "EXAM_ITEM": {
+      "count": 2,
+      "sha256": "D41D795F39E843C6BEFE1CBA9481934F8E797B80F7484AABDFC6B71BA774D83D"
+    },
+    "EXAM_PREREQUISITE": {
+      "count": 1,
+      "sha256": "EA270A1E162871F1193C48385B07D9389E6379B315324C1F2C601BE01C5B417E"
+    },
+    "PATIENT_EXAM": {
+      "count": 3,
+      "sha256": "3FB8099564BD4FCC77218D42B1152DD5AB13BDFCDCEFE71A6383E6A268ED9FB5"
+    },
+    "CHECK_CONFIRMATION": {
+      "count": 0,
+      "sha256": null
+    },
+    "HC_MIG_BATCH": {
+      "count": 1,
+      "sha256": "C2840550462C0F089F80CD867D269C6D867A9D8AAD9263DC1F518DAC2114EB74"
+    },
+    "HC_RULESET": {
+      "count": 1,
+      "sha256": "9006B54FE67DABD93B20B73E85AC1E47F111D1FD7E542E788CDDD2AFE7325584"
+    },
+    "HC_EXAM_DEF": {
+      "count": 3,
+      "sha256": "66A2579123A9E27FD02241B652E29D4A06DBFF14EA2CEF1577CB70D43D9D9520"
+    },
+    "HC_LOCATION": {
+      "count": 2,
+      "sha256": "FAE190E349FC0847AF3FDD44BA27FABB971A95D39EC08A1287263C8DE71D9A65"
+    },
+    "HC_CHECKPOINT": {
+      "count": 2,
+      "sha256": "F1B12A75EA9B3C7E345A794017EF9E0B5F6CBBAF5AE94799B30250D6529D55A0"
+    },
+    "HC_OFFERING": {
+      "count": 4,
+      "sha256": "990286AC095E04D9324E14F506849C5BB2DBCFF305B0B70AD963FB8B5766F244"
+    },
+    "HC_EXAM_RULE": {
+      "count": 1,
+      "sha256": "C231B12B80A66DBEFCC89A3BACECF1689EAF333AC60DFC276BD6F4AE7DED9E66"
+    },
+    "HC_TRAVEL_TIME": {
+      "count": 3,
+      "sha256": "C4F0BDE6AF1564E36FC1CC6B155240521FC093C707615A2FD1A7F19E50CA5313"
+    },
+    "HC_SESSION": {
+      "count": 2,
+      "sha256": "B7F972A2001754BD6238E69E31791513F11E866B11F513818748444E02AADB32"
+    },
+    "HC_CAL_REV": {
+      "count": 4,
+      "sha256": "4EB8BDD28EE5AAA1C059DBD47E0B53D8B12B93295F08B1A82785535365F9CF6A"
+    },
+    "HC_CP_WINDOW": {
+      "count": 4,
+      "sha256": "C1060CF5339E39B7D25367F59DC59C4E9E9782575483B91AFAA56B2C89CB7EA5"
+    },
+    "HC_OFFER_WINDOW": {
+      "count": 5,
+      "sha256": "DE577F76FA05A7B3E2B7EA3B8A39C705E6CAA96625F00487073C8A81563E15AA"
+    },
+    "HC_VISIT": {
+      "count": 4,
+      "sha256": "0098729E5E571D7628B80258B8BC937D03576BB1885E9A4C2F38FC79EEBA7EFA"
+    },
+    "HC_VISIT_EXAM": {
+      "count": 5,
+      "sha256": "075DACD91A312659869463BA16AD2DDB5E19314A6C53CC6EC2A1536627258DBE"
+    },
+    "HC_EXECUTION": {
+      "count": 0,
+      "sha256": null
+    },
+    "HC_EXEC_EVENT": {
+      "count": 0,
+      "sha256": null
+    },
+    "HC_TOKEN": {
+      "count": 0,
+      "sha256": null
+    },
+    "HC_VISIT_EVENT": {
+      "count": 5,
+      "sha256": "AF519008A4EBB96697D0BEA163FF6DBC97DCB2605585B11DFF5B7954326056A2"
+    },
+    "HC_LEGACY_EXAM_MAP": {
+      "count": 2,
+      "sha256": "200CF1F7DDE435B7CA09C16F48831380A0CC0B8A19E8E0FC0C0FAB37383EB935"
+    },
+    "HC_LEGACY_PE_MAP": {
+      "count": 3,
+      "sha256": "894EF77023F4CD22B8999B653194AEFFD618848FFF1260F9B144B6DB97DD44E9"
+    },
+    "HC_COMPAT_SCOPE": {
+      "count": 0,
+      "sha256": null
+    },
+    "HC_MIG_ISSUE": {
+      "count": 0,
+      "sha256": null
+    }
+  },
+  "scenarios": {
+    "MAIN_AB": {
+      "sessionId": "904400501",
+      "version": {
+        "rulesetId": "904400101",
+        "sessionRowVersion": "7",
+        "stateRev": "9",
+        "calendarRev": "2",
+        "calendarRowVersion": "2",
+        "rulesetRowVersion": "3"
+      },
+      "syntheticAliases": {
+        "SYN02F4C-P01": "synthetic-subject-1",
+        "SYN02F4C-P02": "synthetic-subject-2"
+      },
+      "projections": {
+        "SESSION": {
+          "count": 1,
+          "rawSqlSha256": "26779DF95DD561E15955F25E550FAA4BED0DE6E97D83274169131940F015AA30",
+          "javaFields": [
+            "SESSION_ID",
+            "RULESET_ID",
+            "SESSION_MODE",
+            "SESSION_STATUS",
+            "STARTS_AT",
+            "ENDS_AT",
+            "TIMEZONE_REGION",
+            "STATE_REV",
+            "SESSION_ROW_VERSION",
+            "ACTIVE_CAL_REV",
+            "CALENDAR_ROW_VERSION",
+            "CALENDAR_STATUS",
+            "CALENDAR_HASH",
+            "CALENDAR_SOURCE_REF",
+            "PUBLISHED_AT",
+            "RULESET_STATUS",
+            "RULESET_ROW_VERSION",
+            "VERSION_CODE",
+            "RULESET_HASH",
+            "RULESET_SOURCE_REF",
+            "APPROVED_AT",
+            "ARRIVAL_ORDER_SCOPE",
+            "ARRIVAL_ORDER_STRENGTH",
+            "ARRIVAL_ORDER_PENALTY"
+          ],
+          "javaSha256": "26779DF95DD561E15955F25E550FAA4BED0DE6E97D83274169131940F015AA30"
+        },
+        "VISITS": {
+          "count": 2,
+          "rawSqlSha256": "15C4F4AE18EFE7FC9A69BD05B6EE434140B8F2C9176ACCA44B8E8C1C78D55239",
+          "javaFields": [
+            "VISIT_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "OCCURRENCE_NO",
+            "FLOW_MODE",
+            "STATUS",
+            "ARRIVAL_SEQ",
+            "CHECKED_IN_AT",
+            "RELEASE_AT",
+            "DUE_AT",
+            "MOBILITY_PROFILE",
+            "ROW_VERSION",
+            "SUBJECT_REF"
+          ],
+          "javaSha256": "B23117D3F11E7F9180F088AC5431B5D2E6F98A7D74FEDDF1C1281CEFABBD1194"
+        },
+        "TASKS": {
+          "count": 4,
+          "rawSqlSha256": "E69ACCDE4EF1D08BEFBD8A3DB61AF66D35F482B5665E4974DDB3916A7358B6A4",
+          "javaFields": [
+            "TASK_ID",
+            "VISIT_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "EXAM_DEF_ID",
+            "OCCURRENCE_NO",
+            "VARIANT_CODE",
+            "REQUIRED",
+            "STATUS",
+            "EARLIEST_START_AT",
+            "LATEST_END_AT",
+            "COMPLETED_AT",
+            "SOURCE_KIND",
+            "ROW_VERSION"
+          ],
+          "javaSha256": "E69ACCDE4EF1D08BEFBD8A3DB61AF66D35F482B5665E4974DDB3916A7358B6A4"
+        },
+        "EVENTS": {
+          "count": 4,
+          "rawSqlSha256": "A6949CFEDC23B7AADC35870FB3F7163573A411C9F9BBDE5E365A248B81B15AF5",
+          "javaFields": [
+            "VISIT_EVENT_ID",
+            "VISIT_ID",
+            "RULESET_ID",
+            "EVENT_TYPE",
+            "OCCURRED_AT",
+            "LOCATION_ID",
+            "SCOPE_GENERATION",
+            "PAYLOAD_HASH",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "A6949CFEDC23B7AADC35870FB3F7163573A411C9F9BBDE5E365A248B81B15AF5"
+        },
+        "STATIONS": {
+          "count": 2,
+          "rawSqlSha256": "28EB006E619756E308536A6E05AB9921787D6167AAA1DCE20AA2189226AE184F",
+          "javaFields": [
+            "CHECKPOINT_ID",
+            "RULESET_ID",
+            "CHECKPOINT_CODE",
+            "LOCATION_ID",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "28EB006E619756E308536A6E05AB9921787D6167AAA1DCE20AA2189226AE184F"
+        },
+        "LOCATIONS": {
+          "count": 2,
+          "rawSqlSha256": "FDDE8C08DE32B12B4D8FCCBD89BBB8EC5F3C90765C1B551E592CC134E6B587BA",
+          "javaFields": [
+            "LOCATION_ID",
+            "RULESET_ID",
+            "LOCATION_CODE"
+          ],
+          "javaSha256": "FDDE8C08DE32B12B4D8FCCBD89BBB8EC5F3C90765C1B551E592CC134E6B587BA"
+        },
+        "EXAMS": {
+          "count": 3,
+          "rawSqlSha256": "B9BD9D8E4A914AD81A13C234F3CF167D10492898A13EF3FB968BBBE27A417233",
+          "javaFields": [
+            "EXAM_DEF_ID",
+            "RULESET_ID",
+            "EXAM_CODE",
+            "FLOW_ROLE",
+            "FASTING_MODE",
+            "MIN_FAST_SEC"
+          ],
+          "javaSha256": "B9BD9D8E4A914AD81A13C234F3CF167D10492898A13EF3FB968BBBE27A417233"
+        },
+        "OFFERINGS": {
+          "count": 4,
+          "rawSqlSha256": "40FA9E63527E65EE01D6011E0D91538601C043BA0FBA4C588F7EB6ABB8F8DC5B",
+          "javaFields": [
+            "OFFERING_ID",
+            "RULESET_ID",
+            "EXAM_DEF_ID",
+            "CHECKPOINT_ID",
+            "SOURCE_MINUTES",
+            "DURATION_SEC",
+            "RESOURCE_DEMAND",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "40FA9E63527E65EE01D6011E0D91538601C043BA0FBA4C588F7EB6ABB8F8DC5B"
+        },
+        "CAPACITY_WINDOWS": {
+          "count": 2,
+          "rawSqlSha256": "FCC7C1FB401F2E07661FECB72E003CCFBFDD95DDAE1A2996321AB4799358A909",
+          "javaFields": [
+            "CP_WINDOW_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "CAL_REV",
+            "CHECKPOINT_ID",
+            "OPENS_AT",
+            "CLOSES_AT",
+            "CAPACITY",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "FCC7C1FB401F2E07661FECB72E003CCFBFDD95DDAE1A2996321AB4799358A909"
+        },
+        "OFFERING_WINDOWS": {
+          "count": 5,
+          "rawSqlSha256": "D0CB00A6542F9A5115AACF15CAA0B0A8A4CC458B9C4487E2A1A415E4684BDA31",
+          "javaFields": [
+            "OFFER_WINDOW_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "CAL_REV",
+            "OFFERING_ID",
+            "WINDOW_KIND",
+            "OPENS_AT",
+            "CLOSES_AT",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "D0CB00A6542F9A5115AACF15CAA0B0A8A4CC458B9C4487E2A1A415E4684BDA31"
+        },
+        "TRAVEL": {
+          "count": 2,
+          "rawSqlSha256": "B3C13D9F90B374ED129985629BAFCBBA57B952AB0519C586D1002F9F9E7F3A25",
+          "javaFields": [
+            "TRAVEL_ID",
+            "RULESET_ID",
+            "TRAVEL_CODE",
+            "RECORD_KIND",
+            "FROM_LOCATION_ID",
+            "TO_LOCATION_ID",
+            "MOBILITY_PROFILE",
+            "MIN_SEC",
+            "MAX_SEC",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "B3C13D9F90B374ED129985629BAFCBBA57B952AB0519C586D1002F9F9E7F3A25"
+        },
+        "RULES": {
+          "count": 1,
+          "rawSqlSha256": "C3484F6E09AD2DBEEDA34BF34B037F1FFA216721B3381DD35BDBC9A797F49C88",
+          "javaFields": [
+            "RULE_ID",
+            "RULESET_ID",
+            "RULE_CODE",
+            "RULE_TYPE",
+            "FROM_EXAM_ID",
+            "TO_EXAM_ID",
+            "APPLIES_VARIANT",
+            "FROM_ANCHOR",
+            "TO_ANCHOR",
+            "MIN_LAG_SEC",
+            "MAX_LAG_SEC",
+            "LOCAL_TIME",
+            "STRENGTH",
+            "PENALTY",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "C3484F6E09AD2DBEEDA34BF34B037F1FFA216721B3381DD35BDBC9A797F49C88"
+        }
+      }
+    },
+    "MAIN_ABC": {
+      "sessionId": "904400501",
+      "version": {
+        "rulesetId": "904400101",
+        "sessionRowVersion": "7",
+        "stateRev": "9",
+        "calendarRev": "2",
+        "calendarRowVersion": "2",
+        "rulesetRowVersion": "3"
+      },
+      "syntheticAliases": {
+        "SYN02F4C-P01": "synthetic-subject-1",
+        "SYN02F4C-P02": "synthetic-subject-2",
+        "SYN02F4C-P03": "synthetic-subject-3"
+      },
+      "projections": {
+        "SESSION": {
+          "count": 1,
+          "rawSqlSha256": "26779DF95DD561E15955F25E550FAA4BED0DE6E97D83274169131940F015AA30",
+          "javaFields": [
+            "SESSION_ID",
+            "RULESET_ID",
+            "SESSION_MODE",
+            "SESSION_STATUS",
+            "STARTS_AT",
+            "ENDS_AT",
+            "TIMEZONE_REGION",
+            "STATE_REV",
+            "SESSION_ROW_VERSION",
+            "ACTIVE_CAL_REV",
+            "CALENDAR_ROW_VERSION",
+            "CALENDAR_STATUS",
+            "CALENDAR_HASH",
+            "CALENDAR_SOURCE_REF",
+            "PUBLISHED_AT",
+            "RULESET_STATUS",
+            "RULESET_ROW_VERSION",
+            "VERSION_CODE",
+            "RULESET_HASH",
+            "RULESET_SOURCE_REF",
+            "APPROVED_AT",
+            "ARRIVAL_ORDER_SCOPE",
+            "ARRIVAL_ORDER_STRENGTH",
+            "ARRIVAL_ORDER_PENALTY"
+          ],
+          "javaSha256": "26779DF95DD561E15955F25E550FAA4BED0DE6E97D83274169131940F015AA30"
+        },
+        "VISITS": {
+          "count": 3,
+          "rawSqlSha256": "570A8FED6628B6C9A08BFCEAA08973CF22352D6C783DFD028558B7718E41D828",
+          "javaFields": [
+            "VISIT_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "OCCURRENCE_NO",
+            "FLOW_MODE",
+            "STATUS",
+            "ARRIVAL_SEQ",
+            "CHECKED_IN_AT",
+            "RELEASE_AT",
+            "DUE_AT",
+            "MOBILITY_PROFILE",
+            "ROW_VERSION",
+            "SUBJECT_REF"
+          ],
+          "javaSha256": "633499E0859DA1A979578D89C9BE4BAE19E7B82E1B5F8D40033169C048A66C58"
+        },
+        "TASKS": {
+          "count": 5,
+          "rawSqlSha256": "9326DAC29B7A92DD2C1A7EA2FF4E95BED4B928EE9D5926E2C61C5A464139F52C",
+          "javaFields": [
+            "TASK_ID",
+            "VISIT_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "EXAM_DEF_ID",
+            "OCCURRENCE_NO",
+            "VARIANT_CODE",
+            "REQUIRED",
+            "STATUS",
+            "EARLIEST_START_AT",
+            "LATEST_END_AT",
+            "COMPLETED_AT",
+            "SOURCE_KIND",
+            "ROW_VERSION"
+          ],
+          "javaSha256": "9326DAC29B7A92DD2C1A7EA2FF4E95BED4B928EE9D5926E2C61C5A464139F52C"
+        },
+        "EVENTS": {
+          "count": 4,
+          "rawSqlSha256": "A6949CFEDC23B7AADC35870FB3F7163573A411C9F9BBDE5E365A248B81B15AF5",
+          "javaFields": [
+            "VISIT_EVENT_ID",
+            "VISIT_ID",
+            "RULESET_ID",
+            "EVENT_TYPE",
+            "OCCURRED_AT",
+            "LOCATION_ID",
+            "SCOPE_GENERATION",
+            "PAYLOAD_HASH",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "A6949CFEDC23B7AADC35870FB3F7163573A411C9F9BBDE5E365A248B81B15AF5"
+        },
+        "STATIONS": {
+          "count": 2,
+          "rawSqlSha256": "28EB006E619756E308536A6E05AB9921787D6167AAA1DCE20AA2189226AE184F",
+          "javaFields": [
+            "CHECKPOINT_ID",
+            "RULESET_ID",
+            "CHECKPOINT_CODE",
+            "LOCATION_ID",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "28EB006E619756E308536A6E05AB9921787D6167AAA1DCE20AA2189226AE184F"
+        },
+        "LOCATIONS": {
+          "count": 2,
+          "rawSqlSha256": "FDDE8C08DE32B12B4D8FCCBD89BBB8EC5F3C90765C1B551E592CC134E6B587BA",
+          "javaFields": [
+            "LOCATION_ID",
+            "RULESET_ID",
+            "LOCATION_CODE"
+          ],
+          "javaSha256": "FDDE8C08DE32B12B4D8FCCBD89BBB8EC5F3C90765C1B551E592CC134E6B587BA"
+        },
+        "EXAMS": {
+          "count": 3,
+          "rawSqlSha256": "B9BD9D8E4A914AD81A13C234F3CF167D10492898A13EF3FB968BBBE27A417233",
+          "javaFields": [
+            "EXAM_DEF_ID",
+            "RULESET_ID",
+            "EXAM_CODE",
+            "FLOW_ROLE",
+            "FASTING_MODE",
+            "MIN_FAST_SEC"
+          ],
+          "javaSha256": "B9BD9D8E4A914AD81A13C234F3CF167D10492898A13EF3FB968BBBE27A417233"
+        },
+        "OFFERINGS": {
+          "count": 4,
+          "rawSqlSha256": "40FA9E63527E65EE01D6011E0D91538601C043BA0FBA4C588F7EB6ABB8F8DC5B",
+          "javaFields": [
+            "OFFERING_ID",
+            "RULESET_ID",
+            "EXAM_DEF_ID",
+            "CHECKPOINT_ID",
+            "SOURCE_MINUTES",
+            "DURATION_SEC",
+            "RESOURCE_DEMAND",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "40FA9E63527E65EE01D6011E0D91538601C043BA0FBA4C588F7EB6ABB8F8DC5B"
+        },
+        "CAPACITY_WINDOWS": {
+          "count": 2,
+          "rawSqlSha256": "FCC7C1FB401F2E07661FECB72E003CCFBFDD95DDAE1A2996321AB4799358A909",
+          "javaFields": [
+            "CP_WINDOW_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "CAL_REV",
+            "CHECKPOINT_ID",
+            "OPENS_AT",
+            "CLOSES_AT",
+            "CAPACITY",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "FCC7C1FB401F2E07661FECB72E003CCFBFDD95DDAE1A2996321AB4799358A909"
+        },
+        "OFFERING_WINDOWS": {
+          "count": 5,
+          "rawSqlSha256": "D0CB00A6542F9A5115AACF15CAA0B0A8A4CC458B9C4487E2A1A415E4684BDA31",
+          "javaFields": [
+            "OFFER_WINDOW_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "CAL_REV",
+            "OFFERING_ID",
+            "WINDOW_KIND",
+            "OPENS_AT",
+            "CLOSES_AT",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "D0CB00A6542F9A5115AACF15CAA0B0A8A4CC458B9C4487E2A1A415E4684BDA31"
+        },
+        "TRAVEL": {
+          "count": 2,
+          "rawSqlSha256": "B3C13D9F90B374ED129985629BAFCBBA57B952AB0519C586D1002F9F9E7F3A25",
+          "javaFields": [
+            "TRAVEL_ID",
+            "RULESET_ID",
+            "TRAVEL_CODE",
+            "RECORD_KIND",
+            "FROM_LOCATION_ID",
+            "TO_LOCATION_ID",
+            "MOBILITY_PROFILE",
+            "MIN_SEC",
+            "MAX_SEC",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "B3C13D9F90B374ED129985629BAFCBBA57B952AB0519C586D1002F9F9E7F3A25"
+        },
+        "RULES": {
+          "count": 1,
+          "rawSqlSha256": "C3484F6E09AD2DBEEDA34BF34B037F1FFA216721B3381DD35BDBC9A797F49C88",
+          "javaFields": [
+            "RULE_ID",
+            "RULESET_ID",
+            "RULE_CODE",
+            "RULE_TYPE",
+            "FROM_EXAM_ID",
+            "TO_EXAM_ID",
+            "APPLIES_VARIANT",
+            "FROM_ANCHOR",
+            "TO_ANCHOR",
+            "MIN_LAG_SEC",
+            "MAX_LAG_SEC",
+            "LOCAL_TIME",
+            "STRENGTH",
+            "PENALTY",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "C3484F6E09AD2DBEEDA34BF34B037F1FFA216721B3381DD35BDBC9A797F49C88"
+        }
+      }
+    },
+    "GAP_A": {
+      "sessionId": "904400502",
+      "version": {
+        "rulesetId": "904400101",
+        "sessionRowVersion": "0",
+        "stateRev": "0",
+        "calendarRev": "1",
+        "calendarRowVersion": "1",
+        "rulesetRowVersion": "3"
+      },
+      "syntheticAliases": {
+        "SYN02F4C-P01": "synthetic-subject-1"
+      },
+      "projections": {
+        "SESSION": {
+          "count": 1,
+          "rawSqlSha256": "7D8065658C99FACED4BA4734DB78B3FF7AA3ECD41AC57CF943756860AF9AD275",
+          "javaFields": [
+            "SESSION_ID",
+            "RULESET_ID",
+            "SESSION_MODE",
+            "SESSION_STATUS",
+            "STARTS_AT",
+            "ENDS_AT",
+            "TIMEZONE_REGION",
+            "STATE_REV",
+            "SESSION_ROW_VERSION",
+            "ACTIVE_CAL_REV",
+            "CALENDAR_ROW_VERSION",
+            "CALENDAR_STATUS",
+            "CALENDAR_HASH",
+            "CALENDAR_SOURCE_REF",
+            "PUBLISHED_AT",
+            "RULESET_STATUS",
+            "RULESET_ROW_VERSION",
+            "VERSION_CODE",
+            "RULESET_HASH",
+            "RULESET_SOURCE_REF",
+            "APPROVED_AT",
+            "ARRIVAL_ORDER_SCOPE",
+            "ARRIVAL_ORDER_STRENGTH",
+            "ARRIVAL_ORDER_PENALTY"
+          ],
+          "javaSha256": "7D8065658C99FACED4BA4734DB78B3FF7AA3ECD41AC57CF943756860AF9AD275"
+        },
+        "VISITS": {
+          "count": 0,
+          "rawSqlSha256": null,
+          "javaFields": [
+            "VISIT_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "OCCURRENCE_NO",
+            "FLOW_MODE",
+            "STATUS",
+            "ARRIVAL_SEQ",
+            "CHECKED_IN_AT",
+            "RELEASE_AT",
+            "DUE_AT",
+            "MOBILITY_PROFILE",
+            "ROW_VERSION",
+            "SUBJECT_REF"
+          ],
+          "javaSha256": null
+        },
+        "TASKS": {
+          "count": 0,
+          "rawSqlSha256": null,
+          "javaFields": [
+            "TASK_ID",
+            "VISIT_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "EXAM_DEF_ID",
+            "OCCURRENCE_NO",
+            "VARIANT_CODE",
+            "REQUIRED",
+            "STATUS",
+            "EARLIEST_START_AT",
+            "LATEST_END_AT",
+            "COMPLETED_AT",
+            "SOURCE_KIND",
+            "ROW_VERSION"
+          ],
+          "javaSha256": null
+        },
+        "EVENTS": {
+          "count": 0,
+          "rawSqlSha256": null,
+          "javaFields": [
+            "VISIT_EVENT_ID",
+            "VISIT_ID",
+            "RULESET_ID",
+            "EVENT_TYPE",
+            "OCCURRED_AT",
+            "LOCATION_ID",
+            "SCOPE_GENERATION",
+            "PAYLOAD_HASH",
+            "SOURCE_REF"
+          ],
+          "javaSha256": null
+        },
+        "STATIONS": {
+          "count": 2,
+          "rawSqlSha256": "28EB006E619756E308536A6E05AB9921787D6167AAA1DCE20AA2189226AE184F",
+          "javaFields": [
+            "CHECKPOINT_ID",
+            "RULESET_ID",
+            "CHECKPOINT_CODE",
+            "LOCATION_ID",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "28EB006E619756E308536A6E05AB9921787D6167AAA1DCE20AA2189226AE184F"
+        },
+        "LOCATIONS": {
+          "count": 2,
+          "rawSqlSha256": "FDDE8C08DE32B12B4D8FCCBD89BBB8EC5F3C90765C1B551E592CC134E6B587BA",
+          "javaFields": [
+            "LOCATION_ID",
+            "RULESET_ID",
+            "LOCATION_CODE"
+          ],
+          "javaSha256": "FDDE8C08DE32B12B4D8FCCBD89BBB8EC5F3C90765C1B551E592CC134E6B587BA"
+        },
+        "EXAMS": {
+          "count": 3,
+          "rawSqlSha256": "B9BD9D8E4A914AD81A13C234F3CF167D10492898A13EF3FB968BBBE27A417233",
+          "javaFields": [
+            "EXAM_DEF_ID",
+            "RULESET_ID",
+            "EXAM_CODE",
+            "FLOW_ROLE",
+            "FASTING_MODE",
+            "MIN_FAST_SEC"
+          ],
+          "javaSha256": "B9BD9D8E4A914AD81A13C234F3CF167D10492898A13EF3FB968BBBE27A417233"
+        },
+        "OFFERINGS": {
+          "count": 4,
+          "rawSqlSha256": "40FA9E63527E65EE01D6011E0D91538601C043BA0FBA4C588F7EB6ABB8F8DC5B",
+          "javaFields": [
+            "OFFERING_ID",
+            "RULESET_ID",
+            "EXAM_DEF_ID",
+            "CHECKPOINT_ID",
+            "SOURCE_MINUTES",
+            "DURATION_SEC",
+            "RESOURCE_DEMAND",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "40FA9E63527E65EE01D6011E0D91538601C043BA0FBA4C588F7EB6ABB8F8DC5B"
+        },
+        "CAPACITY_WINDOWS": {
+          "count": 0,
+          "rawSqlSha256": null,
+          "javaFields": [
+            "CP_WINDOW_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "CAL_REV",
+            "CHECKPOINT_ID",
+            "OPENS_AT",
+            "CLOSES_AT",
+            "CAPACITY",
+            "SOURCE_REF"
+          ],
+          "javaSha256": null
+        },
+        "OFFERING_WINDOWS": {
+          "count": 0,
+          "rawSqlSha256": null,
+          "javaFields": [
+            "OFFER_WINDOW_ID",
+            "SESSION_ID",
+            "RULESET_ID",
+            "CAL_REV",
+            "OFFERING_ID",
+            "WINDOW_KIND",
+            "OPENS_AT",
+            "CLOSES_AT",
+            "SOURCE_REF"
+          ],
+          "javaSha256": null
+        },
+        "TRAVEL": {
+          "count": 2,
+          "rawSqlSha256": "B3C13D9F90B374ED129985629BAFCBBA57B952AB0519C586D1002F9F9E7F3A25",
+          "javaFields": [
+            "TRAVEL_ID",
+            "RULESET_ID",
+            "TRAVEL_CODE",
+            "RECORD_KIND",
+            "FROM_LOCATION_ID",
+            "TO_LOCATION_ID",
+            "MOBILITY_PROFILE",
+            "MIN_SEC",
+            "MAX_SEC",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "B3C13D9F90B374ED129985629BAFCBBA57B952AB0519C586D1002F9F9E7F3A25"
+        },
+        "RULES": {
+          "count": 1,
+          "rawSqlSha256": "C3484F6E09AD2DBEEDA34BF34B037F1FFA216721B3381DD35BDBC9A797F49C88",
+          "javaFields": [
+            "RULE_ID",
+            "RULESET_ID",
+            "RULE_CODE",
+            "RULE_TYPE",
+            "FROM_EXAM_ID",
+            "TO_EXAM_ID",
+            "APPLIES_VARIANT",
+            "FROM_ANCHOR",
+            "TO_ANCHOR",
+            "MIN_LAG_SEC",
+            "MAX_LAG_SEC",
+            "LOCAL_TIME",
+            "STRENGTH",
+            "PENALTY",
+            "SOURCE_REF"
+          ],
+          "javaSha256": "C3484F6E09AD2DBEEDA34BF34B037F1FFA216721B3381DD35BDBC9A797F49C88"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "utf16-order",
+    "value": {
+      "": "BMP",
+      "😀": "NONBMP"
+    },
+    "canonicalUtf8Hex": "7b22f09f9880223a224e4f4e424d50222c22ee8080223a22424d50227d",
+    "sha256": "3b4ad995ca82f7bc9cfa4d54680460b312cab2021747d2af505f802e27a7a573"
+  },
+  {
+    "id": "nfc",
+    "value": {
+      "text": "é"
+    },
+    "canonicalUtf8Hex": "7b2274657874223a22c3a9227d",
+    "sha256": "42d3cbf59fdccced04e5dff14433fb52d34d58e385e9770ffd896ff517d63b92"
+  },
+  {
+    "id": "nfd",
+    "value": {
+      "text": "é"
+    },
+    "canonicalUtf8Hex": "7b2274657874223a2265cc81227d",
+    "sha256": "9b53287cd41955684903378d2b1b4a3ddea9d80d67dcd026319a7c5a9a8a8b42"
+  },
+  {
+    "id": "escape",
+    "value": {
+      "text": "\n\t\"\\中文"
+    },
+    "canonicalUtf8Hex": "7b2274657874223a225c6e5c745c225c5ce4b8ade69687227d",
+    "sha256": "91c974522855af9735550c529eb7f86f25a23da238a598cafa885757d5a057f1"
+  }
+]

@@ -31,8 +31,17 @@ BEGIN
   SELECT COUNT(*) INTO n FROM SESSION_ROLES;
   IF n<>0 THEN RAISE_APPLICATION_ERROR(-20402,'Roles prohibited for isolated test owner'); END IF;
   SELECT COUNT(*) INTO n FROM ALL_TAB_PRIVS
-    WHERE TABLE_SCHEMA='HEALTH_CHECK' AND GRANTEE IN ('HEALTH_CHECK_TEST','PUBLIC');
+    WHERE TABLE_SCHEMA='HEALTH_CHECK' AND GRANTEE IN ('HEALTH_CHECK_TEST','PUBLIC')
+      AND NOT (NVL(TYPE, '#') = 'USER'
+           AND NVL(TABLE_NAME, '#') = 'HEALTH_CHECK'
+           AND NVL(GRANTOR, '#') = 'HEALTH_CHECK'
+           AND NVL(GRANTEE, '#') = 'PUBLIC'
+           AND NVL(PRIVILEGE, '#') = 'INHERIT PRIVILEGES'
+           AND NVL(GRANTABLE, '#') = 'NO');
   IF n<>0 THEN RAISE_APPLICATION_ERROR(-20403,'Production object access grant detected: stop'); END IF;
+  -- The default ON USER grant can matter if a privileged user invokes untrusted code.
+  SELECT COUNT(*) INTO n FROM USER_PROCEDURES WHERE AUTHID = 'CURRENT_USER';
+  IF n<>0 THEN RAISE_APPLICATION_ERROR(-20409,'Invoker-rights program units in test owner: stop'); END IF;
   SELECT COUNT(*) INTO n FROM ALL_COL_PRIVS_RECD
     WHERE OWNER='HEALTH_CHECK';
   IF n<>0 THEN RAISE_APPLICATION_ERROR(-20404,'Production column privilege detected: stop'); END IF;
@@ -47,3 +56,4 @@ BEGIN
   IF n<>0 THEN RAISE_APPLICATION_ERROR(-20408,'Cross-owner foreign key prohibited'); END IF;
 END;
 /
+DEFINE HC_TEST_GUARD_LOADED = YES

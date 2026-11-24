@@ -2,6 +2,8 @@
 
 日期：2026-10-18（Asia/Taipei）。**本輪只產生文件與SQL，未連線Oracle、未執行SQL、未建立帳號／Schema。** 既有Oracle 19c中使用獨立HEALTH_CHECK_TEST，保留正式HEALTH_CHECK與上層全部檔案。
 
+2026-11-18 完成的四階段空庫流程見 [排程測試 Schema 手動安裝](scheduler-readiness/README.md)。本頁保留歷史設計。歷史合成 V1 fixture 未隨庫提供，相關 02 入口在 DDL 前停止。執行有巢狀引用的腳本時，須先將 HC_PHASE02B_SQL_ROOT 設為同一工作副本的 phase-02b 絕對路徑。
+
 ## 檔案與界線
 
 | 檔案 | 用途／執行者 |
@@ -13,7 +15,7 @@
 | [admin/02_create_test_user_DRAFT.sql](admin/02_create_test_user_DRAFT.sql) | DBA建立固定名稱test帳號與最小權限；預設拒絕 |
 | [01_test_settings_DRAFT.sql](01_test_settings_DRAFT.sql)、[00_execution_guard.sql](00_execution_guard.sql) | test owner設定／防護；預設拒絕，不能由正式owner執行 |
 | [02_prepare_v1_DRAFT.sql](02_prepare_v1_DRAFT.sql) | test owner建置V1的人工入口，僅適用全新空Schema |
-| [11_v1_schema_TEST.sql](11_v1_schema_TEST.sql)、[12_v1_fixture_TEST.sql](12_v1_fixture_TEST.sql) | 自有V1六表及38列合成fixture；絕不SELECT正式表 |
+| [11_v1_schema_TEST.sql](11_v1_schema_TEST.sql)、歷史 12_v1_fixture_TEST.sql（未收錄） | 自有V1六表及38列合成fixture；絕不SELECT正式表 |
 | [00_driver_DRAFT.sql](00_driver_DRAFT.sql) | test owner執行V2的人工入口：前置→001～006；不含建帳號、seed或清理 |
 | [10_precheck_readonly.sql](10_precheck_readonly.sql) | 自有V1欄位／筆數／約束及新物件名稱檢查 |
 | [V2000_001_tables.sql](V2000_001_tables.sql)～[V2000_006_sequences.sql](V2000_006_sequences.sql) | 原6個版本的test owner映射副本，沒有V2資料 |
@@ -80,7 +82,7 @@
 
 8. 新test session，F5執行04_validate_after_DRAFT.sql（同次載入settings再依序執行20、30（after）、40、50）。需要精確對比before／after的key hash、row hash、default、約束與索引metadata，不能只看筆數。保存完整Script Output／錯誤／client與環境版本；使用[結果範本](02-test-result-template.md)，本輪所有實際執行欄均未執行。
 
-SQL Developer用F5 Script模式；若@@相對路徑無法解析，**停止**，不要刪去guard繼續。建議在worksheet以指向執行副本的絕對路徑作入口，例如`@"D:/.../health-check-test/00_driver_DRAFT.sql"`再F5；確認每個include均從同一副本載入，並提高Script Output的max rows／max lines以免驗證輸出截斷；before／after入口在同次F5載入設定，不依賴不同F5之間保留substitution variables。首輪實測需確認該版本的Script Runner支援。任何SP2／client script錯誤也視為失敗，WHENEVER SQLERROR不能攔截所有client錯誤。[Oracle SQL Developer Script Runner說明](https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html)
+SQL Developer用F5 Script模式；若子腳本路徑無法解析，**停止**，不要刪去guard繼續。建議在worksheet以指向執行副本的絕對路徑作入口，例如`@"D:/.../health-check-test/00_driver_DRAFT.sql"`再F5；確認每個include均從同一副本載入，並提高Script Output的max rows／max lines以免驗證輸出截斷；before／after入口在同次F5載入設定，不依賴不同F5之間保留substitution variables。首輪實測需確認該版本的Script Runner支援。任何SP2／client script錯誤也視為失敗，WHENEVER SQLERROR不能攔截所有client錯誤。[Oracle SQL Developer Script Runner說明](https://docs.oracle.com/en/database/oracle/sql-developer/24.3/rptug/sql-developer-concepts-usage.html)
 
 ## 預期驗收與失敗處理
 

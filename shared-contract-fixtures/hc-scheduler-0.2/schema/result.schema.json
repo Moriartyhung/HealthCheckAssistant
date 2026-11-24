@@ -1,0 +1,453 @@
+{
+  "type": "object",
+  "properties": {
+    "contractVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "snapshotId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "inputHash": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "rulesetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "calRev": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(0|[1-9][0-9]{0,18})$"
+        },
+        "baseStateRev": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "baseRevisionHash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "parentRunId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "sessionId",
+        "rulesetId",
+        "runId",
+        "calRev",
+        "baseStateRev",
+        "baseRevisionHash",
+        "parentRunId"
+      ],
+      "additionalProperties": false
+    },
+    "resultStatus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "solver": {
+      "type": "object",
+      "properties": {
+        "solveStatus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "terminationReason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "engine": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "engineVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "objectiveValue": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "bestBound": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "relativeGap": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "gapFormula": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "componentId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "weight": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "weightedValue": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            },
+            "required": [
+              "componentId",
+              "value",
+              "weight",
+              "weightedValue"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        },
+        "diagnostics": {
+          "type": "object",
+          "properties": {
+            "wallTimeSec": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "deterministicTime": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "wallTimeSec": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "numWorkers": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "randomSeed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "maxDeterministicTime": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 512,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                }
+              },
+              "required": [
+                "wallTimeSec",
+                "numWorkers",
+                "randomSeed",
+                "maxDeterministicTime"
+              ],
+              "additionalProperties": false
+            },
+            "terminationEvidence": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "wallTimeSec",
+            "deterministicTime",
+            "limits",
+            "terminationEvidence"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "solveStatus",
+        "terminationReason",
+        "engine",
+        "engineVersion",
+        "objectiveValue",
+        "bestBound",
+        "relativeGap",
+        "gapFormula",
+        "components",
+        "diagnostics"
+      ],
+      "additionalProperties": false
+    },
+    "pythonCheck": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "violations": {
+          "type": "array",
+          "items": false,
+          "maxItems": 20000
+        }
+      },
+      "required": [
+        "status",
+        "violations"
+      ],
+      "additionalProperties": false
+    },
+    "javaValidation": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "acceptanceStatus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "publishStatus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "taskId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "visitId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "candidateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "offeringId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "checkpointId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "locationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "orderNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,9}$"
+          },
+          "startSec": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "endSec": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "runId",
+          "taskId",
+          "visitId",
+          "candidateId",
+          "offeringId",
+          "checkpointId",
+          "locationId",
+          "orderNo",
+          "startSec",
+          "endSec"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "omissions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "taskId",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "failure": {
+      "type": "null"
+    },
+    "issues": {
+      "type": "array",
+      "items": false,
+      "maxItems": 20000
+    },
+    "isOfficialSchedule": {
+      "type": "boolean"
+    },
+    "hashProfile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "snapshotHash": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "contractVersion",
+    "correlationId",
+    "snapshotId",
+    "inputHash",
+    "run",
+    "resultStatus",
+    "solver",
+    "pythonCheck",
+    "javaValidation",
+    "acceptanceStatus",
+    "publishStatus",
+    "assignments",
+    "omissions",
+    "failure",
+    "issues",
+    "isOfficialSchedule",
+    "hashProfile",
+    "snapshotHash"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hc-scheduler:0.2-proposal:result"
+}

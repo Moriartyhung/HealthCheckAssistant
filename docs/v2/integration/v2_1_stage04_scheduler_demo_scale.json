@@ -1,0 +1,262 @@
+{
+  "scenarios": [
+    {
+      "scenarioId": "cohort-5",
+      "publicationStatus": "NOT_PUBLISHED",
+      "results": [
+        {
+          "objectiveType": "MIN_TOTAL_WAITING_TIME",
+          "solverStatus": "OPTIMAL",
+          "objectiveValue": "0",
+          "bestBound": "0",
+          "relativeGap": "0.000000000000",
+          "runtimeSec": "0.13635150000000001",
+          "inputHash": "6679f645f7aa40b5dc6b9dc5eba355c18bd6796768bf4e08c825efee754d2692",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 0,
+            "averageWaitingSec": "0.000",
+            "maxWaitingSec": 0,
+            "makespanSec": 1710,
+            "totalTardinessSec": 0,
+            "tardyVisits": 0
+          }
+        },
+        {
+          "objectiveType": "MIN_MAKESPAN",
+          "solverStatus": "OPTIMAL",
+          "objectiveValue": "1635",
+          "bestBound": "1635",
+          "relativeGap": "0.000000000000",
+          "runtimeSec": "0.0528107",
+          "inputHash": "6679f645f7aa40b5dc6b9dc5eba355c18bd6796768bf4e08c825efee754d2692",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 150,
+            "averageWaitingSec": "30.000",
+            "maxWaitingSec": 150,
+            "makespanSec": 1635,
+            "totalTardinessSec": 0,
+            "tardyVisits": 0
+          }
+        },
+        {
+          "objectiveType": "MIN_MAX_WAITING_TIME",
+          "solverStatus": "OPTIMAL",
+          "objectiveValue": "0",
+          "bestBound": "0",
+          "relativeGap": "0.000000000000",
+          "runtimeSec": "0.0618722",
+          "inputHash": "6679f645f7aa40b5dc6b9dc5eba355c18bd6796768bf4e08c825efee754d2692",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 0,
+            "averageWaitingSec": "0.000",
+            "maxWaitingSec": 0,
+            "makespanSec": 1935,
+            "totalTardinessSec": 0,
+            "tardyVisits": 0
+          }
+        },
+        {
+          "objectiveType": "MIN_TOTAL_TARDINESS",
+          "solverStatus": "OPTIMAL",
+          "objectiveValue": "0",
+          "bestBound": "0",
+          "relativeGap": "0.000000000000",
+          "runtimeSec": "0.029684000000000002",
+          "inputHash": "6679f645f7aa40b5dc6b9dc5eba355c18bd6796768bf4e08c825efee754d2692",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 225,
+            "averageWaitingSec": "45.000",
+            "maxWaitingSec": 120,
+            "makespanSec": 1725,
+            "totalTardinessSec": 0,
+            "tardyVisits": 0
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "cohort-20",
+      "publicationStatus": "NOT_PUBLISHED",
+      "results": [
+        {
+          "objectiveType": "MIN_TOTAL_WAITING_TIME",
+          "solverStatus": "FEASIBLE",
+          "objectiveValue": "2238",
+          "bestBound": "0",
+          "relativeGap": "1.000000000000",
+          "runtimeSec": "5.0140910000000005",
+          "inputHash": "2c55fffb6e096901b0f86ad3ecc076f8fafc92c0be711899b7d9111507bb96cd",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 2238,
+            "averageWaitingSec": "111.900",
+            "maxWaitingSec": 605,
+            "makespanSec": 2390,
+            "totalTardinessSec": 0,
+            "tardyVisits": 0
+          }
+        },
+        {
+          "objectiveType": "MIN_MAKESPAN",
+          "solverStatus": "OPTIMAL",
+          "objectiveValue": "2145",
+          "bestBound": "2145",
+          "relativeGap": "0.000000000000",
+          "runtimeSec": "0.760329",
+          "inputHash": "2c55fffb6e096901b0f86ad3ecc076f8fafc92c0be711899b7d9111507bb96cd",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 3347,
+            "averageWaitingSec": "167.350",
+            "maxWaitingSec": 645,
+            "makespanSec": 2145,
+            "totalTardinessSec": 0,
+            "tardyVisits": 0
+          }
+        },
+        {
+          "objectiveType": "MIN_MAX_WAITING_TIME",
+          "solverStatus": "FEASIBLE",
+          "objectiveValue": "45",
+          "bestBound": "0",
+          "relativeGap": "1.000000000000",
+          "runtimeSec": "5.0039506000000005",
+          "inputHash": "2c55fffb6e096901b0f86ad3ecc076f8fafc92c0be711899b7d9111507bb96cd",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 303,
+            "averageWaitingSec": "15.150",
+            "maxWaitingSec": 45,
+            "makespanSec": 2490,
+            "totalTardinessSec": 0,
+            "tardyVisits": 0
+          }
+        },
+        {
+          "objectiveType": "MIN_TOTAL_TARDINESS",
+          "solverStatus": "OPTIMAL",
+          "objectiveValue": "0",
+          "bestBound": "0",
+          "relativeGap": "0.000000000000",
+          "runtimeSec": "0.21502580000000002",
+          "inputHash": "2c55fffb6e096901b0f86ad3ecc076f8fafc92c0be711899b7d9111507bb96cd",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 3270,
+            "averageWaitingSec": "163.500",
+            "maxWaitingSec": 525,
+            "makespanSec": 2460,
+            "totalTardinessSec": 0,
+            "tardyVisits": 0
+          }
+        }
+      ]
+    },
+    {
+      "scenarioId": "cohort-50",
+      "publicationStatus": "NOT_PUBLISHED",
+      "results": [
+        {
+          "objectiveType": "MIN_TOTAL_WAITING_TIME",
+          "solverStatus": "FEASIBLE",
+          "objectiveValue": "5055",
+          "bestBound": "0",
+          "relativeGap": "1.000000000000",
+          "runtimeSec": "5.0113146",
+          "inputHash": "4d81903edfa4aa4c4ac4b5ee58c5789a38c317bccea08ecf0e9f874944ae05c1",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 5055,
+            "averageWaitingSec": "101.100",
+            "maxWaitingSec": 705,
+            "makespanSec": 3360,
+            "totalTardinessSec": 4275,
+            "tardyVisits": 17
+          }
+        },
+        {
+          "objectiveType": "MIN_MAKESPAN",
+          "solverStatus": "OPTIMAL",
+          "objectiveValue": "3300",
+          "bestBound": "3300",
+          "relativeGap": "0.000000000000",
+          "runtimeSec": "0.33916680000000005",
+          "inputHash": "4d81903edfa4aa4c4ac4b5ee58c5789a38c317bccea08ecf0e9f874944ae05c1",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 5205,
+            "averageWaitingSec": "104.100",
+            "maxWaitingSec": 1575,
+            "makespanSec": 3300,
+            "totalTardinessSec": 3990,
+            "tardyVisits": 14
+          }
+        },
+        {
+          "objectiveType": "MIN_MAX_WAITING_TIME",
+          "solverStatus": "FEASIBLE",
+          "objectiveValue": "571",
+          "bestBound": "0",
+          "relativeGap": "1.000000000000",
+          "runtimeSec": "5.002555500000001",
+          "inputHash": "4d81903edfa4aa4c4ac4b5ee58c5789a38c317bccea08ecf0e9f874944ae05c1",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 6216,
+            "averageWaitingSec": "124.320",
+            "maxWaitingSec": 571,
+            "makespanSec": 3706,
+            "totalTardinessSec": 5199,
+            "tardyVisits": 12
+          }
+        },
+        {
+          "objectiveType": "MIN_TOTAL_TARDINESS",
+          "solverStatus": "FEASIBLE",
+          "objectiveValue": "1590",
+          "bestBound": "576",
+          "relativeGap": "0.637735849057",
+          "runtimeSec": "5.0040053",
+          "inputHash": "4d81903edfa4aa4c4ac4b5ee58c5789a38c317bccea08ecf0e9f874944ae05c1",
+          "javaValidation": "PASSED",
+          "publicationStatus": "NOT_PUBLISHED",
+          "errorCode": null,
+          "metrics": {
+            "totalWaitingSec": 4065,
+            "averageWaitingSec": "81.300",
+            "maxWaitingSec": 1050,
+            "makespanSec": 3300,
+            "totalTardinessSec": 1590,
+            "tardyVisits": 8
+          }
+        }
+      ]
+    }
+  ]
+}
