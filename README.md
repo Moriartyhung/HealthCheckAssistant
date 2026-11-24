@@ -168,3 +168,37 @@ V1.1與Android成果及Git歷史保留。V2.0已完成至Phase 02E-7：規則與
 [同學與Claude合作指南](docs/collaboration/README.md) · [整合計畫](docs/v2/integration/01_integration_plan.md) · [整合檢查報告](docs/v2/integration/02_integration_report.md)
 
 本機V1／V2既有實際環境驗收的範圍與限制，仍以docs/v2各階段報告為準；這不是全功能正式營運版本。
+
+## Stage 06 合成排程端到端示範
+
+從完整 clone 的根目錄執行。環境需有 Windows x64、PowerShell、JDK 17、Git、`tar` 與 `uv`，並將 `JAVA_HOME` 指向 JDK 17。首次執行會準備 CPython 3.14.0、固定原型 `daed618`、兩份既有補丁、OR-Tools 鎖定套件與 Maven 依賴。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Invoke-Stage06SyntheticDemo.ps1
+```
+
+若 clone 時只下載了開發分支，先執行 `git fetch origin refs/heads/feature/v2-ortools-prototype`，讓固定原型提交可供唯讀匯出。
+
+輸入由 [6B 合成 Fixture](backend/src/test/java/com/healthcheckassistant/v2/scheduling/oracle/OracleExecutionDemandWiringTest.java) 提供，包含一個場次、一個 Visit、三次檢查、選做證據、進行中佔用與站點時窗。流程依序驗證可信來源、讀取 Oracle 形狀的 Facts、對帳需求、產生並準備 Stage 05 Draft，再呼叫實際 Python CP-SAT，由 Java 獨立驗算。
+
+輸出在 `backend/target/stage06-synthetic-e2e/`。`prepared-request.json` 保留成功路徑的完整 Solver 請求，`report.json` 記錄情境、驗算結果、Solver 呼叫次數與成功的候選排程。腳本成功時也會在終端印出報告。
+
+| 情境 | 預期結果 |
+| --- | --- |
+| `success` | `CANDIDATE_READY / PASSED`，回傳經驗算的候選排程。 |
+| `missing-evidence` | `DATA_INCOMPLETE / SELECTION_EVIDENCE_MISSING`，未呼叫 Solver。 |
+| `stale-version` | `STALE_SNAPSHOT / SOURCE_VERSION_CHANGED`，未呼叫 Solver。 |
+| `hard-constraint` | 在測試內把實際 Solver 回覆的候選時段移入 Offering 的 BLOCK 時窗。Java 回傳 `CHECK_FAILED / FAILED`，沒有候選排程。 |
+
+示範來源與資料僅限測試，JDBC 由記憶體 Fixture 提供。全程維持 `SYNTHETIC / NOT_PUBLISHED`，正式排程與發布維持關閉，06D-2、06B、5D-2 維持 `BLOCKED`。
+
+Windows 本機回歸紀錄（2026-11-24）
+
+| 範圍 | PASS | FAIL | SKIP |
+| --- | ---: | ---: | ---: |
+| 完整 Java（含本示範及 Stage 05 動態測試） | 1,320 | 0 | 1 |
+| Python（固定原型 481、03B 補丁 1、離線策略 10） | 492 | 0 | 0 |
+| Stage 05 動態情境 | 12 | 0 | 0 |
+| Stage 06 示範情境 | 4 | 0 | 0 |
+
+Java 唯一跳過的是選用的 `SyntheticCpsatBenchmarkTest`。示範命令連續執行兩次，兩份輸出 JSON 的 SHA-256 各自一致。

@@ -1,5 +1,6 @@
 package com.healthcheckassistant.v2.scheduling.oracle;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -14,6 +15,7 @@ import java.util.Map;
 import static com.healthcheckassistant.v2.scheduling.oracle.OracleSchedulingReadRepository.Relation.RULES;
 import static com.healthcheckassistant.v2.scheduling.oracle.OracleSchedulingReadRepository.Relation.VISITS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * The 06D-1 synthetic scenario's own inputs for the production {@link OracleStage05DraftProjection}: the demo
@@ -73,6 +75,22 @@ final class OracleDynamicProjectionFixture {
         due.put(VISIT, 110);
         return new OracleStage05DraftProjection.Supplement(template, OracleDynamicProjectionFixture::expandRule,
                 (visitId, observed) -> observed, baseline, due);
+    }
+
+    static OracleStage05DraftProjection.Supplement gatedSupplement(OracleExecutionDemandWiringTest.Fixture fixture)
+            throws IOException {
+        var supplement = supplement();
+        source(supplement.template(), "executions").put("sourceRef", "SYN-executions")
+                .put("contentHash", fixture.executionDigest).put("revocationRef", fixture.executionRevisionLabel);
+        source(supplement.template(), "demands").put("contentHash", fixture.demandDigest);
+        return supplement;
+    }
+
+    static ObjectNode source(JsonNode template, String kind) {
+        for (var row : template.at("/payload/facts/sources")) {
+            if (kind.equals(row.path("kind").textValue())) return (ObjectNode) row;
+        }
+        return fail("template has no " + kind + " source row");
     }
 
     /** The scenario's test policy: one HARD precedence rule between the first two occurrences. */
