@@ -439,6 +439,10 @@ class OracleExecutionDemandWiringTest {
                     }));
         }
 
+        OracleExecutionProjection readGated() {
+            return gated().read(principal, SESSION, Mode.SYNTHETIC);
+        }
+
         OracleExecutionSnapshotService ungated() {
             return new OracleExecutionSnapshotService(repository, this::scope, this::evidence,
                     Clock.fixed(CAPTURE, ZoneOffset.UTC), AUTHORITIES);

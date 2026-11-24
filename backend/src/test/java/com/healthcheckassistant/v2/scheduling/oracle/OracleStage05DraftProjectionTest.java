@@ -1,6 +1,5 @@
 package com.healthcheckassistant.v2.scheduling.oracle;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -14,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static com.healthcheckassistant.v2.scheduling.oracle.OracleDynamicProjectionFixture.source;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -239,20 +239,9 @@ class OracleStage05DraftProjectionTest {
     /** 06D-1 synthetic supplement, with the template's source rows bound to this fixture's synthetic proofs. */
     private static Supplement supplement(OracleExecutionDemandWiringTest.Fixture f, Consumer<ObjectNode> change)
             throws IOException {
-        var base = OracleDynamicProjectionFixture.supplement();
-        var template = base.template();
-        source(template, "executions").put("sourceRef", "SYN-executions").put("contentHash", f.executionDigest)
-                .put("revocationRef", f.executionRevisionLabel);
-        source(template, "demands").put("contentHash", f.demandDigest);
-        change.accept(template);
-        return new Supplement(template, base.rules(), base.availability(), base.baselineAssignments(), base.visitDueSec());
-    }
-
-    private static ObjectNode source(JsonNode template, String kind) {
-        for (var row : template.at("/payload/facts/sources")) {
-            if (kind.equals(row.path("kind").textValue())) return (ObjectNode) row;
-        }
-        return fail("template has no " + kind + " source row");
+        var supplement = OracleDynamicProjectionFixture.gatedSupplement(f);
+        change.accept(supplement.template());
+        return supplement;
     }
 
     private static void reject(OracleExecutionDemandWiringTest.Fixture f, Consumer<ObjectNode> change,
