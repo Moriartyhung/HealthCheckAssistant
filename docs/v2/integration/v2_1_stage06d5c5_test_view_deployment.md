@@ -1,6 +1,6 @@
 # Stage 06D-5C-5｜測試 View 部署與最小 READ 授權
 
-**`STAGE_06D5C5_BLOCKED`**
+**`STAGE_06D5C5_TEST_VIEWS_DEPLOYED`**
 
 2026-11-24（Asia/Taipei）。工作區 `D:\HealthCheckAssistant_V1_Latest\v2-local-review`，分支 `review/v2.1-scheduler-demo`。起始 HEAD 為 `11fa0c4caaf38260bffcbf68463d1a12e777f499`，祖先檢查通過，起始工作樹乾淨。Stage 06D-2 與 06B 維持 `BLOCKED`。
 
@@ -69,13 +69,13 @@ GRANT READ ON HEALTH_CHECK_TEST.HC_SCHED_EXEC_EVENT_RO TO HC_SCHED_TEST_RO;
 
 在 Git 忽略的 `backend/target/stage06d5c5/` 編譯 `Deploy.java`。本機 PowerShell 的 `Run-Deploy.ps1 -ExpectedHash <上列 SHA-256>` 以遮蔽提示取得兩個既有帳號的憑證，執行 `java.exe --class-path <本機快取 ojdbc11-23.7.0.25.01.jar> Deploy.java <上列 SHA-256>`。結束時清除程序內憑證。部署前對 Reader 與 Owner 各做一組測試身分與唯讀資料字典檢查，兩組皆通過並 rollback。DDL 1 次失敗，GRANT 0 次，部署後查核與零列 JDBC 均為 0 次。本輪唯讀查核及失敗的 DDL 都只接觸本機測試環境。
 
-## Stage 06D-5C-5R 恢復部署
+## Stage 06D-5C-5R 恢復部署歷史
 
 2026-11-24（Asia/Taipei）。本輪在 `D:\HealthCheckAssistant_V1_Latest\v2-local-review` 執行，分支為 `review/v2.1-scheduler-demo`，起始 HEAD 為 `7b49d4b8b4a58975656d7c5cc332053927986ba1`，祖先檢查通過，工作樹乾淨。使用者已明確核准恢復原四條 SQL。5C-7 已驗證測試 Owner 具備 `CREATE VIEW`。 [5C-7 權限修復及複驗](v2_1_stage06d5c7_create_view_grant.md)
 
 從核准 Commit `d6a1ad5944359e7725bd651e3d8af8a90de59bac` 擷取四條 SQL，與本報告的核准區塊逐字相符。UTF-8、LF 的 SHA-256 為 `4d8624a075ced511d28d84776bb3739b38a3e6b947bc1145dbcc46f9f86e782b`。執行程式在建立 JDBC 連線前再次核對同一雜湊及語句順序。JDBC 只省略腳本分隔分號。
 
-**恢復部署狀態為 `STAGE_06D5C5_BLOCKED`。** 本輪尚未透過本機遮蔽輸入取得測試 Owner 與 Reader 的 JDBC 憑證。部署程式已編譯，雜湊與憑證檢查已離線驗證。截止紀錄時沒有啟動紀錄，本輪未建立 Oracle 連線。
+**該次恢復部署狀態為 `STAGE_06D5C5_BLOCKED`。** 當時未透過本機遮蔽輸入取得測試 Owner 與 Reader 的 JDBC 憑證。部署程式已編譯，雜湊與憑證檢查已離線驗證。截止該次紀錄時沒有啟動紀錄，未建立 Oracle 連線。
 
 | 順序 | 原核准操作 | 本輪實際結果 |
 | --- | --- | --- |
@@ -84,13 +84,40 @@ GRANT READ ON HEALTH_CHECK_TEST.HC_SCHED_EXEC_EVENT_RO TO HC_SCHED_TEST_RO;
 | 3 | 授予 `HC_SCHED_TEST_RO` 第一個 View 的 `READ` | 未執行 |
 | 4 | 授予 `HC_SCHED_TEST_RO` 第二個 View 的 `READ` | 未執行 |
 
-5C-7 的最新實機證據確認本機 ORCL 的 `HEALTH_CHECK_TEST` 具備 `CREATE VIEW`，三張相依基表皆為 `VALID`，兩個候選 View 及物件授權皆無紀錄。5C-5R 的即時部署前檢查、兩個 View 的部署後 `VALID` 查核、Reader 的既有 14 表 `READ` 與兩筆 View `READ` 差異，以及 JDBC 零列欄名及型別驗證均未執行。
+5C-7 當時的實機證據確認本機 ORCL 的 `HEALTH_CHECK_TEST` 具備 `CREATE VIEW`，三張相依基表皆為 `VALID`，兩個候選 View 及物件授權皆無紀錄。5C-5R 的即時部署前檢查、兩個 View 的部署後 `VALID` 查核、Reader 的既有 14 表 `READ` 與兩筆 View `READ` 差異，以及 JDBC 零列欄名及型別驗證均未執行。
 
-本機啟動程式為 Git 忽略的 `backend/target/stage06d5c5r/Run-Deployment.ps1`。恢復時以遮蔽輸入提供上述兩個測試帳號的憑證，程式會重新驗證 Schema、容器、權限及物件狀態。任一前置條件失敗即停止。若部署語句失敗，停止後續修改並盤點當下物件與授權。
+當時準備的部署程式位於 Git 忽略的 `backend/target/stage06d5c5r/`。下述四條語句已由使用者透過 SQL Developer 執行。
+
+## SQL Developer 手動部署與查核
+
+2026-11-24（Asia/Taipei）。使用者回報已在測試環境透過 Oracle SQL Developer 成功執行本報告的四條原核准 SQL。對照原核准 Commit `d6a1ad5944359e7725bd651e3d8af8a90de59bac`，本報告的 SQL 區塊原文一致，SHA-256 為 `4d8624a075ced511d28d84776bb3739b38a3e6b947bc1145dbcc46f9f86e782b`。
+
+| 操作 | 使用者回報的實際結果 |
+| --- | --- |
+| 建立 `HEALTH_CHECK_TEST.HC_SCHED_EXEC_RO` | 成功，`OBJECT_TYPE=VIEW`、`STATUS=VALID` |
+| 建立 `HEALTH_CHECK_TEST.HC_SCHED_EXEC_EVENT_RO` | 成功，`OBJECT_TYPE=VIEW`、`STATUS=VALID` |
+| 授予 `HC_SCHED_TEST_RO` 對 `HC_SCHED_EXEC_RO` 的 `READ` | 成功，已確認物件 `READ` |
+| 授予 `HC_SCHED_TEST_RO` 對 `HC_SCHED_EXEC_EVENT_RO` 的 `READ` | 成功，已確認物件 `READ` |
+| 以 `HC_SCHED_TEST_RO` 執行兩個 View 的 `SELECT * ... WHERE 1 = 0` | 均成功，均為零列 |
+
+使用者確認此次手動部署未修改基表或正式 Schema。
+
+## 獨立 JDBC 驗收
+
+使用者已明確核准在本機 ORCL 以 `scheduler-oracle-test` 與 `HC_SCHED_TEST_RO`，唯讀驗證 `HEALTH_CHECK_TEST` 兩個指定 View。第一次 JDBC 驗證使用 Service Name 格式並回傳 `ORA-01017`。將 JDBC Thin URL 改為與 SQL Developer 相同的 SID 格式 `jdbc:oracle:thin:@localhost:1521:orcl` 後，使用者以本機 PowerShell 重跑成功。驗收核對本機 `result.exit` 為 0，`result.txt` 顯示指定 Profile、Reader、Schema、SID 與 Oracle 版本 `19.3.0.0.0`。
+
+| View | 原始欄名與順序 | Oracle 欄位型別 | 5B Reader 投影 |
+| --- | --- | --- | --- |
+| `HC_SCHED_EXEC_RO` | 零列成功，14 欄 | 14 欄核對通過 | 零列成功，14 欄 |
+| `HC_SCHED_EXEC_EVENT_RO` | 零列成功，12 欄 | 12 欄核對通過，含可空的 `BOUND_EXECUTION_ID` | 零列成功，12 欄 |
+
+原始欄位順序依核准 SQL 核對。Oracle 型別檢查涵蓋 `NUMBER` 的精度與小數位、`VARCHAR2` 長度與語意，以及 `TIMESTAMP(6) WITH TIME ZONE`。投影查詢依 5B 欄位順序核對欄名、型別與時間欄位的 `TO_CHAR` 轉換，查詢範圍限兩個 View。四次 JDBC 查詢皆為零列，取得的受檢者資料列為 0，唯讀交易 rollback 成功。 [5B Reader SQL](../../../backend/src/main/java/com/healthcheckassistant/v2/scheduling/oracle/OracleSchedulingReadRepository.java)
+
+本機驗證程式與結果位於 Git 忽略的 `backend/target/stage06d5c5-jdbc-verify/`。本次結案核對既有實機日誌，並離線編譯驗證程式、確認編譯產物的 SID URL 及核對 5B 欄位順序。
 
 ## 剩餘資料與來源缺口
 
 - 合成 Execution／Event 批次仍待另行核准。既有清冊對 `HC_EXECUTION`、`HC_EXEC_EVENT` 各預期零列，本輪未查實際筆數。非零列 JDBC 整合仍缺可對帳的 Session／Visit、Task occurrence、attempt／Offering、實際起訖、Event，以及可信版本與撤銷證據。 [既有合成清冊](../phase-02b/health-check-test/synthetic-scheduling/expected.json)
 - Stage 06D-2 的實機快照整合仍缺需求與選做核定、預計結束、觀測效期、正式政策、基準計畫與人工鎖等來源證據，也仍須驗證來源版次、撤銷和同一 Oracle 讀視圖。Stage 06D-2 與 06B 維持 `BLOCKED`。 [06D-2 來源缺口](v2_1_stage06d2_oracle_test_integration.md) · [06B](v2_1_stage06b_oracle_readonly_verification.md)
 
-本輪停止於 06D-5C-5R，等待人工審核。未再次授予 `CREATE VIEW`，未修改相依基表、存取正式 `HEALTH_CHECK`、執行其他 Migration、啟用正式 Solver 或發布排程。
+本次結案僅核對實機證據及更新報告，完成後等待人工審核。未再次連線 Oracle、修改權限、執行 Migration、啟用正式 Solver 或發布排程。
