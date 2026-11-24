@@ -184,6 +184,32 @@ class OracleDemandSelectionReconcilerTest {
         reject(unknown, "DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
     }
 
+    @Test void rejectsNullDecisionEvenWithCurrentEvidence() {
+        var f = new Fixture();
+        f.replaceDecision("SYN-SUBJECT-A", 1, d -> new Decision(d.requirement(), d.taskId(), null,
+                d.evidenceRef(), d.revision()));
+        reject(f, "DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
+    }
+
+    @Test void rejectsExplicitDecisionWithoutAnEvidenceReference() {
+        var f = new Fixture();
+        f.replaceDecision("SYN-SUBJECT-A", 1, d -> new Decision(d.requirement(), d.taskId(), d.decision(),
+                null, d.revision()));
+        reject(f, "DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
+    }
+
+    @Test void acceptsAnExplicitOptionalSelectionWithPinnedEvidence() {
+        var f = new Fixture();
+        f.replaceDecision("SYN-SUBJECT-A", 1, d -> new Decision(d.requirement(), d.taskId(), "SELECTED",
+                "SYN-SELECTED-A2", d.revision()));
+        f.pinnedDigest = f.expectedDigest();
+
+        var result = f.reconciler().reconcile(f.facts(), f.request());
+
+        assertEquals(Map.of("101", "SELECTED", "102", "SELECTED", "201", "SELECTED"), result.selection());
+        assertEquals(f.pinnedDigest, result.digest());
+    }
+
     @Test void rejectsDecisionsThatContradictTheChecklistOrTasks() {
         var declinedRequired = new Fixture();
         declinedRequired.replaceDecision("SYN-SUBJECT-A", 0, d -> new Decision(d.requirement(), d.taskId(),

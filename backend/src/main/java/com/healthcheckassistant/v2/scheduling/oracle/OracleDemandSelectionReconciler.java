@@ -191,7 +191,8 @@ public final class OracleDemandSelectionReconciler {
             for (var requirement : checklist) {
                 var decision = byRequirement.remove(requirement);
                 check(decision != null && present(decision.evidenceRef()) && revision.equals(decision.revision())
-                        && DECISIONS.contains(decision.decision()), "DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
+                                && decision.decision() != null && DECISIONS.contains(decision.decision()),
+                        "DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
                 String taskId = taskByRequirement.get(requirement);
                 check(taskId.equals(decision.taskId()) && selection.putIfAbsent(taskId, decision.decision()) == null,
                         "INPUT_INVALID", "TASK_DEMAND_MISMATCH");
