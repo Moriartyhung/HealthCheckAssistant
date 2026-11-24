@@ -10,7 +10,6 @@ import com.healthcheckassistant.v2.registration.DemandImportModel.Catalog;
 import com.healthcheckassistant.v2.registration.DemandImportModel.Entry;
 import com.healthcheckassistant.v2.registration.DemandImportModel.Evidence;
 import com.healthcheckassistant.v2.registration.DemandImportModel.Manifest;
-import com.healthcheckassistant.v2.registration.DemandSource;
 import com.healthcheckassistant.v2.registration.RegistrationContext;
 import com.healthcheckassistant.v2.registration.RegistrationPolicy;
 import com.healthcheckassistant.v2.registration.VisitRegistrationRequest.ExamRequirement;
@@ -22,7 +21,6 @@ import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotVa
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Mode;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Scope;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.SourceEvidence;
-import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractException;
 import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractHashes;
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
 import org.junit.jupiter.api.Test;
@@ -33,7 +31,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,9 +39,6 @@ import java.util.Set;
 
 import static com.healthcheckassistant.v2.scheduling.oracle.OfflineOracleSnapshotIntegrationTest.*;
 import static com.healthcheckassistant.v2.scheduling.oracle.OracleDynamicProjectionTest.*;
-import static com.healthcheckassistant.v2.scheduling.oracle.OracleSchedulingReadRepository.Relation.EXAMS;
-import static com.healthcheckassistant.v2.scheduling.oracle.OracleSchedulingReadRepository.Relation.TASKS;
-import static com.healthcheckassistant.v2.scheduling.oracle.OracleSchedulingReadRepository.Relation.VISITS;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OracleDemandSelectionIntegrationTest {
@@ -243,6 +237,7 @@ class OracleDemandSelectionIntegrationTest {
                         new RegistrationContext.ExamDefinition("5", "9", "SYN-B", "EXAM", "NORMAL")), List.of(), policy);
         final String digest;
         final CatalogDemandSource catalogSource;
+        final OracleDemandSelectionReconciler reconciler;
         DemandCatalogAccess.View registry;
         String requestPatient = PRIVATE_ID;
         int catalogReads;
@@ -266,6 +261,12 @@ class OracleDemandSelectionIntegrationTest {
                         manifest.supersedesRevision(), SYNTHETIC_RAW_HASH, manifest.sourceDocumentRef());
             });
 
+            reconciler = new OracleDemandSelectionReconciler(catalogSource, (session, subject, revision) -> {
+                var decisions = new java.util.ArrayList<OracleDemandSelectionReconciler.Decision>();
+                choices.forEach((requirement, choice) -> decisions.add(new OracleDemandSelectionReconciler.Decision(
+                        requirement, choice.taskId(), choice.decision(), choice.evidenceRef(), choice.revision())));
+                return Optional.of(decisions);
+            });
             digest = evidenceDigest(approved.catalogHash());
             var coverage = new Coverage("SYN-COMPLETE-PERSONAL-LIST", "1", true, requirements.size());
             sample.authorities.put("demands", new Authority("SYN-DEMAND-AUTHORITY", "SYN-DEMAND-APPROVER"));
@@ -330,53 +331,18 @@ class OracleDemandSelectionIntegrationTest {
                     .put("revocationRef", proof.lifecycle().ref());
         }
 
+        /** Delegates to the production reconciler; the fixture only supplies trusted synthetic ports. */
         Map<String, String> reconcile(OracleSchedulingReadRepository.Facts facts) {
-            var visit = facts.rows().get(VISITS).get(0);
-            if (sample.authorizedAlias(requestPatient).filter(alias -> alias.equals(visit.get("SUBJECT_REF"))).isEmpty()) {
-                throw rejectDemand("ACCESS_DENIED", "SUBJECT_SCOPE_MISMATCH");
-            }
-            var pinned = sample.evidence.get("demands");
-            var query = new DemandSource.Query(catalogReference(pinned.proof().revision()), id(visit, "SESSION_ID"),
-                    facts.version().rulesetId(),
-                    (String) facts.session().get("VERSION_CODE"), requestPatient);
-            var snapshot = catalogSource.resolve(query).orElseThrow(() ->
-                    registry.approvedCatalogHash().equals(registry.catalog().catalogHash())
-                            ? rejectDemand("DATA_INCOMPLETE", "DEMAND_UNAPPROVED")
-                            : rejectDemand("STALE_SNAPSHOT", "SOURCE_CONTENT_CHANGED"));
-            assertTrue(snapshot.confirmed());
-            assertEquals("1", id(visit, "OCCURRENCE_NO"));
-            assertEquals(pinned.proof().revision(), snapshot.revision());
-            assertEquals(facts.version().rulesetRowVersion(), snapshot.rulesetRowVersion());
-
-            var examCodes = new LinkedHashMap<String, String>();
-            facts.rows().get(EXAMS).forEach(row -> examCodes.put(id(row, "EXAM_DEF_ID"), (String) row.get("EXAM_CODE")));
-            var unmatched = new HashSet<>(snapshot.requirements());
-            var selection = new LinkedHashMap<String, String>();
-            for (var task : facts.rows().get(TASKS)) {
-                String taskId = id(task, "TASK_ID");
-                var requirement = new ExamRequirement(examCodes.get(id(task, "EXAM_DEF_ID")),
-                        id(task, "OCCURRENCE_NO"), (String) task.get("VARIANT_CODE"), "Y".equals(task.get("REQUIRED")),
-                        (String) task.get("EARLIEST_START_AT"), (String) task.get("LATEST_END_AT"));
-                if (!unmatched.remove(requirement) || !id(visit, "VISIT_ID").equals(id(task, "VISIT_ID"))) {
-                    throw rejectDemand("INPUT_INVALID", "TASK_DEMAND_MISMATCH");
-                }
-                var choice = choices.get(requirement);
-                if (choice == null || choice.evidenceRef().isBlank() || !choice.revision().equals(snapshot.revision())) {
-                    throw rejectDemand("DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
-                }
-                if (!taskId.equals(choice.taskId()) || selection.putIfAbsent(taskId, choice.decision()) != null) {
-                    throw rejectDemand("INPUT_INVALID", "TASK_DEMAND_MISMATCH");
-                }
-            }
-            if (!unmatched.isEmpty()) throw rejectDemand("INPUT_INVALID", "TASK_DEMAND_MISMATCH");
-            if (!pinned.digest().equals(evidenceDigest(registry.approvedCatalogHash()))) {
-                throw rejectDemand("STALE_SNAPSHOT", "SOURCE_CONTENT_CHANGED");
-            }
-            return selection;
-        }
-
-        private SchedulerContractException rejectDemand(String status, String code) {
-            return new SchedulerContractException(status, code, "demands");
+            // Only the requested patient's authorized alias; absent when the grant does not cover that patient.
+            Map<String, String> aliases = sample.authorizedAlias(requestPatient)
+                    .map(alias -> Map.of(requestPatient, alias)).orElse(Map.of());
+            var request = new OracleDemandSelectionReconciler.Request(aliases,
+                    Map.of(requestPatient, new OracleDemandSelectionReconciler.EntryRef(BATCH, 1)),
+                    sample.evidence.get("demands"));
+            var result = reconciler.reconcile(facts, request);
+            assertEquals(sample.evidence.get("demands").proof().revision(), result.demandRevision());
+            assertEquals(sample.evidence.get("demands").digest(), result.digest());
+            return result.selection();
         }
     }
 }

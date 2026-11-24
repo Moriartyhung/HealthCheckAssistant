@@ -42,10 +42,13 @@ public final class OracleExecutionProjection {
     private final Map<String, String> visits;
     private final ArrayNode history;
     private final ArrayNode fixed;
+    private final OracleDemandSelectionReconciler.Result demand;
+    private final OracleSchedulingReadRepository.Facts facts;
 
     private OracleExecutionProjection(String session, OracleSchedulingReadRepository.Version version,
             SourceEvidence proof, String grantRevision, OffsetDateTime epoch, String timezone, Instant capture, int horizon,
-            List<Task> tasks, Map<String, String> visits, ArrayNode history, ArrayNode fixed) {
+            List<Task> tasks, Map<String, String> visits, ArrayNode history, ArrayNode fixed,
+            OracleDemandSelectionReconciler.Result demand, OracleSchedulingReadRepository.Facts facts) {
         this.session = session;
         this.version = version;
         this.proof = proof;
@@ -58,7 +61,18 @@ public final class OracleExecutionProjection {
         this.visits = Map.copyOf(visits);
         this.history = history;
         this.fixed = fixed;
+        this.demand = demand;
+        this.facts = facts;
     }
+
+    /** True only when the 06D-6B demand/selection gate reconciled this read. */
+    public boolean demandsReconciled() { return demand != null; }
+
+    /** The reconciled demand result bound to this read, or {@code null} for an ungated read. */
+    OracleDemandSelectionReconciler.Result demand() { return demand; }
+
+    /** The Facts of the same read-only transaction this projection was verified against. */
+    OracleSchedulingReadRepository.Facts facts() { return facts; }
 
     /** Returns a copy of an existing synthetic draft, with execution observations and ACTUAL occupancies replaced. */
     public ObjectNode applyTo(ObjectNode draft) {
@@ -82,6 +96,7 @@ public final class OracleExecutionProjection {
             throw refused("ACCESS_DENIED", "FORMAL_SCOPE_CHANGED");
         }
         checkDraftSource(facts);
+        if (demand != null) checkDraftDemands(facts);
         verifyDraftVisits(facts.path("visits"));
         verifyTasks(facts.path("tasks"));
 
@@ -136,6 +151,29 @@ public final class OracleExecutionProjection {
         }
     }
 
+    /** The draft must carry exactly the reconciled demand revision, commitment and per-Task decisions. */
+    private void checkDraftDemands(JsonNode facts) {
+        int matches = 0;
+        boolean matched = false;
+        for (var row : facts.path("sources")) {
+            if (!OracleDemandSelectionReconciler.KIND.equals(row.path("kind").textValue())) continue;
+            matches++;
+            matched = demand.demandRevision().equals(row.path("revision").textValue())
+                    && demand.digest().equals(row.path("contentHash").textValue());
+        }
+        if (matches != 1 || !matched || !demand.demandRevision().equals(facts.at("/revisionVector/demands").textValue())) {
+            throw refused("STALE_SNAPSHOT", "SOURCE_CONTENT_CHANGED");
+        }
+        var rows = facts.path("tasks");
+        if (!rows.isArray() || rows.size() != demand.selection().size()) throw refused("STALE_SNAPSHOT", "SOURCE_CONTENT_CHANGED");
+        for (var row : rows) {
+            String decision = demand.selection().get(row.path("taskId").textValue());
+            if (decision == null || !decision.equals(row.path("selectionDecision").textValue())) {
+                throw refused("STALE_SNAPSHOT", "SOURCE_CONTENT_CHANGED");
+            }
+        }
+    }
+
     private void verifyDraftVisits(JsonNode rows) {
         var observed = new LinkedHashMap<String, String>();
         if (!rows.isArray() || rows.size() != visits.size()) throw refused("ACCESS_DENIED", "SOURCE_SCOPE_MISMATCH");
@@ -171,6 +209,12 @@ public final class OracleExecutionProjection {
 
     static OracleExecutionProjection project(ExecutionRead read, OracleExecutionSnapshotService.ReadEvidence evidence,
                                               Instant capture, Instant checkedAt) {
+        return project(read, evidence, capture, checkedAt, null);
+    }
+
+    static OracleExecutionProjection project(ExecutionRead read, OracleExecutionSnapshotService.ReadEvidence evidence,
+                                              Instant capture, Instant checkedAt,
+                                              OracleDemandSelectionReconciler.Result demand) {
         var base = read.base().facts().orElseThrow();
         var session = evidence.manifest().grant().scope().sessionId();
         var proof = evidence.manifest().sources().get("executions");
@@ -203,10 +247,11 @@ public final class OracleExecutionProjection {
         var activeVisits = new HashSet<String>();
         for (var task : tasks) {
             var attempts = byTask.getOrDefault(task.id(), List.of());
+            if (demand != null) requireSelectedForExecution(task, attempts, demand);
             projectTask(task, attempts, read, evidence, clock, history, fixed, activeVisits);
         }
         return new OracleExecutionProjection(session, base.version(), proof, evidence.manifest().grant().revision(), epoch,
-                timezone, capture, horizon, tasks, visits, history, fixed);
+                timezone, capture, horizon, tasks, visits, history, fixed, demand, base);
     }
 
     private static void projectTask(Task task, List<Attempt> attempts, ExecutionRead read,
@@ -285,6 +330,20 @@ public final class OracleExecutionProjection {
                 observation(history, task.id(), last, observed, start, end, null, termination.reason());
             }
             default -> throw refused("INPUT_INVALID", "TASK_STATUS_INVALID");
+        }
+    }
+
+    /** A NOT_SELECTED occurrence can never be queued, running or turned into an ACTUAL occupancy. */
+    private static void requireSelectedForExecution(Task task, List<Attempt> attempts,
+                                                    OracleDemandSelectionReconciler.Result demand) {
+        String decision = demand.selection().get(task.id());
+        if (decision == null) {
+            throw OracleDemandSelectionReconciler.refused("DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
+        }
+        boolean active = attempts.stream().anyMatch(row -> !"ABORTED".equals(row.status()));
+        if ("NOT_SELECTED".equals(decision)
+                && (active || "IN_PROGRESS".equals(task.status()) || "QUEUED".equals(task.status()))) {
+            conflict();
         }
     }
 

@@ -20,6 +20,24 @@ import java.util.Optional;
 public final class OracleExecutionSnapshotService {
     public static final String PURPOSE = "SCHEDULING_EXECUTION_READ";
 
+    /** Trusted port naming each authorized patient's approved catalog entry. No default is installed. */
+    @FunctionalInterface
+    public interface DemandEntrySource {
+        Optional<Map<String, OracleDemandSelectionReconciler.EntryRef>> entries(Principal principal, String purpose,
+                                                                              String sessionId);
+    }
+
+    /**
+     * Opt-in 06D-6B gate: the existing reconciler checks the Task rows of the same read-only transaction against
+     * the approved checklist and per-occurrence decisions before any execution projection is returned.
+     */
+    public record DemandVerification(OracleDemandSelectionReconciler reconciler, DemandEntrySource entries) {
+        public DemandVerification {
+            Objects.requireNonNull(reconciler);
+            Objects.requireNonNull(entries);
+        }
+    }
+
     @FunctionalInterface
     public interface TrustedSource {
         Optional<ReadEvidence> current(Principal principal, String purpose, String sessionId);
@@ -47,9 +65,26 @@ public final class OracleExecutionSnapshotService {
     private final TrustedSource source;
     private final Clock clock;
     private final Map<String, Authority> authorities;
+    private final DemandVerification demands;
 
+    /** Pre-06D-6B behaviour: no demand/selection reconciliation. Kept for compatibility. */
     public OracleExecutionSnapshotService(OracleSchedulingReadRepository repository, VisitScopeResolver resolver,
                                           TrustedSource source, Clock clock, Map<String, Authority> authorities) {
+        this(repository, resolver, source, clock, authorities, null, false);
+    }
+
+    /** Requires demand/selection reconciliation on every read. */
+    public OracleExecutionSnapshotService(OracleSchedulingReadRepository repository, VisitScopeResolver resolver,
+                                          TrustedSource source, Clock clock, Map<String, Authority> authorities,
+                                          DemandVerification demands) {
+        this(repository, resolver, source, clock, authorities, Objects.requireNonNull(demands), true);
+    }
+
+    private OracleExecutionSnapshotService(OracleSchedulingReadRepository repository, VisitScopeResolver resolver,
+                                           TrustedSource source, Clock clock, Map<String, Authority> authorities,
+                                           DemandVerification demands, boolean demandGateRequested) {
+        if (demandGateRequested && demands == null) throw new IllegalArgumentException("demand verification required");
+        this.demands = demands;
         this.repository = Objects.requireNonNull(repository);
         this.resolver = Objects.requireNonNull(resolver);
         this.source = Objects.requireNonNull(source);
@@ -67,12 +102,24 @@ public final class OracleExecutionSnapshotService {
         OfflineEvidenceSnapshotValidator.verifyExecutionReadEvidence(before.manifest(), capturedAt);
 
         var read = repository.readExecution(sessionId, before.oracleVersion(), before.aliases());
+        // Reconcile with the Facts of the same read-only transaction, before the post-read evidence recheck,
+        // so a change to any pinned source during reconciliation is still caught below.
+        OracleDemandSelectionReconciler.Result demand = null;
+        SchedulerContractException demandFailure = null;
+        if (demands != null && read.base().facts().isPresent()) {
+            try {
+                demand = verifyDemands(principal, sessionId, read.base().facts().get(), before);
+            } catch (SchedulerContractException failure) {
+                demandFailure = failure;
+            }
+        }
 
         var after = resolve(principal, sessionId, before);
         Instant checkedAt = clock.instant();
         if (read.base().facts().isEmpty() && "ACCESS_DENIED".equals(read.base().status())) {
             throw refused(read.base().status(), read.base().issues().get(0));
         }
+        if (demandFailure != null && "ACCESS_DENIED".equals(demandFailure.status())) throw demandFailure;
         OfflineEvidenceSnapshotValidator.verifyExecutionReadEvidence(after.manifest(), checkedAt);
         if (!before.equals(after) || checkedAt.isBefore(capturedAt)) {
             throw refused("STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED");
@@ -80,7 +127,27 @@ public final class OracleExecutionSnapshotService {
         if (read.base().facts().isEmpty()) {
             throw refused(read.base().status(), read.base().issues().get(0));
         }
-        return OracleExecutionProjection.project(read, before, capturedAt, checkedAt);
+        if (demandFailure != null) throw demandFailure;
+        return OracleExecutionProjection.project(read, before, capturedAt, checkedAt, demand);
+    }
+
+    /** Uses the existing reconciler; binds the execution proof's demand dependency to the reconciled revision. */
+    private OracleDemandSelectionReconciler.Result verifyDemands(Principal principal, String sessionId,
+                                                                 OracleSchedulingReadRepository.Facts facts,
+                                                                 ReadEvidence evidence) {
+        var entries = demands.entries().entries(principal, PURPOSE, sessionId).orElse(null);
+        if (entries == null || entries.isEmpty()) {
+            throw OracleDemandSelectionReconciler.refused("DATA_INCOMPLETE", "SOURCE_EVIDENCE_MISSING");
+        }
+        var pinned = evidence.manifest().sources().get(OracleDemandSelectionReconciler.KIND);
+        var result = demands.reconciler().reconcile(facts,
+                new OracleDemandSelectionReconciler.Request(evidence.aliases(), entries, pinned));
+        var execution = evidence.manifest().sources().get("executions");
+        String declared = execution.dependencies() == null ? null : execution.dependencies().get("demands");
+        if (!result.demandRevision().equals(declared)) {
+            throw refused("STALE_SNAPSHOT", "SOURCE_DEPENDENCY_CHANGED");
+        }
+        return result;
     }
 
     private ReadEvidence resolve(Principal principal, String sessionId, ReadEvidence before) {

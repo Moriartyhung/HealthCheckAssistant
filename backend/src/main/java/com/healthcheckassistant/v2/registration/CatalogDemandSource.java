@@ -20,6 +20,13 @@ public final class CatalogDemandSource implements DemandSource {
         var checked=inspect(query);
         return checked.valid()?Optional.of(checked.snapshot()):Optional.empty();
     }
+    /** Exposes the existing inspection result; no additional registry read and no new acceptance path. */
+    @Override public Resolution check(Query query) {
+        var checked=inspect(query);
+        return checked.valid()
+            ? new Resolution(checked.snapshot(),null,checked.view().approvedCatalogHash())
+            : new Resolution(null,checked.code(),null);
+    }
     // Internal stamp contains no externally reusable approval token; a future writer must recheck the trusted port.
     record Check(String code,Snapshot snapshot,DemandCatalogAccess.View view,Evidence evidence) {
         boolean valid() { return code==null; }
