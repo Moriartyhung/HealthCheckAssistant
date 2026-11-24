@@ -1,23 +1,21 @@
 # Stage 06D-5C-5｜測試 View 部署與最小 READ 授權
 
-**`STAGE_06D5C5_PENDING_DEPLOYMENT_APPROVAL`**
+**`STAGE_06D5C5_BLOCKED`**
 
 2026-11-24（Asia/Taipei）。工作區 `D:\HealthCheckAssistant_V1_Latest\v2-local-review`，分支 `review/v2.1-scheduler-demo`。起始 HEAD 為 `11fa0c4caaf38260bffcbf68463d1a12e777f499`，祖先檢查通過，起始工作樹乾淨。Stage 06D-2 與 06B 維持 `BLOCKED`。
 
 ## 部署前檢查
 
-已核對 5C-4 提交、該輪本機實機輸出，以及 5A 候選 SQL 和 5B Reader 實際查詢。
+已從指定 Commit 擷取並核對 SQL 原文。兩個測試帳號均通過 Oracle 19c、本機 ORCL 服務、工作階段與目前 Schema 身分檢查，無 DBA／proxy 身分。所有檢查限測試環境。
 
-| 檢查 | 證據及狀態 |
+| 檢查 | 本輪實際結果 |
 | --- | --- |
-| 環境與 Owner | 5C-4 在本機 Oracle 19c `ORCL` 核對實際 `SESSION_USER` 與 `CURRENT_SCHEMA` 皆為 `HEALTH_CHECK_TEST`，唯讀交易已 rollback。本輪未重新登入。 |
-| 既有基表 | 5C-4 確認 `HC_EXECUTION` 與 `HC_EXEC_EVENT` 均為 `TABLE / VALID`，分別 17／13 欄與測試 DDL 相符。 |
-| 計畫部署的 view | 5C-4 的 Owner 字典確認 `HC_SCHED_EXEC_RO`、`HC_SCHED_EXEC_EVENT_RO` 均未部署。5B 查詢使用相同名稱，Event 查詢要求 `BOUND_EXECUTION_ID`。 |
-| Reader | 5C-4 未見這四個物件的 `READ/SELECT` 授權。Owner 無權查 DBA 角色字典，基表整體有效權限仍保留未知。5B 執行路徑只需兩個 view 的窄讀權，既有 14 表權限沿用。 |
+| `HC_SCHED_TEST_RO` | 以 `scheduler-oracle-test` 進行同身分測試檢查。現行有效系統權限僅 `CREATE SESSION`，無生效角色或測試物件欄位授權。測試 owner 的物件讀權與原 14 表清單一致。預檢唯讀交易已 rollback。 |
+| `HEALTH_CHECK_TEST` Owner | `SESSION_USER`、`CURRENT_SCHEMA` 均為 `HEALTH_CHECK_TEST`。 `HC_EXECUTION`、`HC_EXEC_EVENT` 及相依 `HC_VISIT_EXAM` 均為 `TABLE / VALID`，兩個目標 view 尚未部署，對應 view 授權清單空白。預檢唯讀交易已 rollback。 |
 
-正式執行前仍須在新測試 Owner 工作階段重驗本機資料庫、容器、`SESSION_USER/CURRENT_SCHEMA`、兩張基表狀態、相依 `HC_VISIT_EXAM` 與兩個 view 尚未部署。若狀態與本提案不符，停止並記錄差異。 [5C-4 實機查核](v2_1_stage06d5c4_dba_live_object_audit.md) · [5A 候選定義](v2_1_stage06d5a_wiring_gap_review.md) · [5B Reader SQL](../../../backend/src/main/java/com/healthcheckassistant/v2/scheduling/oracle/OracleSchedulingReadRepository.java)
+5C-4 的欄位證據與 5B Reader 契約仍為投影基準。 [5C-4 實機查核](v2_1_stage06d5c4_dba_live_object_audit.md) · [5A 候選定義](v2_1_stage06d5a_wiring_gap_review.md) · [5B Reader SQL](../../../backend/src/main/java/com/healthcheckassistant/v2/scheduling/oracle/OracleSchedulingReadRepository.java)
 
-## 完整待核准 SQL
+## 完整核准 SQL
 
 從 5A 候選定義保留既有欄位、順序、聯結和唯讀限制，為 view 與相依物件補上測試 owner 限定名稱。四條語句應依序執行。
 
@@ -55,14 +53,26 @@ GRANT READ ON HEALTH_CHECK_TEST.HC_SCHED_EXEC_EVENT_RO TO HC_SCHED_TEST_RO;
 
 ## 人工核准及部署結果
 
-- **本輪部署核准尚未取得。** 5C-4 的核准限唯讀查核。須由使用者明確核准上列四條 SQL。若 SQL 有任何變更，重新送審。
-- DDL 執行 0 條，GRANT 執行 0 條。兩個 view 的部署狀態仍依 5C-4 證據。本輪未使用資料庫身分或執行 Oracle SQL。
-- 部署後 Owner 查核、Reader 授權查核及 JDBC 零列測試均未執行。
+使用者已明確核准依 `d6a1ad5944359e7725bd651e3d8af8a90de59bac` 所記錄的四條 SQL 操作，範圍限測試 Schema 與兩個 view 的物件 `READ`。以 `git show <核准 Commit>:<本文件路徑>` 擷取原 SQL 區塊，驗證四條語句及順序。UTF-8、LF 的核准 SQL 區塊 SHA-256 為 `4d8624a075ced511d28d84776bb3739b38a3e6b947bc1145dbcc46f9f86e782b`。JDBC 執行時去除腳本分隔用的分號，SQL 內容維持核准原文。
 
-## 核准後驗證及後續資料門檻
+| 順序 | 語句或查核 | 實際結果 |
+| --- | --- | --- |
+| 1 | 建立 `HC_SCHED_EXEC_RO` | Oracle 回 `ORA-01031`（insufficient privileges），第一條即停止。 |
+| 2 | 建立 `HC_SCHED_EXEC_EVENT_RO` | 未執行。 |
+| 3 | 授予第一個 view 的 `READ` | 未執行。 |
+| 4 | 授予第二個 view 的 `READ` | 未執行。 |
+| 部署後 | View VALID、授權差異、零列 JDBC | 皆未執行。 |
 
-1. 以 `HEALTH_CHECK_TEST` Owner 核對兩個 view 為 `VALID`，確認 Reader 新增授權恰為兩筆指定物件 `READ` 且不可轉授。對照既有權限清單，確認無新增基表權限。
-2. 以 `HC_SCHED_TEST_RO`、`scheduler-oracle-test` 核對身分與生效權限，以唯讀 JDBC 交易對兩個 view 執行零列查詢，核對 5B 欄名、ID／attempt 整數型別、`TIMESTAMP(6) WITH TIME ZONE` 與 `BOUND_EXECUTION_ID`。依 5B 的實際 Reader 投影再核對零列結果。任何異常停止。此驗收限兩個 view，5C-1 歷史狀態維持。
-3. 零列驗證後仍需另行核准既有或新準備的純合成 Execution／Event 批次。現有版本庫清冊預期兩張基表各零列，當前實際筆數未查。下一階段須有可對帳的 Session／Visit、Task occurrence、attempt／Offering、實際起訖、Event 以及可信版本與撤銷證據，才可做受限的非零列 JDBC 整合。現行正式求解及發布維持關閉。 [既有合成清冊](../phase-02b/health-check-test/synthetic-scheduling/expected.json)
+成功的部署語句為 0。最後一次物件與權限證據為部署前查核。未以 rollback 認定 DDL 可撤銷，也未在錯誤後重新查詢、重試、改寫 SQL 或擴大修復。
 
-本輪僅提交待核准部署文件。停止於 06D-5C-5，等待使用者核准。
+## 實機查核方式
+
+在 Git 忽略的 `backend/target/stage06d5c5/` 編譯 `Deploy.java`。本機 PowerShell 的 `Run-Deploy.ps1 -ExpectedHash <上列 SHA-256>` 以遮蔽提示取得兩個既有帳號的憑證，執行 `java.exe --class-path <本機快取 ojdbc11-23.7.0.25.01.jar> Deploy.java <上列 SHA-256>`。結束時清除程序內憑證。部署前對 Reader 與 Owner 各做一組測試身分與唯讀資料字典檢查，兩組皆通過並 rollback。DDL 1 次失敗，GRANT 0 次，部署後查核與零列 JDBC 均為 0 次。本輪唯讀查核及失敗的 DDL 都只接觸本機測試環境。
+
+## 剩餘缺口及下一步
+
+1. 由有權限的測試 DBA 查核 Owner 的有效 `CREATE VIEW` 權限及適用的測試環境 DDL 限制，確認 `ORA-01031` 的具體來源。此步須另行核定。現在沒有證據可把錯誤確定歸因於某一個缺少的授權。
+2. 在另行核准的部署窗口重新核對物件狀態及部署前權限，並依核准原文執行。成功後核對兩個 view 皆為 `VALID`、Reader 權限差異恰為兩筆不可轉授的 view `READ`，並在唯讀 JDBC 交易核對兩個 view 與 5B 查詢形狀的零列型別。5C-1 歷史狀態維持。
+3. 零列驗證後仍須另行核准純合成 Execution／Event 批次。版本庫既有清冊預期兩張基表各零列，本輪未查即時筆數。下一階段須有可對帳的 Session／Visit、Task occurrence、attempt／Offering、實際起訖、Event 及可信版本與撤銷證據，才可做受限的非零列 JDBC 整合。 [既有合成清冊](../phase-02b/health-check-test/synthetic-scheduling/expected.json)
+
+本輪停止於 06D-5C-5。未修改基表、未執行其他 Migration、未啟用正式 Solver 或發布。Stage 06D-2 與 06B 維持 `BLOCKED`。
