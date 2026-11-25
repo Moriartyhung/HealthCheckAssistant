@@ -2,7 +2,7 @@
 import {useEffect, useState} from 'react'
 import type {FormEvent} from 'react'
 import {QueryClient, QueryClientProvider, useQuery} from '@tanstack/react-query'
-import {NavLink, Outlet} from 'react-router-dom'
+import {Outlet} from 'react-router-dom'
 import {createSchedulerDemoApi} from '../../api/v2SchedulerDemoApi'
 import type {IntegratedDemoApi, IntegratedDemoStatus} from '../../api/v2SchedulerIntegratedDemoApi'
 import type {IntegratedRoleContext} from './integratedRole'
@@ -52,15 +52,10 @@ export default function IntegratedDemoWorkspace() {
   }
 
   return <section aria-label="三角色排程展示" className="space-y-5">
-    <div className="flex flex-wrap items-center gap-3">
-      <nav aria-label="展示角色" className="integrated-role-nav">
-        <NavLink to="/admin" end>管理後台</NavLink>
-        <NavLink to="/patient" end>受檢者</NavLink>
-        <NavLink to="/staff" end>工作人員</NavLink>
-      </nav>
+    <div className="integrated-demo-bar">
+      <p className="hint">本機合成場次 · SYNTHETIC / NOT_PUBLISHED</p>
       {connection && <Button variant="outline" onClick={() => setConnection(null)}>斷開展示連線</Button>}
     </div>
-    <p className="hint">本機合成場次 · SYNTHETIC / NOT_PUBLISHED</p>
     {connection ? <QueryClientProvider client={connection.queryClient}>
       <ConnectedWorkspace api={connection.api}/>
     </QueryClientProvider> : <Card><CardContent className="space-y-3">

@@ -90,8 +90,8 @@ export default function V2SchedulerDemoPage() {
   return <section className="v2-readonly scheduler-demo">
     <div className="page-intro scheduler-intro">
       <div>
-        <h1>V2 排程展示</h1>
-        <p>以合成健檢情境求解，查看策略差異與各項檢查的實際排定時段。</p>
+        <h1>排程演算法分析</h1>
+        <p>使用固定合成情境比較策略、時間軸與 Java 驗算結果。三角色展示的排程由管理後台套用。</p>
       </div>
       <span className="scheduler-demo-badge"><FlaskConical size={17} aria-hidden="true"/>合成資料・未發布</span>
     </div>

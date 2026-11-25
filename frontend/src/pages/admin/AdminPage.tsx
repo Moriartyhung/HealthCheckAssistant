@@ -23,7 +23,7 @@ export function AdminPage() {
     <div className="page-intro">
       <span className="eyebrow">DAILY OVERVIEW</span>
       <h1>當日健檢進度</h1>
-      <p>{demo ? '查看本次合成場次的進度與排程。' : '查看受檢者完成狀態，每 5 秒自動更新。'}</p>
+      <p>{demo ? '查看固定合成受檢者的進度，產生並套用本次展示排程。' : '查看受檢者完成狀態，每 5 秒自動更新。'}</p>
     </div>
     <div className="admin-toolbar">
       <span className="hint" role="status">{isFetching ? '正在同步進度…' : dataUpdatedAt

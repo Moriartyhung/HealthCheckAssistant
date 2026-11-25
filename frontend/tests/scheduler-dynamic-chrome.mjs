@@ -96,7 +96,7 @@ try {
   await command('Network.enable')
   await width(1280)
   await command('Page.navigate', {url: `${origin}/admin/v2/scheduler-demo`})
-  await contains('h1', 'V2 排程展示')
+  await contains('h1', '排程演算法分析')
   await evaluate(`(() => {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     const user = document.querySelector('input[name="username"]');

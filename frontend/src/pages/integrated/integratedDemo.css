@@ -1,31 +1,9 @@
-
-.integrated-role-nav {
+.integrated-demo-bar {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: .5rem;
-}
-
-.integrated-role-nav a {
-  padding: .5rem .875rem;
-  border: 2px solid #24503c;
-  border-radius: .5rem;
-  background: #fff;
-  color: #183e30;
-  font-weight: 650;
-}
-
-.integrated-role-nav a:hover {
-  background: #e1efe7;
-}
-
-.integrated-role-nav a[aria-current="page"] {
-  background: #183e30;
-  color: #fff;
-}
-
-.integrated-role-nav a:focus-visible {
-  outline: 2px solid #183e30;
-  outline-offset: 3px;
+  gap: .75rem;
 }
 
 .integrated-plan-status {

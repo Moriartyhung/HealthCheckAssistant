@@ -23,7 +23,7 @@
   border: 1px solid #ecd6aa;
   border-radius: 999px;
   padding: 6px 12px;
-  font-size: .875rem;
+  font-size: var(--text-data);
   font-weight: 600;
 }
 .scheduler-result-status { margin: 0 0 16px; }
@@ -48,7 +48,7 @@
   color: #285844;
   background: #edf6ef;
   border-radius: 8px;
-  font-size: .9rem;
+  font-size: var(--text-support);
 }
 .scheduler-actions, .scheduler-view-switch {
   display: flex;
@@ -104,14 +104,14 @@
   padding: 12px;
   border-radius: 8px;
 }
-.scheduler-metrics dt, .scheduler-details dt { color: #476556; font-size: .875rem; }
+.scheduler-metrics dt, .scheduler-details dt { color: #476556; font-size: var(--text-data); }
 .scheduler-metrics dd, .scheduler-details dd {
   margin: 2px 0 0;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .scheduler-metrics dd { color: #194d38; font-weight: 700; font-size: 1.2rem; }
-.scheduler-metrics dd small { font-size: .8rem; font-weight: 500; }
+.scheduler-metrics dd small { font-size: var(--text-data); font-weight: 500; }
 .scheduler-timeline-scroll { overflow: auto; padding: 6px 2px; margin-top: 10px; }
 .scheduler-timeline { min-width: 640px; padding: 0 38px 0 2px; }
 .scheduler-timeline-row {
@@ -122,11 +122,11 @@
   padding: 7px 0;
   border-bottom: 1px solid #e5eee7;
 }
-.scheduler-axis { font-size: .82rem; color: #476556; font-variant-numeric: tabular-nums; }
+.scheduler-axis { font-size: var(--text-data); color: #476556; font-variant-numeric: tabular-nums; }
 .scheduler-axis > div { position: relative; min-height: 1.4em; }
 .scheduler-axis > div span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .scheduler-axis > div span:first-child { transform: none; }
-.scheduler-row-label { font-weight: 600; overflow-wrap: anywhere; font-size: .9rem; }
+.scheduler-row-label { font-weight: 600; overflow-wrap: anywhere; font-size: var(--text-support); }
 .scheduler-track {
   list-style: none;
   position: relative;
@@ -152,9 +152,9 @@
   border-radius: 4px;
   background: #28684f;
   color: #fff;
-  font-size: .78rem;
+  font-size: var(--text-data);
   font-weight: 600;
   cursor: pointer;
 }
 .scheduler-interval button:hover { background: #1b533a; }
-.scheduler-interval-detail { margin: 6px 0 0; font-size: .85rem; color: #285844; }
+.scheduler-interval-detail { margin: 6px 0 0; font-size: var(--text-data); color: #285844; }
