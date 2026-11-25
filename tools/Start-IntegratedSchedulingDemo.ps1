@@ -15,26 +15,37 @@ if (Get-NetTCPConnection -LocalPort 8080,1 -State Listen -ErrorAction SilentlyCo
 }
 
 $root = Split-Path -Parent $PSScriptRoot
+$username = Read-Host 'Local synthetic demo username'
+$password = Read-Host 'Local synthetic demo password (at least 12 ASCII characters)' -AsSecureString
+$overrides = @{
+    JAVA_HOME = $JavaHome
+    SPRING_PROFILES_ACTIVE = 'v2-local-dev'
+    SPRING_PROFILES_INCLUDE = $null
+    SPRING_APPLICATION_JSON = $null
+    V2_TEST_AUTH_ENABLED = 'true'
+    V2_TEST_PERMISSIONS = 'V2_READ,V2_PREVIEW'
+    V2_TEST_USERNAME = $username
+    V2_TEST_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
+    V2_SCHEDULER_DEMO_ENABLED = 'true'
+    V2_SCHEDULER_INTEGRATED_ENABLED = 'true'
+    V2_SCHEDULER_DEMO_PYTHON = $pythonExecutable
+    V2_SCHEDULER_DEMO_SCRIPT_DIR = (Join-Path $root 'scheduler-offline')
+    V2_SCHEDULER_DEMO_PYTHONPATH = $null
+    DB_URL = 'jdbc:oracle:thin:@//127.0.0.1:1/OFFLINE'
+    DB_USERNAME = 'integrated_demo_offline'
+    DB_PASSWORD = [guid]::NewGuid().ToString('N')
+}
+Remove-Variable password
+$previous = @{}
+foreach ($name in $overrides.Keys) {
+    $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+}
+
 Push-Location (Join-Path $root 'backend')
 try {
-    $env:JAVA_HOME = $JavaHome
-    $env:SPRING_PROFILES_ACTIVE = 'v2-local-dev'
-    $env:SPRING_PROFILES_INCLUDE = $null
-    $env:SPRING_APPLICATION_JSON = $null
-    $env:V2_TEST_AUTH_ENABLED = 'true'
-    $env:V2_TEST_PERMISSIONS = 'V2_READ,V2_PREVIEW'
-    $env:V2_TEST_USERNAME = Read-Host 'Local synthetic demo username'
-    $password = Read-Host 'Local synthetic demo password (at least 12 ASCII characters)' -AsSecureString
-    $env:V2_TEST_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
-    Remove-Variable password
-    $env:V2_SCHEDULER_DEMO_ENABLED = 'true'
-    $env:V2_SCHEDULER_INTEGRATED_ENABLED = 'true'
-    $env:V2_SCHEDULER_DEMO_PYTHON = $pythonExecutable
-    $env:V2_SCHEDULER_DEMO_SCRIPT_DIR = (Join-Path $root 'scheduler-offline')
-    $env:V2_SCHEDULER_DEMO_PYTHONPATH = $null
-    $env:DB_URL = 'jdbc:oracle:thin:@//127.0.0.1:1/OFFLINE'
-    $env:DB_USERNAME = 'integrated_demo_offline'
-    $env:DB_PASSWORD = [guid]::NewGuid().ToString('N')
+    foreach ($name in $overrides.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $overrides[$name], 'Process')
+    }
 
     $serverOptions = @(
         '--spring.config.location=classpath:/application.yml'
@@ -48,6 +59,8 @@ try {
     & .\mvnw.cmd -o '-Dmaven.test.skip=true' spring-boot:run "-Dspring-boot.run.arguments=$($serverOptions -join ' ')"
     if ($LASTEXITCODE -ne 0) { throw 'The local synthetic demo backend did not start.' }
 } finally {
-    Remove-Item Env:V2_TEST_USERNAME,Env:V2_TEST_PASSWORD,Env:DB_PASSWORD -ErrorAction SilentlyContinue
+    foreach ($name in $previous.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
+    }
     Pop-Location
 }
