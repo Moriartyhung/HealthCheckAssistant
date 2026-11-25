@@ -133,14 +133,10 @@ final class SchedulerDemoService implements AutoCloseable {
 
     private Result solveOne(DemoScenarioCatalog.Scenario scenario, String strategy) {
         var evidence = scenario.evidence();
-        var verifier = new OfflineStrategyValidator(Clock.systemUTC(),
-                id -> id.equals(evidence.snapshotId())
-                        ? Optional.of(new SyntheticSnapshotSource.Attestation(evidence, false)) : Optional.empty());
         try {
-            var request = scenario.request(strategy);
-            byte[] input = SchedulerContractHashes.canonical(request);
-            var prepared = verifier.prepare(input, request.path("requestHash").asText());
-            byte[] reply = solver.solve(input, TRANSPORT_TIMEOUT);
+            var initial = prepareInitial(scenario, strategy);
+            var prepared = initial.verifier();
+            byte[] reply = solver.solve(initial.input(), TRANSPORT_TIMEOUT);
             try {
                 return accepted(strategy, scenario, prepared.verify(reply));
             } catch (SchedulerContractException rejected) {
@@ -160,6 +156,18 @@ final class SchedulerDemoService implements AutoCloseable {
         } catch (RuntimeException e) {
             return denied(strategy, evidence.inputHash(), "SOLVER_ERROR", "NOT_RUN", "SCHEDULER_INTERNAL_ERROR", null);
         }
+    }
+
+    record InitialRequest(byte[] input, OfflineStrategyValidator.Prepared verifier) {}
+
+    static InitialRequest prepareInitial(DemoScenarioCatalog.Scenario scenario, String strategy) {
+        var evidence = scenario.evidence();
+        var verifier = new OfflineStrategyValidator(Clock.systemUTC(),
+                id -> id.equals(evidence.snapshotId())
+                        ? Optional.of(new SyntheticSnapshotSource.Attestation(evidence, false)) : Optional.empty());
+        var request = scenario.request(strategy);
+        byte[] input = SchedulerContractHashes.canonical(request);
+        return new InitialRequest(input, verifier.prepare(input, request.path("requestHash").asText()));
     }
 
     private static Result rejected(String strategy, String inputHash, OfflineStrategyValidator.Prepared prepared,

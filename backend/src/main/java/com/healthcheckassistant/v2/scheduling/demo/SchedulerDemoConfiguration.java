@@ -5,13 +5,18 @@ import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
 import com.healthcheckassistant.v2.scheduling.contract.PythonSubprocessSolverAdapter;
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
 import com.healthcheckassistant.v2.security.SchedulerDemoAccess;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.datasource.AbstractDataSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.sql.Connection;
+import java.sql.SQLNonTransientConnectionException;
 
 @Configuration(proxyBeanMethods = false)
 class SchedulerDemoConfiguration {
@@ -29,6 +34,31 @@ class SchedulerDemoConfiguration {
         requireEnabled(access);
         return new DynamicDemoService(new DynamicDemoCatalog(), new DynamicRouteAnalysis(adapter("dynamic_analysis.py")),
                 worker, Duration.ofMinutes(15), System::nanoTime, access::enabled);
+    }
+
+    @Bean @Lazy
+    @Profile("v2-local-dev")
+    @ConditionalOnProperty(name = IntegratedDemoController.ENABLE, havingValue = "true")
+    IntegratedDemoService integratedDemoService(SchedulerDemoAccess access, SchedulerDemoWorker worker) {
+        requireEnabled(access);
+        return new IntegratedDemoService(adapter("strategy.py"),
+                new DynamicRouteAnalysis(adapter("dynamic_analysis.py")), worker);
+    }
+
+    @Bean
+    @Profile("v2-local-dev")
+    @ConditionalOnProperty(name = IntegratedDemoController.ENABLE, havingValue = "true")
+    AbstractDataSource integratedDemoDataSource() {
+        // Keep legacy controllers constructible while disabling every JDBC path in this display mode.
+        return new AbstractDataSource() {
+            @Override public Connection getConnection() throws SQLNonTransientConnectionException {
+                throw new SQLNonTransientConnectionException("JDBC is disabled in the synthetic demo");
+            }
+            @Override public Connection getConnection(String username, String password)
+                    throws SQLNonTransientConnectionException {
+                return getConnection();
+            }
+        };
     }
 
     private static void requireEnabled(SchedulerDemoAccess access) {

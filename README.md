@@ -202,3 +202,28 @@ Windows 本機回歸紀錄（2026-11-24）
 | Stage 06 示範情境 | 4 | 0 | 0 |
 
 Java 唯一跳過的是選用的 `SyntheticCpsatBenchmarkTest`。示範命令連續執行兩次，兩份輸出 JSON 的 SHA-256 各自一致。
+
+## 三角色與 Stage 05 動態排程整合展示
+
+需要 Windows、JDK 17、已快取的 Maven 依賴、已安裝的前端依賴，以及 Stage 05 使用的 CPython 3.14.0／OR-Tools 9.15.6755 固定環境。下列 Python 路徑是此工作區既有的固定環境。若另有依手冊重建的固定環境，可替換該路徑。 [Stage 05 手冊](docs/v2/integration/v2_1_stage05_manual_acceptance_runbook.md)
+
+後端 PowerShell，設定並記住本機展示用帳密：
+
+```powershell
+Set-Location -LiteralPath 'D:\HealthCheckAssistant_V1_Latest\v2-stage06-trusted-read'
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Start-IntegratedSchedulingDemo.ps1 -Python 'D:\HealthCheckAssistant_V1_Latest\v2-local-review\backend\target\stage03c\python314\python.exe'
+```
+
+前端 PowerShell，先停止正在使用 5173 的 Vite：
+
+```powershell
+Set-Location -LiteralPath 'D:\HealthCheckAssistant_V1_Latest\v2-stage06-trusted-read\frontend'
+$env:VITE_USE_MSW = 'false'
+$env:VITE_API_BASE_URL = ''
+$env:VITE_SCHEDULER_INTEGRATED_ENABLED = 'true'
+npm.cmd run dev
+```
+
+開啟 [整合展示](http://127.0.0.1:5173/demo/integrated/admin)，輸入後端的本機展示帳密。管理端產生初排並套用於本次展示。切到受檢者查看下一站與預計時間，再切到工作人員完成該站的 WS1／WS2。每次完成使用固定的合成時計，模擬較原排程晚 15 秒，再用實際 Python CP-SAT 重排剩餘檢查。三端共用相同進度與排程版本，中途失敗可由管理端重試重排。
+
+後端開關為 `V2_SCHEDULER_INTEGRATED_ENABLED=true`，同時受 Stage 05 的本機 profile、測試身分、loopback 與 CSRF 保護。展示資料在後端程序記憶體，重啟後清除。所有排程為 `SYNTHETIC / NOT_PUBLISHED`，整合模式會拒絕所有 JDBC 連線。兩個 PowerShell 視窗各按 Ctrl+C 停止服務。原本 `dev:mock` 與 Stage 05 固定情境仍有各自的展示入口。

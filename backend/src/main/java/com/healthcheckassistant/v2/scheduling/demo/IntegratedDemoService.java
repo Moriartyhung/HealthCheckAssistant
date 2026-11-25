@@ -1,0 +1,270 @@
+
+package com.healthcheckassistant.v2.scheduling.demo;
+
+import com.healthcheckassistant.common.exam.ExamEligibility;
+import com.healthcheckassistant.patient.dto.ExamStatus;
+import com.healthcheckassistant.v2.common.V2ApiException;
+import com.healthcheckassistant.v2.scheduling.contract.DynamicReplanFlow.SnapshotEvidence;
+import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
+import com.healthcheckassistant.v2.scheduling.contract.OfflineStrategyValidator;
+import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractException;
+import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
+import com.healthcheckassistant.ws1.dto.RemainingExamResponse;
+import com.healthcheckassistant.ws1.dto.Ws1CheckResponse;
+import com.healthcheckassistant.ws2.dto.Ws2CompleteResponse;
+
+import java.io.IOException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.TimeoutException;
+
+import static com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoFixture.*;
+
+final class IntegratedDemoService {
+    private static final Duration SOLVER_BUDGET = Duration.ofSeconds(12);
+    private static final int SIMULATED_OVERRUN_SEC = 15;
+
+    record Assignment(String taskId, int occurrenceNo, String offeringId, String examId, String examName,
+                      String stationId, String stationName, int startSec, int endSec) {}
+    record Completed(Assignment assignment, int completedSec) {}
+    record View(String dataClass, String publicationStatus, String patientId, String patientName, String epochAt,
+                String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
+                int totalCount, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
+                List<Completed> completed, String solverStatus, String javaValidation) {}
+    private record Plan(String runId, String version, List<Slot> slots, String solverStatus) {
+        Plan { slots = List.copyOf(slots); }
+    }
+    private record InitialCandidate(String runId, String version, OfflineStrategyValidator.Verified verified) {
+        String solverStatus() { return verified.result().at("/solver/solveStatus").asText(); }
+
+        Plan plan() {
+            var slots = new ArrayList<Slot>();
+            verified.result().path("assignments").forEach(row -> slots.add(new Slot(row.path("taskId").asText(),
+                    row.path("offeringId").asText(), row.path("startSec").asInt(), row.path("endSec").asInt())));
+            return new Plan(runId, version, slots, solverStatus());
+        }
+    }
+    private record Confirmation(String code, String version, Slot slot) {}
+    private enum Status { NEW, INITIAL_RUNNING, INITIAL_FAILED, INITIAL_READY, ACTIVE, REPLANNING, REPLAN_FAILED, COMPLETE }
+
+    private final IntegratedDemoFixture fixture = new IntegratedDemoFixture();
+    private final SolverAdapter initialSolver;
+    private final DynamicRouteAnalysis analysis;
+    private final SchedulerDemoWorker worker;
+    private final Map<String, Completion> completions = new LinkedHashMap<>();
+    private final Set<String> usedCodes = new HashSet<>();
+    private Status status = Status.NEW;
+    private Plan applied;
+    private InitialCandidate candidate;
+    private Confirmation confirmation;
+    private String errorCode;
+    private long observationRevision;
+
+    IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker) {
+        this.initialSolver = initialSolver;
+        this.analysis = analysis;
+        this.worker = worker;
+    }
+
+    synchronized View view() {
+        return new View("SYNTHETIC", "NOT_PUBLISHED", PATIENT, PATIENT_NAME, fixture.timestamp(0),
+                status.name(), errorCode, applied == null ? null : applied.version(),
+                candidate == null ? null : candidate.version(), completions.size(), fixture.initial.tasks().size(),
+                fixture.stations(), status == Status.ACTIVE ? assignments(applied) : List.of(),
+                candidate == null ? List.of() : assignments(candidate.plan()), completions.values().stream()
+                        .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
+                candidate != null ? candidate.solverStatus() : status == Status.ACTIVE ? applied.solverStatus() : null,
+                candidate != null || status == Status.ACTIVE ? "PASSED" : "CHECK_FAILED".equals(errorCode) ? "FAILED" : null);
+    }
+
+    synchronized View initial() {
+        if (status != Status.NEW && status != Status.INITIAL_FAILED) throw conflict("PLAN_STATE_CHANGED");
+        worker.start(this::solveInitial);
+        status = Status.INITIAL_RUNNING;
+        errorCode = null;
+        return view();
+    }
+
+    private void solveInitial() {
+        InitialCandidate result = null;
+        String failure = "SOLVER_ERROR";
+        try {
+            var initial = SchedulerDemoService.prepareInitial(fixture.initial, STRATEGY);
+            var verified = initial.verifier().verify(initialSolver.solve(initial.input(), SOLVER_BUDGET));
+            String run = fixture.initial.input().at("/payload/run/runId").asText();
+            result = new InitialCandidate(run, version(), verified);
+        } catch (SchedulerContractException rejected) {
+            failure = "CHECK_FAILED";
+        } catch (TimeoutException timeout) {
+            failure = "SOLVER_TIMEOUT";
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (IOException | SolverAdapter.Unavailable | RuntimeException unavailable) {
+            // No unchecked solver or projection failure can promote a candidate.
+        } finally {
+            synchronized (this) {
+                candidate = result;
+                status = result == null ? Status.INITIAL_FAILED : Status.INITIAL_READY;
+                errorCode = result == null ? failure : null;
+                worker.finish();
+            }
+        }
+    }
+
+    synchronized View apply(String expected) {
+        if (candidate == null || !candidate.version().equals(expected)) throw conflict("STALE_PLAN");
+        applied = candidate.plan();
+        candidate = null;
+        status = Status.ACTIVE;
+        return view();
+    }
+
+    synchronized Ws1CheckResponse check(String patient, String station, String expectedVersion) {
+        if (!PATIENT.equals(patient)) throw new V2ApiException(404, "PATIENT_NOT_FOUND", "找不到展示受檢者");
+        if (applied == null || !applied.version().equals(expectedVersion)) throw conflict("STALE_PLAN");
+        if (status != Status.ACTIVE) throw conflict("PLAN_NOT_ACTIVE");
+        var next = pending().get(0);
+        var remaining = pending().stream().map(row -> remaining(row.taskId())).toList();
+        if (!fixture.station(next).id().equals(station)) {
+            return new Ws1CheckResponse(false, "此站點不是目前安排的下一站", null, null, remaining, null);
+        }
+        var starts = fixture.epoch.plusSeconds(next.startSec()).toLocalTime();
+        String denial = ExamEligibility.denial(ExamStatus.PENDING, fixture.epoch.toLocalTime(),
+                fixture.epoch.plusSeconds(fixture.horizon).toLocalTime(), starts,
+                () -> fixture.prerequisitesMet(next.taskId(), completions));
+        if (denial != null) return new Ws1CheckResponse(false, denial, null, null, remaining, null);
+        if (confirmation == null) confirmation = new Confirmation(UUID.randomUUID().toString(), applied.version(), next);
+        var exam = fixture.exam(next.taskId());
+        return new Ws1CheckResponse(true, "可以進行展示檢查", exam.id(), exam.name(),
+                remaining.subList(1, remaining.size()), confirmation.code());
+    }
+
+    synchronized Ws2CompleteResponse complete(String code) {
+        if (usedCodes.contains(code)) throw conflict("CODE_ALREADY_USED");
+        if (confirmation == null || !confirmation.code().equals(code)) {
+            throw new V2ApiException(404, "CODE_NOT_FOUND", "無效的展示確認碼");
+        }
+        if (status != Status.ACTIVE || !applied.version().equals(confirmation.version())
+                || !pending().get(0).equals(confirmation.slot())) throw conflict("STALE_PLAN");
+
+        var slot = confirmation.slot();
+        // The fixed demo clock starts at the assigned time and scripts a 15-second overrun at WS2.
+        int completedAt = Math.min(fixture.horizon, slot.endSec() + SIMULATED_OVERRUN_SEC);
+        completions.put(slot.taskId(), new Completion(slot, completedAt));
+        usedCodes.add(code);
+        confirmation = null;
+        observationRevision++;
+        if (pending().isEmpty()) {
+            status = Status.COMPLETE;
+        } else {
+            queueReplan();
+        }
+        return new Ws2CompleteResponse(true, "展示檢查完成狀態已更新");
+    }
+
+    synchronized View retry() {
+        if (status != Status.REPLAN_FAILED) throw conflict("PLAN_STATE_CHANGED");
+        queueReplan();
+        return view();
+    }
+
+    private void queueReplan() {
+        var baseline = applied;
+        var completed = new LinkedHashMap<>(completions);
+        long revision = observationRevision;
+        try {
+            worker.start(() -> solveReplan(baseline, completed, revision));
+            status = Status.REPLANNING;
+            errorCode = null;
+        } catch (V2ApiException refusal) {
+            status = Status.REPLAN_FAILED;
+            errorCode = refusal.code();
+        }
+    }
+
+    private void solveReplan(Plan baseline, Map<String, Completion> completed, long revision) {
+        Plan next = null;
+        String failure = "SOLVER_ERROR";
+        try {
+            var last = completed.values().stream().reduce((first, second) -> second).orElseThrow();
+            String runId = version();
+            byte[] draft = fixture.prepare(baseline.runId(), baseline.version(), runId, revision, baseline.slots(),
+                    completed, last);
+            var pinned = fixture.evidence(draft, last.completedSec());
+            var run = analysis.solve(draft, () -> evidence(baseline, revision, pinned), SOLVER_BUDGET);
+            failure = run.outcome();
+            if ("CANDIDATE_READY".equals(run.outcome())) {
+                var report = analysis.read(run, () -> evidence(baseline, revision, pinned), fixture.visitId);
+                failure = report.outcome();
+                if ("CANDIDATE_READY".equals(report.outcome())) {
+                    var slots = new ArrayList<Slot>();
+                    for (var slot : baseline.slots()) {
+                        if (completed.containsKey(slot.taskId())) slots.add(slot);
+                    }
+                    report.comparison().candidate().byVisit().forEach(group -> group.assignments().forEach(row ->
+                            slots.add(new Slot(row.taskId(), row.offeringId(), row.startSec(), row.endSec()))));
+                    next = new Plan(runId, report.comparison().versions().candidateRevision(), slots, run.solverStatus());
+                }
+            }
+        } catch (IOException | RuntimeException invalid) {
+            failure = "INPUT_INVALID";
+        } finally {
+            synchronized (this) {
+                if (activeReplan(baseline, revision)) {
+                    if (next != null) applied = next;
+                    status = next == null ? Status.REPLAN_FAILED : Status.ACTIVE;
+                    errorCode = next == null ? failure : null;
+                }
+                worker.finish();
+            }
+        }
+    }
+
+    private synchronized SnapshotEvidence evidence(Plan baseline, long revision, SnapshotEvidence pinned) {
+        if (activeReplan(baseline, revision)) return pinned;
+        return new SnapshotEvidence(null, null, pinned.currentSec(), true);
+    }
+
+    private boolean activeReplan(Plan baseline, long revision) {
+        return status == Status.REPLANNING && applied == baseline && observationRevision == revision;
+    }
+
+    private List<Slot> pending() {
+        return applied.slots().stream().filter(row -> !completions.containsKey(row.taskId()))
+                .sorted(Comparator.comparingInt(Slot::startSec)).toList();
+    }
+
+    private List<Assignment> assignments(Plan plan) {
+        return plan.slots().stream().filter(row -> !completions.containsKey(row.taskId()))
+                .sorted(Comparator.comparingInt(Slot::startSec)).map(this::assignment).toList();
+    }
+
+    private Assignment assignment(Slot row) {
+        var exam = fixture.exam(row.taskId());
+        var station = fixture.station(row);
+        return new Assignment(row.taskId(), fixture.initial.tasks().get(row.taskId()).path("occurrenceNo").asInt(),
+                row.offeringId(), exam.id(), exam.name(), station.id(), station.name(), row.startSec(), row.endSec());
+    }
+
+    private RemainingExamResponse remaining(String taskId) {
+        var exam = fixture.exam(taskId);
+        return new RemainingExamResponse(exam.id(), exam.name());
+    }
+
+    private static String version() { return "SYN-" + UUID.randomUUID(); }
+
+    private static V2ApiException conflict(String code) {
+        return new V2ApiException(409, code, switch (code) {
+            case "CODE_ALREADY_USED" -> "確認碼已使用，請勿重複提交";
+            case "STALE_PLAN" -> "展示排程版本已變更，請重新查詢";
+            default -> "目前的展示狀態不允許此操作";
+        });
+    }
+}
