@@ -61,6 +61,7 @@ class IntegratedDemoApiTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(get(API).with(httpBasic(USERNAME, PASSWORD)))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.exams.length()").value(3))
                 .andExpect(jsonPath("$.dataClass").value("SYNTHETIC"))
                 .andExpect(jsonPath("$.publicationStatus").value("NOT_PUBLISHED"));
     }
@@ -90,6 +91,7 @@ class IntegratedDemoApiTest {
         assertNotEquals(version, after.path("planVersion").asText());
         assertEquals(1, after.path("completedCount").asInt());
         assertEquals(2, after.path("assignments").size());
+        assertEquals(applied.path("exams"), after.path("exams"));
         assertEquals("PASSED", after.path("javaValidation").asText());
         assertEquals("NOT_PUBLISHED", after.path("publicationStatus").asText());
         mvc.perform(check(version, firstStation)).andExpect(status().isConflict())

@@ -5,12 +5,15 @@ const statuses = [
 ] as const
 export type IntegratedDemoStatus = typeof statuses[number]
 
-export interface IntegratedAssignment {
+export interface IntegratedExam {
   taskId: string
-  occurrenceNo: number
-  offeringId: string
   examId: string
   examName: string
+}
+
+export interface IntegratedAssignment extends IntegratedExam {
+  occurrenceNo: number
+  offeringId: string
   stationId: string
   stationName: string
   startSec: number
@@ -29,6 +32,7 @@ export interface IntegratedDemoView {
   candidateVersion: string | null
   completedCount: number
   totalCount: number
+  exams: IntegratedExam[]
   stations: {id: string; name: string}[]
   assignments: IntegratedAssignment[]
   candidate: IntegratedAssignment[]
@@ -58,6 +62,9 @@ export function createIntegratedDemoApi(request: Request, submit: Request, inval
       || !['errorCode', 'planVersion', 'candidateVersion', 'solverStatus', 'javaValidation']
         .every(key => nullableText(value[key]))
       || !integer(value.completedCount) || !integer(value.totalCount) || value.completedCount > value.totalCount
+      || !Array.isArray(value.exams) || value.exams.length !== value.totalCount
+      || !value.exams.every(exam => record(exam) && string(exam.taskId) && string(exam.examId) && string(exam.examName))
+      || new Set(value.exams.map(exam => exam.taskId)).size !== value.totalCount
       || !Array.isArray(value.stations) || !value.stations.every(station => record(station) && string(station.id) && string(station.name))
       || !assignments(value.assignments) || !assignments(value.candidate)
       || !Array.isArray(value.completed) || value.completed.length !== value.completedCount

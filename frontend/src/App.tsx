@@ -23,7 +23,6 @@ const roles = [
 const DemoV2App = import.meta.env.DEV ? lazy(() => import('./demo/v2/DemoV2App')) : null
 const demoRole = import.meta.env.DEV ? {path: '/demo/v2', label: 'V2 Demo', detail: '模擬資料，非正式', icon: Sparkles} : null
 const IntegratedDemoWorkspace = import.meta.env.DEV ? lazy(() => import('./pages/integrated/IntegratedDemoWorkspace')) : null
-const integratedRole = {path: integratedDemoPath, label: '三角色排程展示', detail: '共享合成健檢流程', icon: ChartNoAxesGantt}
 const SchedulerDemoPage = import.meta.env.DEV ? lazy(() => import('./pages/admin/V2SchedulerDemoPage')) : null
 const schedulerRole = {path: '/admin/v2/scheduler-demo', label: 'V2 排程展示', detail: '合成情境與策略比較', icon: ChartNoAxesGantt}
 export function App() {
@@ -33,17 +32,20 @@ export function App() {
   const integratedEnabled = integratedDemoEnabled() && IntegratedDemoWorkspace !== null
   const navRoles = [...roles]
   if (schedulerEnabled) navRoles.push(schedulerRole)
-  if (integratedEnabled) navRoles.push(integratedRole)
   if (demoEnabled && demoRole) navRoles.push(demoRole)
   const onDemo = demoEnabled && location.pathname.startsWith('/demo/v2')
   const role = navRoles.find(item => item.path === location.pathname) ?? (onDemo && demoRole ? demoRole : undefined)
-    ?? (integratedEnabled && location.pathname.startsWith(integratedRole.path + '/') ? integratedRole : undefined)
     ?? roles.find(item => item.path === '/admin/v2/visits' && location.pathname.startsWith('/admin/v2/visits/'))
+  const roleRoutes = <>
+    <Route path="/staff" element={<StaffPage/>}/>
+    <Route path="/patient" element={<PatientPage/>}/>
+    <Route path="/admin" element={<AdminPage/>}/>
+  </>
   return <div className="app-shell">
     <aside className="sidebar">
       <Link className="brand" to="/staff"><span className="brand-mark"><HeartPulse/></span><div>健檢助手<small>HealthCheck Assistant</small></div></Link>
       <div className="nav-caption">工作空間 <span>WORKSPACE</span></div>
-      <nav aria-label="角色頁面">{navRoles.map(({path, label, detail, icon: Icon}) => <NavLink key={path} to={path} end={path !== integratedRole.path}><Icon/><span>{label}<small>{detail}</small></span><ChevronRight className="nav-arrow"/></NavLink>)}</nav>
+      <nav aria-label="角色頁面">{navRoles.map(({path, label, detail, icon: Icon}) => <NavLink key={path} to={path} end><Icon/><span>{label}<small>{detail}</small></span><ChevronRight className="nav-arrow"/></NavLink>)}</nav>
       <div className="sidebar-note"><span className="note-icon"><HeartPulse/></span><h2>讓每一步，都更安心。</h2><p>從辨識、檢查到完成，<br/>清楚掌握健檢流程。</p><span className="note-line">HEALTH CHECK 2026 <ArrowUpRight/></span></div>
       <div className="sidebar-bottom"><span className="system-dot"/>Frontend Prototype <span>v1</span></div>
     </aside>
@@ -52,16 +54,21 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={<Navigate to="/staff" replace/>}/>
-          <Route path="/staff" element={<StaffPage/>}/>
-          <Route path="/patient" element={<PatientPage/>}/>
-          <Route path="/admin" element={<AdminPage/>}/>
+          {integratedEnabled && IntegratedDemoWorkspace
+            ? <Route element={<Suspense fallback={<p role="status">正在載入三角色排程展示…</p>}><IntegratedDemoWorkspace/></Suspense>}>
+              {roleRoutes}
+            </Route>
+            : roleRoutes}
+          {integratedEnabled && <>
+            <Route path={integratedDemoPath + '/staff'} element={<Navigate to="/staff" replace/>}/>
+            <Route path={integratedDemoPath + '/patient'} element={<Navigate to="/patient" replace/>}/>
+            <Route path={integratedDemoPath + '/*'} element={<Navigate to="/admin" replace/>}/>
+          </>}
           <Route path="/admin/v2" element={<V2ReadonlyPage/>}/>
           <Route path="/admin/v2/sessions" element={<V2SessionsPage/>}/>
           <Route path="/admin/v2/visits/*" element={<V2VisitsPage/>}/>
           {schedulerEnabled && SchedulerDemoPage && <Route path={schedulerRole.path}
             element={<Suspense fallback={<p role="status">正在載入排程展示…</p>}><SchedulerDemoPage/></Suspense>}/>}
-          {integratedEnabled && IntegratedDemoWorkspace && <Route path={integratedDemoPath + '/*'}
-            element={<Suspense fallback={<p role="status">正在載入三角色排程展示…</p>}><IntegratedDemoWorkspace/></Suspense>}/>}
           {demoEnabled && DemoV2App && <Route path="/demo/v2/*" element={<Suspense fallback={<p role="status">正在載入 V2 Demo…</p>}><DemoV2App/></Suspense>}/>}
           <Route path="*" element={<div className="page-intro"><h1>找不到此頁面</h1><NavLink to="/staff">返回工作人員頁面</NavLink></div>}/>
         </Routes>

@@ -224,6 +224,6 @@ $env:VITE_SCHEDULER_INTEGRATED_ENABLED = 'true'
 npm.cmd run dev
 ```
 
-開啟 [整合展示](http://127.0.0.1:5173/demo/integrated/admin)，輸入後端的本機展示帳密。管理端產生初排並套用於本次展示。切到受檢者查看下一站與預計時間，再切到工作人員完成該站的 WS1／WS2。每次完成使用固定的合成時計，模擬較原排程晚 15 秒，再用實際 Python CP-SAT 重排剩餘檢查。三端共用相同進度與排程版本，中途失敗可由管理端重試重排。
+開啟 [管理端](http://127.0.0.1:5173/admin)，輸入後端的本機展示帳密。同頁導覽可切到 [受檢者端](http://127.0.0.1:5173/patient) 與 [工作人員端](http://127.0.0.1:5173/staff)。舊的 /demo/integrated/* 網址會導向原角色頁。管理端產生初排並套用於本次展示。切到受檢者查看下一站與預計時間，再切到工作人員完成該站的 WS1／WS2。每次完成使用固定的合成時計，模擬較原排程晚 15 秒，再用實際 Python CP-SAT 重排剩餘檢查。三端共用相同進度與排程版本，中途失敗可由管理端重試重排。
 
 後端開關為 `V2_SCHEDULER_INTEGRATED_ENABLED=true`，同時受 Stage 05 的本機 profile、測試身分、loopback 與 CSRF 保護。展示資料在後端程序記憶體，重啟後清除。所有排程為 `SYNTHETIC / NOT_PUBLISHED`，整合模式會拒絕所有 JDBC 連線。兩個 PowerShell 視窗各按 Ctrl+C 停止服務。原本 `dev:mock` 與 Stage 05 固定情境仍有各自的展示入口。

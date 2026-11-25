@@ -36,7 +36,7 @@ final class IntegratedDemoService {
     record Completed(Assignment assignment, int completedSec) {}
     record View(String dataClass, String publicationStatus, String patientId, String patientName, String epochAt,
                 String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
-                int totalCount, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
+                int totalCount, List<ExamEntry> exams, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
                 List<Completed> completed, String solverStatus, String javaValidation) {}
     private record Plan(String runId, String version, List<Slot> slots, String solverStatus) {
         Plan { slots = List.copyOf(slots); }
@@ -77,7 +77,7 @@ final class IntegratedDemoService {
         return new View("SYNTHETIC", "NOT_PUBLISHED", PATIENT, PATIENT_NAME, fixture.timestamp(0),
                 status.name(), errorCode, applied == null ? null : applied.version(),
                 candidate == null ? null : candidate.version(), completions.size(), fixture.initial.tasks().size(),
-                fixture.stations(), status == Status.ACTIVE ? assignments(applied) : List.of(),
+                fixture.examList(), fixture.stations(), status == Status.ACTIVE ? assignments(applied) : List.of(),
                 candidate == null ? List.of() : assignments(candidate.plan()), completions.values().stream()
                         .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
                 candidate != null ? candidate.solverStatus() : status == Status.ACTIVE ? applied.solverStatus() : null,

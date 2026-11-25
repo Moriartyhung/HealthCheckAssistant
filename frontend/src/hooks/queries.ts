@@ -9,6 +9,6 @@ export const queryKeys = {
   next: (id: string) => ['patients', id, 'next'] as const,
   admin: ['admin', 'progress'] as const,
 }
-export const usePatient = (id: string) => useQuery({queryKey: queryKeys.patient(id), queryFn: () => getPatientExams(id), enabled: !!id})
-export const useNext = (id: string) => useQuery({queryKey: queryKeys.next(id), queryFn: () => getNextExam(id), enabled: !!id})
-export const useAdmin = () => useQuery({queryKey: queryKeys.admin, queryFn: getAdminProgress, refetchInterval: 5000})
+export const usePatient = (id: string, enabled = true) => useQuery({queryKey: queryKeys.patient(id), queryFn: () => getPatientExams(id), enabled: enabled && !!id})
+export const useNext = (id: string, enabled = true) => useQuery({queryKey: queryKeys.next(id), queryFn: () => getNextExam(id), enabled: enabled && !!id})
+export const useAdmin = (enabled = true) => useQuery({queryKey: queryKeys.admin, enabled, queryFn: getAdminProgress, refetchInterval: 5000})

@@ -10,6 +10,7 @@ import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractHashes;
 import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +25,7 @@ final class IntegratedDemoFixture {
 
     record Station(String id, String name) {}
     record Exam(String id, String name) {}
+    record ExamEntry(String taskId, String examId, String examName) {}
     record Slot(String taskId, String offeringId, int startSec, int endSec) {}
     record Completion(Slot slot, int completedSec) {}
 
@@ -52,6 +54,16 @@ final class IntegratedDemoFixture {
     Station station(Slot slot) { return stations.get(offering(slot).path("checkpointId").asText()); }
     List<Station> stations() { return List.of(stations.get("6"), stations.get("7")); }
     Exam exam(String taskId) { return exams.get(initial.tasks().get(taskId).path("examDefId").asText()); }
+
+    List<ExamEntry> examList() {
+        var entries = new ArrayList<ExamEntry>();
+        for (var row : payload.path("tasks")) {
+            String taskId = row.path("taskId").asText();
+            var item = exam(taskId);
+            entries.add(new ExamEntry(taskId, item.id(), item.name()));
+        }
+        return List.copyOf(entries);
+    }
 
     private JsonNode offering(Slot slot) {
         for (var item : payload.path("offerings")) {
