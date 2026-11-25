@@ -72,7 +72,7 @@ class DynamicDemoController {
                 required(request, "X-HC-Scheduler-Snapshot", SNAPSHOT));
     }
 
-    private static String required(HttpServletRequest request, String header, Pattern format) {
+    static String required(HttpServletRequest request, String header, Pattern format) {
         var values = request.getHeaders(header);
         if (!values.hasMoreElements()) throw V2ApiException.invalid();
         String value = values.nextElement();
@@ -82,7 +82,7 @@ class DynamicDemoController {
         return value;
     }
 
-    private static void bodyless(HttpServletRequest request) {
+    static void bodyless(HttpServletRequest request) {
         if (request.getContentLengthLong() > 0 || request.getHeader("Transfer-Encoding") != null
                 || request.getQueryString() != null) throw V2ApiException.invalid();
         try {

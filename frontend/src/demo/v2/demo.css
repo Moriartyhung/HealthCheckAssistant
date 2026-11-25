@@ -1,4 +1,4 @@
 /* V2 Demo 專用標示樣式；頁面本身沿用 pages/v2/visit/visit.css。 */
 .v2-demo-banner { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border: 2px dashed #b98124; border-radius: 10px; background: #fff6df; color: #5f4316; }
 .v2-demo-banner strong { font-size: 16px; letter-spacing: .04em; }
-.v2-demo-banner span { font-size: 13px; }
+.v2-demo-banner span { font-size: var(--text-support); }

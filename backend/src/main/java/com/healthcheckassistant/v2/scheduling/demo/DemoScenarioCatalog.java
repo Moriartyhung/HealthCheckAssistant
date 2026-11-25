@@ -57,7 +57,11 @@ final class DemoScenarioCatalog {
     }
 
     private void add(String id, String title, String session) {
-        try (var stream = getClass().getResourceAsStream("/scheduler-demo-fixtures/" + id + ".json")) {
+        scenarios.put(id, load(id, title, session));
+    }
+
+    static Scenario load(String id, String title, String session) {
+        try (var stream = DemoScenarioCatalog.class.getResourceAsStream("/scheduler-demo-fixtures/" + id + ".json")) {
             if (stream == null) throw invalidFixture(id);
             byte[] bytes = stream.readNBytes(MAX_BYTES + 1);
             if (bytes.length > MAX_BYTES) throw invalidFixture(id);
@@ -87,8 +91,8 @@ final class DemoScenarioCatalog {
             var evidence = new SyntheticSnapshotEvidence(input.path("snapshotId").asText(),
                     input.path("snapshotHash").asText(), input.path("inputHash").asText(),
                     SchedulerContractHashes.baseRevisionHash(p), Instant.EPOCH, Instant.MAX);
-            scenarios.put(id, new Scenario(new Label(id, title, session, p.path("visits").size(), horizon), input,
-                    due, evidence, tasks, index(p, "exams", "examDefId"), index(p, "visits", "visitId")));
+            return new Scenario(new Label(id, title, session, p.path("visits").size(), horizon), input,
+                    due, evidence, tasks, index(p, "exams", "examDefId"), index(p, "visits", "visitId"));
         } catch (IOException e) {
             throw invalidFixture(id);
         }

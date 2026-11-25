@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { ArrowRight, CheckCircle2, Circle } from 'lucide-react'
 import { usePatient, useNext } from '../../hooks/queries'
@@ -7,13 +8,105 @@ import { Button } from '../../components/ui/button'
 import { Badge } from '../../components/ui/badge'
 import { Feedback } from '../../components/Feedback'
 import { ProgressSummary } from '../../components/ProgressSummary'
-export function PatientPage() {
-  const [input, setInput] = useState('P001')
-  const [id, setId] = useState('P001')
-  const patient = usePatient(id)
-  const next = useNext(id)
-  return <><div className="page-intro"><span className="eyebrow">MY HEALTH CHECK</span><h1>我的健檢進度</h1><p>掌握已完成的檢查，找到下一個站點。</p></div><form className="patient-search" onSubmit={e => {e.preventDefault(); setId(input.trim().toUpperCase())}}><label htmlFor="lookup">病歷號</label><Input id="lookup" value={input} onChange={e => setInput(e.target.value)} required placeholder="P001 / P002"/><Button disabled={!input.trim()}>查看進度</Button></form><Feedback loading={patient.isPending} error={patient.error} retry={() => void patient.refetch()}/>
-    {patient.data && <><div className="patient-overview"><Card><CardHeader><div className="flex items-center justify-between gap-4"><CardTitle>{patient.data.patientName}</CardTitle><Badge variant="secondary">{patient.data.patientId}</Badge></div></CardHeader><CardContent><ProgressSummary completed={patient.data.completedCount} total={patient.data.totalCount}/></CardContent></Card><Card className="next-station"><CardHeader><CardTitle>下一站建議</CardTitle></CardHeader><CardContent><Feedback loading={next.isPending} error={next.error} retry={() => void next.refetch()}/>{next.data && <><p>{next.data.message}</p>{next.data.nextExam && <div className="next-detail"><div><h2>{next.data.nextExam.stationName}</h2><p>{next.data.nextExam.examName} · {next.data.nextExam.stationId}</p><p className="hint">開放時間 {next.data.nextExam.startTime}–{next.data.nextExam.endTime}</p></div><ArrowRight aria-hidden="true"/></div>}</>}</CardContent></Card></div><div className="patient-grid">{(['PENDING', 'COMPLETED'] as const).map(status => <Card key={status}><CardHeader><CardTitle>{status === 'PENDING' ? '待完成項目' : '已完成項目'}</CardTitle></CardHeader><CardContent>{patient.data.exams.filter(e => e.status === status).length === 0 && <p className="hint">{status === 'PENDING' ? '已完成所有檢查' : '尚無已完成項目'}</p>}<ul className="exam-list">{patient.data.exams.filter(e => e.status === status).map(exam => <li key={exam.examId}>{status === 'COMPLETED' ? <CheckCircle2 className="text-primary"/> : <Circle className="text-muted-foreground"/>}<div><strong>{exam.examName}</strong><p>{exam.stationName} · {exam.startTime}–{exam.endTime}</p>{exam.completedAt && <p>完成於 {new Date(exam.completedAt).toLocaleTimeString('zh-TW')}</p>}</div></li>)}</ul></CardContent></Card>)}</div></>}
-  </>
+import type { IntegratedDemoView } from '../../api/v2SchedulerIntegratedDemoApi'
+import { integratedTime, useIntegratedRole } from '../integrated/integratedRole'
+
+function integratedExams(view: IntegratedDemoView) {
+  return view.exams.map(exam => {
+    const done = view.completed.find(row => row.assignment.taskId === exam.taskId)
+    const slot = view.status === 'ACTIVE'
+      ? view.assignments.find(assignment => assignment.taskId === exam.taskId)
+      : undefined
+    return {
+      key: exam.taskId,
+      examName: exam.examName,
+      status: done ? 'COMPLETED' : 'PENDING',
+      detail: done?.assignment.stationName ?? slot?.stationName,
+      completedTime: done ? integratedTime(view.epochAt, done.completedSec) : null,
+    }
+  })
 }
 
+export function PatientPage() {
+  const demo = useIntegratedRole()
+  const [input, setInput] = useState('P001')
+  const [id, setId] = useState('P001')
+  const patient = usePatient(id, !demo)
+  const next = useNext(id, !demo)
+  const data = demo ? (id === demo.view.patientId ? demo.view : undefined) : patient.data
+  const patientError = demo ? (id && !data ? new Error('找不到展示受檢者') : null) : patient.error
+
+  const scheduled = demo?.view.status === 'ACTIVE' ? demo.view.assignments[0] : undefined
+  const nextExam = demo ? scheduled : next.data?.nextExam
+  const nextMessage = demo
+    ? (demo.view.status === 'COMPLETE' ? '所有檢查已完成。' : scheduled ? '建議前往以下站點。' : '目前無下一站安排。')
+    : next.data?.message
+  const nextTime = demo && scheduled
+    ? '預計檢查時間 ' + integratedTime(demo.view.epochAt, scheduled.startSec) + '–' + integratedTime(demo.view.epochAt, scheduled.endSec)
+    : next.data?.nextExam && '開放時間 ' + next.data.nextExam.startTime + '–' + next.data.nextExam.endTime
+  const exams = demo ? integratedExams(demo.view) : patient.data?.exams.map(exam => ({
+    key: exam.examId,
+    examName: exam.examName,
+    status: exam.status,
+    detail: exam.stationName + ' · ' + exam.startTime + '–' + exam.endTime,
+    completedTime: exam.completedAt ? new Date(exam.completedAt).toLocaleTimeString('zh-TW') : null,
+  })) ?? []
+
+  return <>
+    <div className="page-intro">
+      <span className="eyebrow">MY HEALTH CHECK</span>
+      <h1>我的健檢進度</h1>
+      <p>掌握已完成的檢查，找到下一個站點。</p>
+    </div>
+    <form className="patient-search" onSubmit={event => {event.preventDefault(); setId(input.trim().toUpperCase())}}>
+      <label htmlFor="lookup">病歷號</label>
+      <Input id="lookup" value={input} onChange={event => setInput(event.target.value)} required
+        placeholder={demo ? demo.view.patientId : 'P001 / P002'}/>
+      <Button disabled={!input.trim()}>查看進度</Button>
+    </form>
+    <Feedback loading={!demo && patient.isPending} error={patientError}
+      retry={demo ? undefined : () => void patient.refetch()}/>
+    {data && <>
+      <div className="patient-overview">
+        <Card>
+          <CardHeader><div className="flex items-center justify-between gap-4">
+            <CardTitle>{data.patientName}</CardTitle><Badge variant="secondary">{data.patientId}</Badge>
+          </div></CardHeader>
+          <CardContent><ProgressSummary completed={data.completedCount} total={data.totalCount}/></CardContent>
+        </Card>
+        <Card className="next-station" role="region" aria-label="下一站建議">
+          <CardHeader><CardTitle>下一站建議</CardTitle></CardHeader>
+          <CardContent>
+            {!demo && <Feedback loading={next.isPending} error={next.error} retry={() => void next.refetch()}/>}
+            {nextMessage && <p>{nextMessage}</p>}
+            {nextExam && <div className="next-detail"><div>
+              <h2>{nextExam.stationName}</h2>
+              <p>{nextExam.examName} · {nextExam.stationId}</p>
+              <p className="hint">{nextTime}</p>
+            </div><ArrowRight aria-hidden="true"/></div>}
+          </CardContent>
+        </Card>
+      </div>
+      <div className="patient-grid">
+        {(['PENDING', 'COMPLETED'] as const).map(status => {
+          const label = status === 'PENDING' ? '待完成項目' : '已完成項目'
+          const rows = exams.filter(exam => exam.status === status)
+          return <Card key={status} role="region" aria-label={label}>
+            <CardHeader><CardTitle>{label}</CardTitle></CardHeader>
+            <CardContent>
+              {!rows.length && <p className="hint">{status === 'PENDING' ? '已完成所有檢查' : '尚無已完成項目'}</p>}
+              <ul className="exam-list">{rows.map(exam => <li key={exam.key}>
+                {status === 'COMPLETED' ? <CheckCircle2 className="text-primary"/> : <Circle className="text-muted-foreground"/>}
+                <div>
+                  <strong>{exam.examName}</strong>
+                  {exam.detail && <p>{exam.detail}</p>}
+                  {exam.completedTime && <p>完成於 {exam.completedTime}</p>}
+                </div>
+              </li>)}</ul>
+            </CardContent>
+          </Card>
+        })}
+      </div>
+    </>}
+  </>
+}

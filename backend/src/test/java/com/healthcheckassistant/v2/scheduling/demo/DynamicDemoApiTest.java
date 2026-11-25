@@ -87,6 +87,11 @@ class DynamicDemoApiTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(5));
     }
 
+    @Test void integratedWorkflowIsOffByDefaultEvenWhenStage05IsEnabled() throws Exception {
+        mvc.perform(get(BASE + "/integrated").with(httpBasic(USERNAME, PASSWORD)))
+                .andExpect(status().isNotFound());
+    }
+
     @Test void enforcesRolesLoopbackOriginAndCsrf() throws Exception {
         var step = label("routine", "after-first");
         var token = csrf();

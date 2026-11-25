@@ -9,7 +9,7 @@
 .v2-visit-card h3 { font-size: 15px; font-weight: 650; }
 .v2-visit-card fieldset { display: flex; flex-direction: column; gap: 14px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .v2-visit-card legend { font-weight: 650; margin-bottom: 8px; }
-.v2-visit-field { display: flex; flex-direction: column; gap: 6px; max-width: 420px; font-size: 14px; color: #33503f; }
+.v2-visit-field { display: flex; flex-direction: column; gap: 6px; max-width: 420px; font-size: var(--text-body); color: #33503f; }
 .v2-visit-field input,.v2-visit-field select,.v2-visit-exam select { min-height: 44px; border: 1px solid #c9d6cd; border-radius: 8px; background: white; color: #233e32; padding: 8px 12px; }
 .v2-visit-field input:disabled,.v2-visit-field select:disabled { background: #f1f3f0; color: #8a978d; }
 .v2-visit-inline { flex-direction: row; align-items: end; gap: 8px; max-width: none; }
@@ -20,16 +20,16 @@
 .v2-visit-status { display: inline-block; width: fit-content; padding: 2px 12px; border: 1px solid currentColor; border-radius: 18px; color: #28684f; }
 .v2-visit-warning { padding: 10px 14px; border-left: 4px solid #b98124; background: #fff6df; color: #73501b; border-radius: 8px; }
 .v2-visit-error { padding: 10px 14px; border: 1px solid #bf7777; background: #fff0f0; color: #7a2e2e; border-radius: 8px; overflow-wrap: anywhere; }
-.v2-visit-hint { font-size: 13px; color: #5d6f61; }
+.v2-visit-hint { font-size: var(--text-support); color: var(--ink-secondary); }
 .v2-visit-dl { display: grid; grid-template-columns: minmax(110px, 160px) minmax(0, 1fr); gap: 8px 16px; }
 .v2-visit-dl dt { color: #52664f; font-weight: 600; }
 .v2-visit-dl dd { margin: 0; overflow-wrap: anywhere; }
 .v2-visit-list { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
-.v2-visit-list li small { display: block; color: #5d6f61; }
+.v2-visit-list li small { display: block; color: var(--ink-secondary); font-size: var(--text-data); }
 .v2-visit-exam { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; list-style: none; margin-left: -20px; }
 .v2-visit-exam label { display: flex; gap: 6px; align-items: center; }
 .v2-visit-reminder { border-color: #e2c27c; background: #fffaf0; }
-.v2-visit-code { display: block; font-size: 11px; color: #7b8a7e; }
+.v2-visit-code { display: block; font-size: var(--text-data); color: var(--ink-secondary); }
 .v2-visit-chip { margin: 4px 6px 0 0; padding: 4px 10px; border: 1px solid #c9d6cd; border-radius: 16px; background: white; color: #28684f; }
 .v2-visit-chip:disabled { opacity: .5; }
 .v2-visit td,.v2-visit th { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }

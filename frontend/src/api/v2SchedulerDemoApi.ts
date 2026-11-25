@@ -1,5 +1,6 @@
 import {v2LocalEnabled} from './v2ReadonlyApi'
 import {createDynamicDemoApi} from './v2SchedulerDynamicDemoApi'
+import {createIntegratedDemoApi} from './v2SchedulerIntegratedDemoApi'
 
 export const strategyLabels = {
   MIN_TOTAL_WAITING_TIME: '最小化總等待時間',
@@ -220,6 +221,7 @@ export function createSchedulerDemoApi(username: string, password: string) {
 
   return {
     dynamic: createDynamicDemoApi(request, submit, pauseBetweenPolls, invalidResponse),
+    integrated: createIntegratedDemoApi(request, submit, invalidResponse),
     async catalog(signal: AbortSignal) {
       const [scenarios, strategies] = await Promise.all([request('/scenarios', signal), request('/strategies', signal)])
       if (!Array.isArray(scenarios) || !scenarios.every(scenario) || new Set(scenarios.map(item => item.id)).size !== scenarios.length
