@@ -24,6 +24,13 @@ final class DemoScenarioCatalog {
     static final int MAX_BYTES = 512_000;
     private final Map<String, Scenario> scenarios = new LinkedHashMap<>();
 
+    /** Explicit fixture ceilings. The Stage 05 analysis catalog keeps its original bounds. */
+    record Limits(int maxBytes, int visits, int tasks, int candidates, long wallTimeSec) {
+        static final Limits ANALYSIS = new Limits(MAX_BYTES, 50, 250, 500, 5);
+        /** Integrated synthetic cohort up to 100 visits with five to eight required exams each. */
+        static final Limits INTEGRATED = new Limits(1_200_000, 100, 800, 1_000, 90);
+    }
+
     record Label(String id, String label, String sessionLabel, int visitCount, long horizonSec) {}
 
     record Scenario(Label label, JsonNode input, JsonNode due, SyntheticSnapshotEvidence evidence,
@@ -61,21 +68,25 @@ final class DemoScenarioCatalog {
     }
 
     static Scenario load(String id, String title, String session) {
+        return load(id, title, session, Limits.ANALYSIS);
+    }
+
+    static Scenario load(String id, String title, String session, Limits limits) {
         try (var stream = DemoScenarioCatalog.class.getResourceAsStream("/scheduler-demo-fixtures/" + id + ".json")) {
             if (stream == null) throw invalidFixture(id);
-            byte[] bytes = stream.readNBytes(MAX_BYTES + 1);
-            if (bytes.length > MAX_BYTES) throw invalidFixture(id);
+            byte[] bytes = stream.readNBytes(limits.maxBytes() + 1);
+            if (bytes.length > limits.maxBytes()) throw invalidFixture(id);
             var fixture = JSON.readTree(bytes);
             var input = fixture.path("input");
             var due = fixture.path("visitDueSec");
             var p = input.path("payload");
             if (!"SYNTHETIC".equals(p.path("dataClass").asText())
                     || !"INITIAL_PENDING_ONLY".equals(p.path("executionMode").asText())
-                    || !due.isObject() || p.path("visits").size() > 50
-                    || p.path("tasks").size() > 250 || p.path("candidates").size() > 500
+                    || !due.isObject() || p.path("visits").size() > limits.visits()
+                    || p.path("tasks").size() > limits.tasks() || p.path("candidates").size() > limits.candidates()
                     || p.path("stations").size() > 43
                     || p.at("/time/horizonSec").asLong() > 14_400
-                    || p.at("/run/solverLimits/wallTimeSec").asLong() > 5
+                    || p.at("/run/solverLimits/wallTimeSec").asLong() > limits.wallTimeSec()
                     || p.at("/run/solverLimits/numWorkers").asLong() != 1) throw invalidFixture(id);
             new StrictSchedulerJsonReader().readInput(SchedulerContractHashes.canonical(input));
             var tasks = index(p, "tasks", "taskId");

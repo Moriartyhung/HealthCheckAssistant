@@ -1,4 +1,5 @@
 
+import { useState } from 'react'
 import { useAdmin } from '../../hooks/queries'
 import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader } from '../../components/ui/card'
@@ -10,6 +11,7 @@ import { Feedback } from '../../components/Feedback'
 import { PatientManagement } from './PatientManagement'
 import { IntegratedDemoSchedule } from '../integrated/IntegratedDemoSchedule'
 import { useIntegratedRole } from '../integrated/integratedRole'
+import { Pager, usePaged } from '../integrated/integratedPaging'
 
 export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: string}) {
   const demo = useIntegratedRole()
@@ -19,6 +21,15 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
   const dataUpdatedAt = demo ? demo.fetchedAt : query.dataUpdatedAt
   const refresh = () => void (demo ? demo.refresh() : query.refetch())
   const completed = patients?.filter(patient => patient.completedCount === patient.totalCount).length ?? 0
+  const [search, setSearch] = useState('')
+  const [progress, setProgress] = useState<'ALL' | 'ACTIVE' | 'DONE'>('ALL')
+  const term = search.trim().toUpperCase()
+  const visible = (patients ?? []).filter(patient => {
+    const done = patient.completedCount === patient.totalCount
+    return (!term || patient.patientId.toUpperCase().includes(term) || patient.patientName.toUpperCase().includes(term))
+      && (progress === 'ALL' || (progress === 'DONE') === done)
+  })
+  const paged = usePaged(visible, 20)
 
   return <>
     <div className="page-intro">
@@ -41,12 +52,20 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
       <Card className="admin-table">
         <div className="table-heading"><h2>受檢者一覽</h2><span>即時掌握每一位受檢者的進度</span></div>
         <CardContent>
+          {patients.length > 20 && <div className="integrated-filters">
+            <label className="block">搜尋受檢者 <input value={search} placeholder="例如 P042"
+              onChange={event => {setSearch(event.target.value); paged.setPage(0)}}/></label>
+            <label className="block">進度 <select value={progress}
+              onChange={event => {setProgress(event.target.value as typeof progress); paged.setPage(0)}}>
+              <option value="ALL">全部</option><option value="ACTIVE">進行中</option><option value="DONE">已完成</option>
+            </select></label>
+          </div>}
           <Table>
             <TableHeader><TableRow>
               <TableHead>病歷號</TableHead><TableHead>姓名</TableHead><TableHead>已完成 / 總項目</TableHead>
               <TableHead>進度</TableHead><TableHead>狀態</TableHead>
             </TableRow></TableHeader>
-            <TableBody>{patients.map(patient => {
+            <TableBody>{paged.rows.map(patient => {
               const percent = patient.totalCount ? Math.round(patient.completedCount / patient.totalCount * 100) : 0
               const done = patient.completedCount === patient.totalCount
               return <TableRow key={patient.patientId}>
@@ -62,7 +81,9 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
               </TableRow>
             })}</TableBody>
           </Table>
+          <Pager {...paged} label="受檢者一覽"/>
           {!patients.length && <p className="feedback">當日沒有受檢者</p>}
+          {patients.length > 0 && !visible.length && <p className="feedback">沒有符合條件的受檢者</p>}
         </CardContent>
       </Card>
     </>}

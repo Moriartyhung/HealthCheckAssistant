@@ -447,7 +447,7 @@ final class DynamicReplanVerifier {
                             Math.max(number(task, "earliestSec"), number(visit, "releaseSec"))));
                     int end = Math.min(window.end(), Math.min(number(task, "latestEndSec"), number(visit, "deadlineSec")));
                     if ((long) start + number(offer.getValue(), "durationSec") > end) continue;
-                    require(candidates.size() < 500, "INPUT_INVALID");
+                    require(candidates.size() < DynamicReplanFlow.MAX_CANDIDATES, "INPUT_INVALID");
                     candidates.addObject().put("candidateId", "C-" + (candidates.size() + 1))
                             .put("taskId", entry.getKey()).put("offeringId", offer.getKey())
                             .put("earliestSec", start).put("latestEndSec", end);

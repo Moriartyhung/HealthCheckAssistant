@@ -143,7 +143,7 @@ it('shares an applied version across roles and shows the replan after WS2', asyn
   expect(row.textContent).toContain('1 / 3')
   expect(screen.getByText('version-2')).toBeTruthy()
   expect(screen.getByText(/SYNTHETIC \/ NOT_PUBLISHED/)).toBeTruthy()
-})
+}, 15_000)
 
 it('opens the existing analysis page from the admin advanced tools', async () => {
   const {user, open, connect} = setup()

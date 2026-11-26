@@ -230,4 +230,16 @@ npm.cmd run dev
 
 多人展示按已驗算指派的結束時間模擬 WS2 完成。WS1 僅判斷資格，展示逐筆接受完成事件。每次完成以原進度和全場剩餘檢查呼叫實際 Python CP-SAT。求解策略為 MIN_MAKESPAN。多人展示可接受 FEASIBLE，但 Java 硬約束驗算及基準版本檢查均通過後才更新三端。重排期間或失敗時暫停下一站指引，管理端可重試並保留已完成紀錄。啟動腳本加上 `-SinglePatient` 可切回單人三項檢查展示，其固定時計仍模擬較原排程晚 15 秒。
 
+### 100 人整合動態排程
+
+啟動腳本加上 `-Cohort 100` 改用 100 位合成受檢者（另有 `30`、`50`；預設 `10` 為原 10 人展示）：
+
+~~~powershell
+& .\tools\Start-IntegratedSchedulingDemo.ps1 -Python $python -Cohort 100
+~~~
+
+資料由 `scheduler-offline/generate_demo_fixtures.py` 以固定種子產生（`integrated-scale-100`）：每人 4 項共同必要檢查加 1～4 項必要加選，共 5～8 項、全場 632 項；每人另有 1 項「選做未選」只顯示、不排入（原型沒有可信的選做證據來源，故不排入任何未經證據核實的選做項目）。12 個站點共用容量，抽血有 3 條線（容量 3／2／2）。
+
+初排沿用原型 CP-SAT，單一 worker、上限 90 秒（Java 子程序 105 秒），通常取得 FEASIBLE，不宣稱最佳。每次 WS2 後以全場剩餘檢查重排，以上一版已驗算排程整體平移作為 CP-SAT 起始提示，上限 10 秒（Java 25 秒）；模型、硬約束與目標不變。只有 Java 硬約束驗算與版本檢查都通過才更新三端；重排中、失敗或逾時時暫停下一站指引並保留完成紀錄，可由管理端重試。管理端名單與排程清單有分頁與篩選。
+
 後端開關為 `V2_SCHEDULER_INTEGRATED_ENABLED=true`，同時受 Stage 05 的本機 profile、測試身分、loopback 與 CSRF 保護。展示資料在後端程序記憶體，重啟後清除。所有排程為 `SYNTHETIC / NOT_PUBLISHED`，整合模式會拒絕所有 JDBC 連線。兩個 PowerShell 視窗各按 Ctrl+C 停止服務。原本 `dev:mock` 與 Stage 05 固定情境仍有各自的展示入口。

@@ -1,6 +1,6 @@
 """Strict wire validation and preflight for the synthetic dynamic profile."""
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import re
 
 from hc_sched.v02.canonical import H
@@ -12,7 +12,13 @@ from strategy import STRATEGIES
 VERSION = "hc-scheduler-dynamic/0.1"
 PROFILE = "hc-scheduler-dynamic-facts/0.1"
 HASH_PROFILE = "JCS-SHA256"
-MAX_BYTES = 512_000
+# Explicit synthetic ceilings, shared with Java DynamicReplanFlow.
+MAX_BYTES = 2_000_000
+MAX_VISITS = 100
+MAX_TASKS = 800
+MAX_OFFERINGS = 500
+MAX_CANDIDATES = 2_000
+MAX_WALL_TIME_SEC = 30
 REVISIONS = "baseline session ruleset calendar demands executions observations locks travel policy scope"
 ENVELOPE = "contractVersion hashProfile correlationId snapshotId snapshotHash inputHash payload"
 ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
@@ -132,6 +138,7 @@ class Problem:
     run: dict
     strategy: str
     due: dict
+    baseline: dict = field(default_factory=dict)  # verified baseline slots, used only as a solver hint
 
 
 def source_facts(facts, baseline, horizon, captured):
@@ -159,7 +166,8 @@ def source_facts(facts, baseline, horizon, captured):
 
 
 def read_tasks(facts, horizon):
-    visits = indexed(rows(facts["visits"], "visitId subjectRef mobilityProfile releaseSec deadlineSec", 50), "visitId")
+    visits = indexed(rows(facts["visits"], "visitId subjectRef mobilityProfile releaseSec deadlineSec", MAX_VISITS),
+                     "visitId")
     subjects = set()
     for visit in visits.values():
         subject = identifier(visit["subjectRef"])
@@ -168,7 +176,7 @@ def read_tasks(facts, horizon):
         identifier(visit["mobilityProfile"])
         check(integer(visit["releaseSec"], 0, horizon) <= integer(visit["deadlineSec"], 0, horizon))
     tasks = indexed(rows(facts["tasks"], "taskId visitId examDefId occurrenceNo status variantCode required "
-                         "selectionDecision earliestSec latestEndSec", 250), "taskId")
+                         "selectionDecision earliestSec latestEndSec", MAX_TASKS), "taskId")
     natural_keys = set()
     for task in tasks.values():
         check(identifier(task["visitId"]) in visits)
@@ -187,7 +195,7 @@ def read_tasks(facts, horizon):
 
 def resources(facts, horizon):
     offerings = indexed(rows(facts["offerings"], "offeringId examDefId checkpointId locationId durationSec resourceDemand",
-                             500), "offeringId")
+                             MAX_OFFERINGS), "offeringId")
     station_locations = {}
     for offer in offerings.values():
         identifier(offer["examDefId"])
@@ -229,7 +237,7 @@ def slots(items, tasks, offerings, horizon):
 def observations(facts, visits, tasks, offerings, cutoff, horizon):
     raw = facts["observations"]
     shape(raw, "visits tasks")
-    visit_obs = indexed(rows(raw["visits"], "visitId locationId observedAtSec availableAtSec", 50), "visitId")
+    visit_obs = indexed(rows(raw["visits"], "visitId locationId observedAtSec availableAtSec", MAX_VISITS), "visitId")
     for visit_id, obs in visit_obs.items():
         check(visit_id in visits)
         check(all(obs[field] is not None for field in ("locationId", "observedAtSec", "availableAtSec")),
@@ -238,7 +246,7 @@ def observations(facts, visits, tasks, offerings, cutoff, horizon):
         observed = integer(obs["observedAtSec"], 0, cutoff)
         integer(obs["availableAtSec"], observed, horizon)
     history = indexed(rows(raw["tasks"], "taskId attemptId observedAtSec actualStartSec actualEndSec expectedEndSec "
-                           "offeringId reason", 250), "taskId")
+                           "offeringId reason", MAX_TASKS), "taskId")
     attempts = set()
     for task_id, obs in history.items():
         check(task_id in tasks and tasks[task_id]["status"] != "PENDING")
@@ -279,10 +287,10 @@ def observations(facts, visits, tasks, offerings, cutoff, horizon):
 
 
 def fixed_slots(facts, baseline, tasks, offerings, windows, history, cutoff, horizon, revision):
-    fixed = indexed(rows(facts["fixedOccupancies"], "taskId offeringId startSec endSec lockKind", 250), "taskId")
+    fixed = indexed(rows(facts["fixedOccupancies"], "taskId offeringId startSec endSec lockKind", MAX_TASKS), "taskId")
     slots(fixed, tasks, offerings, horizon)
     locks = indexed(rows(facts["locks"], "taskId baselineRunId offeringId startSec endSec lockRevision "
-                         "validFromSec validUntilSec", 250), "taskId")
+                         "validFromSec validUntilSec", MAX_TASKS), "taskId")
     slots(locks, tasks, offerings, horizon)
     for task_id, lock in locks.items():
         check(lock["baselineRunId"] == baseline["baselineRunId"])
@@ -401,7 +409,7 @@ def validate_windows_and_candidates(payload, tasks, visits, offerings, windows, 
     actual = set()
     by_task = defaultdict(list)
     candidate_rows = indexed(rows(payload["candidates"], "candidateId taskId offeringId earliestSec latestEndSec",
-                                  500), "candidateId")
+                                  MAX_CANDIDATES), "candidateId")
     for row in candidate_rows.values():
         key = (identifier(row["taskId"]), identifier(row["offeringId"]), integer(row["earliestSec"], 0, horizon),
                integer(row["latestEndSec"], 0, horizon))
@@ -507,7 +515,7 @@ def read_problem(request):
     check(run["capabilities"] == ["DYNAMIC_REPLAN"], "UNSUPPORTED_CAPABILITY")
     limits = run["solverLimits"]
     shape(limits, "wallTimeSec numWorkers randomSeed")
-    integer(limits["wallTimeSec"], 1, 5)
+    integer(limits["wallTimeSec"], 1, MAX_WALL_TIME_SEC)
     integer(limits["numWorkers"], 1, 1)
     integer(limits["randomSeed"], 0, 2**31 - 1)
     check(type(payload["strategy"]) is str and payload["strategy"] in STRATEGIES, "UNSUPPORTED_CAPABILITY")
@@ -516,7 +524,7 @@ def read_problem(request):
     check(type(policy["acceptFeasible"]) is bool)
     visits, tasks = read_tasks(facts, horizon)
     offerings, capacity, windows = resources(facts, horizon)
-    baseline_slots = indexed(rows(baseline["assignments"], "taskId offeringId startSec endSec", 250), "taskId")
+    baseline_slots = indexed(rows(baseline["assignments"], "taskId offeringId startSec endSec", MAX_TASKS), "taskId")
     slots(baseline_slots, tasks, offerings, horizon)
     selected = {task_id for task_id, task in tasks.items() if task["selectionDecision"] == "SELECTED"}
     check(baseline_slots.keys() == selected, "DATA_INCOMPLETE")
@@ -547,6 +555,7 @@ def read_problem(request):
     if payload["strategy"] == "MIN_TOTAL_TARDINESS":
         check(active_visits <= due.keys(), "DATA_INCOMPLETE")
     problem = Problem(tasks, visits, offerings, capacity, visit_obs, history, fixed, candidates,
-                      read_edges(facts, horizon), constraints, horizon, cutoff, run, payload["strategy"], due)
+                      read_edges(facts, horizon), constraints, horizon, cutoff, run, payload["strategy"], due,
+                      baseline_slots)
     check_fixed_relations(problem)
     return problem

@@ -41,10 +41,12 @@ class SchedulerDemoConfiguration {
     @Profile("v2-local-dev")
     @ConditionalOnProperty(name = IntegratedDemoController.ENABLE, havingValue = "true")
     IntegratedDemoService integratedDemoService(SchedulerDemoAccess access, SchedulerDemoWorker worker,
-                                                @Value("${V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT:false}") boolean singlePatient) {
+                                                @Value("${V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT:false}") boolean singlePatient,
+                                                @Value("${V2_SCHEDULER_INTEGRATED_COHORT:10}") int cohort) {
         requireEnabled(access);
-        return new IntegratedDemoService(adapter("strategy.py"),
-                new DynamicRouteAnalysis(adapter("dynamic_analysis.py")), worker, !singlePatient);
+        var size = singlePatient ? IntegratedDemoFixture.Cohort.SINGLE : IntegratedDemoFixture.Cohort.forDemo(cohort);
+        return new IntegratedDemoService(adapter("strategy.py", INTEGRATED_LIMITS),
+                new DynamicRouteAnalysis(adapter("dynamic_analysis.py", INTEGRATED_LIMITS)), worker, size);
     }
 
     @Bean
@@ -67,12 +69,28 @@ class SchedulerDemoConfiguration {
         if (!access.enabled()) throw new V2ApiException(503, "FEATURE_DISABLED", "本機排程展示尚未啟用");
     }
 
+    /** Stage 05 analysis pages keep their original transport ceiling. */
+    static final PythonSubprocessSolverAdapter.Limits ANALYSIS_LIMITS =
+            new PythonSubprocessSolverAdapter.Limits(DemoScenarioCatalog.MAX_BYTES, 512_000, 32_000);
+    /** The integrated cohort exchanges up to 100 visits; this matches the 2,000,000-byte contract ceiling. */
+    static final PythonSubprocessSolverAdapter.Limits INTEGRATED_LIMITS =
+            new PythonSubprocessSolverAdapter.Limits(2_000_000, 2_000_000, 32_000);
+
     private static SolverAdapter adapter(String script) {
+        return adapter(script, ANALYSIS_LIMITS);
+    }
+
+    private static SolverAdapter adapter(String script, PythonSubprocessSolverAdapter.Limits limits) {
         return adapter(script, System.getenv("V2_SCHEDULER_DEMO_PYTHON"), System.getenv("V2_SCHEDULER_DEMO_SCRIPT_DIR"),
-                System.getenv("V2_SCHEDULER_DEMO_PYTHONPATH"));
+                System.getenv("V2_SCHEDULER_DEMO_PYTHONPATH"), limits);
     }
 
     static SolverAdapter adapter(String script, String executable, String directory, String prototype) {
+        return adapter(script, executable, directory, prototype, ANALYSIS_LIMITS);
+    }
+
+    static SolverAdapter adapter(String script, String executable, String directory, String prototype,
+                                 PythonSubprocessSolverAdapter.Limits limits) {
         SolverAdapter unavailable = (bytes, timeout) -> { throw new SolverAdapter.Unavailable(); };
         if (executable == null || directory == null) return unavailable;
         try {
@@ -82,8 +100,7 @@ class SchedulerDemoConfiguration {
             if (!python.isAbsolute() || !Files.isRegularFile(python) || !cwd.isAbsolute()
                     || !Files.isRegularFile(cwd.resolve(script))
                     || source != null && (!source.isAbsolute() || !Files.isDirectory(source))) return unavailable;
-            return PythonSubprocessSolverAdapter.isolatedScript(python, cwd, Path.of(script), source,
-                    new PythonSubprocessSolverAdapter.Limits(DemoScenarioCatalog.MAX_BYTES, 512_000, 32_000));
+            return PythonSubprocessSolverAdapter.isolatedScript(python, cwd, Path.of(script), source, limits);
         } catch (IllegalArgumentException e) { // Invalid operator paths are reported as unavailable.
             return unavailable;
         }

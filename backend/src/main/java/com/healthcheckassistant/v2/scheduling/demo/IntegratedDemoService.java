@@ -28,13 +28,13 @@ import java.util.concurrent.TimeoutException;
 import static com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoFixture.*;
 
 final class IntegratedDemoService {
-    private static final Duration SOLVER_BUDGET = Duration.ofSeconds(12);
     private static final int SIMULATED_OVERRUN_SEC = 15;
 
     record Assignment(String patientId, String taskId, int occurrenceNo, String offeringId, String examId, String examName,
                       String stationId, String stationName, int startSec, int endSec) {}
     record Completed(Assignment assignment, int completedSec) {}
-    record Patient(String patientId, String patientName, int completedCount, int totalCount, List<ExamEntry> exams) {}
+    record Patient(String patientId, String patientName, int completedCount, int totalCount, List<ExamEntry> exams,
+                   List<ExamEntry> declinedOptional) {}
     record View(String dataClass, String publicationStatus, String epochAt,
                 String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
                 int totalCount, List<Patient> patients, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
@@ -74,7 +74,13 @@ final class IntegratedDemoService {
 
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
                           boolean cohort) {
-        this.fixture = new IntegratedDemoFixture(cohort);
+        this(initialSolver, analysis, worker, cohort ? IntegratedDemoFixture.Cohort.COHORT_10
+                : IntegratedDemoFixture.Cohort.SINGLE);
+    }
+
+    IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
+                          IntegratedDemoFixture.Cohort size) {
+        this.fixture = new IntegratedDemoFixture(size);
         this.initialSolver = initialSolver;
         this.analysis = analysis;
         this.worker = worker;
@@ -83,10 +89,10 @@ final class IntegratedDemoService {
     synchronized View view() {
         var patients = fixture.visits.stream().map(visit -> new Patient(visit.patientId(), visit.name(),
                 (int) visit.exams().stream().filter(exam -> completions.containsKey(exam.taskId())).count(),
-                visit.exams().size(), visit.exams())).toList();
+                visit.exams().size(), visit.exams(), visit.declined())).toList();
         return new View("SYNTHETIC", "NOT_PUBLISHED", fixture.timestamp(0),
                 status.name(), errorCode, applied == null ? null : applied.version(),
-                candidate == null ? null : candidate.version(), completions.size(), fixture.initial.tasks().size(),
+                candidate == null ? null : candidate.version(), completions.size(), fixture.selectedCount,
                 patients, fixture.stations(), status == Status.ACTIVE ? assignments(applied) : List.of(),
                 candidate == null ? List.of() : assignments(candidate.plan()), completions.values().stream()
                         .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
@@ -107,7 +113,7 @@ final class IntegratedDemoService {
         String failure = "SOLVER_ERROR";
         try {
             var initial = SchedulerDemoService.prepareInitial(fixture.initial, STRATEGY);
-            var verified = initial.verifier().verify(initialSolver.solve(initial.input(), SOLVER_BUDGET));
+            var verified = initial.verifier().verify(initialSolver.solve(initial.input(), initialBudget()));
             String run = fixture.initial.input().at("/payload/run/runId").asText();
             result = new InitialCandidate(run, version(), verified);
         } catch (SchedulerContractException rejected) {
@@ -185,7 +191,7 @@ final class IntegratedDemoService {
         usedCodes.add(code);
         confirmations.remove(patient);
         observationRevision++;
-        if (completions.size() == fixture.initial.tasks().size()) {
+        if (completions.size() == fixture.selectedCount) {
             status = Status.COMPLETE;
         } else {
             queueReplan();
@@ -222,7 +228,7 @@ final class IntegratedDemoService {
             byte[] draft = fixture.prepare(baseline.runId(), baseline.version(), runId, revision, baseline.slots(),
                     completed, last);
             var pinned = fixture.evidence(draft, last.completedSec());
-            var run = analysis.solve(draft, () -> evidence(baseline, revision, pinned), SOLVER_BUDGET);
+            var run = analysis.solve(draft, () -> evidence(baseline, revision, pinned), replanBudget());
             failure = run.outcome();
             if ("CANDIDATE_READY".equals(run.outcome())) {
                 var report = analysis.read(run, () -> evidence(baseline, revision, pinned), fixture.owner(last.slot().taskId()).id());
@@ -281,6 +287,16 @@ final class IntegratedDemoService {
     private RemainingExamResponse remaining(String taskId) {
         var exam = fixture.exam(taskId);
         return new RemainingExamResponse(exam.id(), exam.name());
+    }
+
+    /** Subprocess ceiling for the initial solve: the fixture's CP-SAT wall time plus a fixed transport margin. */
+    Duration initialBudget() {
+        return Duration.ofSeconds(fixture.initialWallSec).plus(IntegratedDemoFixture.Cohort.TRANSPORT_MARGIN);
+    }
+
+    /** Subprocess ceiling for a dynamic replan, bounded the same way. */
+    Duration replanBudget() {
+        return Duration.ofSeconds(fixture.size.replanWallSec).plus(IntegratedDemoFixture.Cohort.TRANSPORT_MARGIN);
     }
 
     private static String version() { return "SYN-" + UUID.randomUUID(); }
