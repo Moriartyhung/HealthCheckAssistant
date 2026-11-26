@@ -25,7 +25,12 @@ public final class DynamicReplanFlow {
     private static final String PROFILE = "JCS-SHA256";
     private static final String FACTS_PROFILE = "hc-scheduler-dynamic-facts/0.1";
     static final String NOT_PUBLISHED = "NOT_PUBLISHED";
-    static final int MAX_BYTES = 512_000;
+    /** Explicit synthetic dynamic ceilings, shared with scheduler-offline/dynamic_contract.py. */
+    static final int MAX_BYTES = 2_000_000;
+    static final int MAX_VISITS = 100;
+    static final int MAX_TASKS = 800;
+    static final int MAX_CANDIDATES = 2_000;
+    static final int MAX_WALL_TIME_SEC = 30;
     static final Set<String> REVISIONS = Set.of("baseline", "session", "ruleset", "calendar", "demands",
             "executions", "observations", "locks", "travel", "policy", "scope");
     private static final Set<String> PREFLIGHT_CODES = Set.of("DATA_INCOMPLETE", "STALE_SNAPSHOT",
@@ -146,6 +151,10 @@ public final class DynamicReplanFlow {
         exact(facts, "dataClass capturedAt time replanAtSec sessionId rulesetRevision calendarRevision visits tasks "
                 + "observations fixedOccupancies locks offerings capacityWindows offerWindows travelEdges constraints "
                 + "revisionVector sources");
+        require(facts.path("visits").isArray() && facts.path("visits").size() <= MAX_VISITS
+                && facts.path("tasks").isArray() && facts.path("tasks").size() <= MAX_TASKS
+                && payload.path("candidates").isArray() && payload.path("candidates").size() <= MAX_CANDIDATES,
+                "INPUT_INVALID");
         require("SYNTHETIC".equals(text(facts, "dataClass"))
                 && "SYNTHETIC_REFERENCE".equals(text(baseline, "baselineKind")), "ACCESS_DENIED");
         require(facts.path("sessionId").equals(baseline.path("sessionId"))
@@ -162,7 +171,7 @@ public final class DynamicReplanFlow {
                 && "DYNAMIC_REPLAN".equals(run.path("capabilities").path(0).textValue()), "UNSUPPORTED_CAPABILITY");
         var limits = run.path("solverLimits");
         exact(limits, "wallTimeSec numWorkers randomSeed");
-        require(number(limits, "wallTimeSec") >= 1 && number(limits, "wallTimeSec") <= 5
+        require(number(limits, "wallTimeSec") >= 1 && number(limits, "wallTimeSec") <= MAX_WALL_TIME_SEC
                 && number(limits, "numWorkers") == 1, "INPUT_INVALID");
         number(limits, "randomSeed");
         var time = facts.path("time");

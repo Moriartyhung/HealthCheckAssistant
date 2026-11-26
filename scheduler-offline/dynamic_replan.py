@@ -140,9 +140,31 @@ def add_route(model, problem, visit_id, services):
     return wait, finish
 
 
+# Large synthetic cohorts start from the previous verified plan. Smaller cases keep the original search.
+WARM_START_MIN_TASKS = 250
+
+
+def add_baseline_hint(model, problem, services):
+    """Hint the verified baseline shifted past the replan time. A uniform shift keeps the baseline's capacity,
+    precedence and route feasibility, so CP-SAT starts from a solution; constraints and objective are unchanged."""
+    pending = [problem.baseline[task_id] for task_id in problem.candidates if task_id in problem.baseline]
+    if len(problem.candidates) < WARM_START_MIN_TASKS or len(pending) != len(problem.candidates):
+        return False
+    shift = max(0, problem.cutoff - min(slot["startSec"] for slot in pending))
+    for task_id in problem.candidates:
+        service, slot = services[task_id], problem.baseline[task_id]
+        start = slot["startSec"] + shift
+        model.add_hint(service.start, start)
+        model.add_hint(service.end, start + slot["endSec"] - slot["startSec"])
+        for row, _, chosen in service.offers:
+            model.add_hint(chosen, row["offeringId"] == slot["offeringId"])
+    return True
+
+
 def optimize(problem):
     model = cp_model.CpModel()
     services, resources = make_services(model, problem)
+    add_baseline_hint(model, problem, services)
     add_capacity(model, problem, resources)
     add_precedence(model, problem, services)
     by_visit = defaultdict(list)

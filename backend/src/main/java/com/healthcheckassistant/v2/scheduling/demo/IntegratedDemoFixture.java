@@ -8,6 +8,7 @@ import com.healthcheckassistant.v2.scheduling.contract.DynamicReplanFlow;
 import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractHashes;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -17,7 +18,53 @@ import java.util.Locale;
 import java.util.Map;
 
 final class IntegratedDemoFixture {
+    /**
+     * Bundled synthetic cohorts. Budgets are explicit ceilings: the solver wall time is passed to CP-SAT and the
+     * Java subprocess budget adds a fixed transport margin. FEASIBLE is accepted only for multi-visit cohorts and
+     * only after the independent Java hard-constraint verification.
+     */
+    enum Cohort {
+        SINGLE("integrated-workflow", 1, 3, 3, 5),
+        COHORT_10("integrated-cohort-10", 10, 3, 5, 5),
+        SCALE_10("integrated-scale-010", 10, 5, 8, 5),
+        SCALE_30("integrated-scale-030", 30, 5, 8, 10),
+        SCALE_50("integrated-scale-050", 50, 5, 8, 20),
+        // With the baseline warm start, 10 s replans gave the same verified result as 30 s on the reference machine.
+        SCALE_100("integrated-scale-100", 100, 5, 8, 10);
+
+        static final Duration TRANSPORT_MARGIN = Duration.ofSeconds(15);
+        final String fixture;
+        final int visits;
+        final int minExams;
+        final int maxExams;
+        final int replanWallSec;
+
+        Cohort(String fixture, int visits, int minExams, int maxExams, int replanWallSec) {
+            this.fixture = fixture;
+            this.visits = visits;
+            this.minExams = minExams;
+            this.maxExams = maxExams;
+            this.replanWallSec = replanWallSec;
+        }
+
+        boolean multiVisit() { return this != SINGLE; }
+
+        /** Operator choice of the demo size. 10 keeps the original ten-person fixture. */
+        static Cohort forDemo(int visits) {
+            return switch (visits) {
+                case 1 -> SINGLE;
+                case 10 -> COHORT_10;
+                case 30 -> SCALE_30;
+                case 50 -> SCALE_50;
+                case 100 -> SCALE_100;
+                default -> throw new IllegalArgumentException("Unsupported integrated demo cohort size");
+            };
+        }
+    }
+
     static final String PATIENT_NAME = "合成受檢者";
+    private static final List<String> EXAM_NAMES = List.of("抽血", "視力", "身高體重", "血壓", "心電圖", "影像檢查",
+            "超音波", "聽力", "尿液", "骨密度");
     static final String STRATEGY = "MIN_MAKESPAN";
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssXXX");
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -30,10 +77,13 @@ final class IntegratedDemoFixture {
     record Slot(String taskId, String offeringId, int startSec, int endSec) {}
     record Completion(Slot slot, int completedSec) {}
 
-    record Visit(String id, String patientId, String name, List<ExamEntry> exams) {}
+    record Visit(String id, String patientId, String name, List<ExamEntry> exams, List<ExamEntry> declined) {}
 
     final DemoScenarioCatalog.Scenario initial;
+    final Cohort size;
     final boolean cohort;
+    final int initialWallSec;
+    final int selectedCount;
     private final JsonNode payload;
     final String sessionId;
     final OffsetDateTime epoch;
@@ -45,22 +95,38 @@ final class IntegratedDemoFixture {
     private final Map<String, Exam> exams = new LinkedHashMap<>();
 
     IntegratedDemoFixture(boolean cohort) {
-        this.cohort = cohort;
-        initial = DemoScenarioCatalog.load(cohort ? "integrated-cohort-10" : "integrated-workflow",
-                "三角色整合展示", "合成健檢場次");
+        this(cohort ? Cohort.COHORT_10 : Cohort.SINGLE);
+    }
+
+    IntegratedDemoFixture(Cohort size) {
+        this.size = size;
+        this.cohort = size.multiVisit();
+        initial = DemoScenarioCatalog.load(size.fixture, "三角色整合展示", "合成健檢場次",
+                DemoScenarioCatalog.Limits.INTEGRATED);
         payload = initial.input().path("payload");
         sessionId = payload.at("/session/sessionId").asText();
         epoch = OffsetDateTime.parse(payload.at("/time/epochAt").asText());
         horizon = payload.at("/time/horizonSec").asInt();
-        if (initial.visits().size() != (cohort ? 10 : 1)) {
+        initialWallSec = payload.at("/run/solverLimits/wallTimeSec").asInt();
+        if (initial.visits().size() != size.visits) {
             throw new IllegalStateException("Wrong integrated fixture cohort size");
         }
         if (cohort) {
-            String[] names = {"抽血", "視力", "身高體重", "血壓", "心電圖", "影像檢查", "超音波", "聽力"};
-            for (int i = 0; i < names.length; i++) {
-                String suffix = String.format(Locale.ROOT, "%03d", i + 1);
-                stations.put(Integer.toString(300 + i), new Station("S" + suffix, "合成" + names[i] + "站"));
-                exams.put(Integer.toString(200 + i), new Exam("E" + suffix, names[i]));
+            for (var row : payload.path("exams")) {
+                int index = Integer.parseInt(row.path("examDefId").asText()) - 200;
+                exams.put(row.path("examDefId").asText(), new Exam(String.format(Locale.ROOT, "E%03d", index + 1),
+                        EXAM_NAMES.get(index)));
+            }
+            var lanes = new LinkedHashMap<String, Integer>();
+            payload.path("offerings").forEach(row -> lanes.merge(row.path("examDefId").asText(), 1, Integer::sum));
+            var lane = new LinkedHashMap<String, Integer>();
+            for (var row : payload.path("offerings")) {
+                String examDef = row.path("examDefId").asText();
+                int number = lane.merge(examDef, 1, Integer::sum);
+                String suffix = lanes.get(examDef) > 1 ? " " + (char) ('A' + number - 1) : "";
+                stations.put(row.path("checkpointId").asText(), new Station(
+                        String.format(Locale.ROOT, "S%03d", stations.size() + 1),
+                        "合成" + exams.get(examDef).name() + "站" + suffix));
             }
         } else {
             stations.put("6", new Station("S001", "合成 A 站"));
@@ -74,21 +140,27 @@ final class IntegratedDemoFixture {
             String id = row.path("visitId").asText();
             String suffix = String.format(Locale.ROOT, "%03d", byId.size() + 1);
             var entries = new ArrayList<ExamEntry>();
+            var declined = new ArrayList<ExamEntry>();
             for (var task : payload.path("tasks")) {
                 if (!id.equals(task.path("visitId").asText())) continue;
                 String taskId = task.path("taskId").asText();
                 var exam = exam(taskId);
-                entries.add(new ExamEntry(taskId, exam.id(), exam.name()));
+                (selected(task) ? entries : declined).add(new ExamEntry(taskId, exam.id(), exam.name()));
             }
-            if ((!cohort && entries.size() != 3) || (cohort && (entries.size() < 3 || entries.size() > 5))) {
+            if (entries.size() < size.minExams || entries.size() > size.maxExams) {
                 throw new IllegalStateException("Wrong number of exams in the integrated fixture");
             }
             var visit = new Visit(id, "P" + suffix, cohort ? PATIENT_NAME + " " + suffix : PATIENT_NAME,
-                    List.copyOf(entries));
+                    List.copyOf(entries), List.copyOf(declined));
             byId.put(id, visit);
             byPatient.put(visit.patientId(), visit);
         }
         visits = List.copyOf(byId.values());
+        selectedCount = visits.stream().mapToInt(visit -> visit.exams().size()).sum();
+    }
+
+    private static boolean selected(JsonNode task) {
+        return "SELECTED".equals(task.path("selectionDecision").asText());
     }
 
     String timestamp(int seconds) { return epoch.plusSeconds(seconds).format(TIMESTAMP); }
@@ -147,11 +219,15 @@ final class IntegratedDemoFixture {
         var tasks = facts.putArray("tasks");
         for (var task : payload.path("tasks")) {
             String id = task.path("taskId").asText();
-            var target = tasks.addObject().put("status", completed.containsKey(id) ? "COMPLETED" : "PENDING")
+            boolean chosen = selected(task);
+            // A declined optional exam stays visible to the dynamic contract as an unselected, never-started
+            // occurrence: NOT_SELECTED tasks get no candidate, baseline slot or execution history.
+            var target = tasks.addObject()
+                    .put("status", chosen && completed.containsKey(id) ? "COMPLETED" : "PENDING")
                     .put("occurrenceNo", task.path("occurrenceNo").asInt())
-                    .put("earliestSec", task.path("earliestStartSec").asInt());
-            copy(target, task, "taskId", "visitId", "examDefId", "variantCode", "required", "selectionDecision",
-                    "latestEndSec");
+                    .put("earliestSec", task.path("earliestStartSec").asInt())
+                    .put("selectionDecision", chosen ? "SELECTED" : "NOT_SELECTED");
+            copy(target, task, "taskId", "visitId", "examDefId", "variantCode", "required", "latestEndSec");
         }
 
         var observations = facts.putObject("observations");
@@ -212,7 +288,8 @@ final class IntegratedDemoFixture {
 
         var execution = draft.putObject("run").put("runId", run).put("parentRunId", baselineRun);
         execution.putArray("capabilities").add("DYNAMIC_REPLAN");
-        execution.putObject("solverLimits").put("wallTimeSec", 5).put("numWorkers", 1).put("randomSeed", 7);
+        execution.putObject("solverLimits").put("wallTimeSec", size.replanWallSec).put("numWorkers", 1)
+                .put("randomSeed", 7);
         draft.putObject("objectivePolicy").put("acceptFeasible", cohort).putObject("visitDueSec");
         draft.putArray("effectiveOfferWindows");
         draft.putArray("candidates");

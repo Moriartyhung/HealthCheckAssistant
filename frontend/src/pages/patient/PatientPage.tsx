@@ -75,7 +75,10 @@ export function PatientPage() {
           <CardHeader><div className="flex items-center justify-between gap-4">
             <CardTitle>{data.patientName}</CardTitle><Badge variant="secondary">{data.patientId}</Badge>
           </div></CardHeader>
-          <CardContent><ProgressSummary completed={data.completedCount} total={data.totalCount}/></CardContent>
+          <CardContent><ProgressSummary completed={data.completedCount} total={data.totalCount}/>
+            {person?.declinedOptional?.length ? <p className="hint">選做項目（未選，不排入）：
+              {person.declinedOptional.map(exam => exam.examName).join('、')}</p> : null}
+          </CardContent>
         </Card>
         <Card className="next-station" role="region" aria-label="下一站建議">
           <CardHeader><CardTitle>下一站建議</CardTitle></CardHeader>

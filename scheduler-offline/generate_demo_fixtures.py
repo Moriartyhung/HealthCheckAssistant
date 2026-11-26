@@ -11,11 +11,12 @@ BACKEND = ROOT / "backend"
 DESTINATION = BACKEND / "src/main/resources/scheduler-demo-fixtures"
 DUE_SEC = 2700
 BUDGET_SEC = 5
+INTEGRATED_DUE_SEC = 7200
 
 
 def fixtures():
     sys.path.insert(0, str(BACKEND / "src/test/benchmark"))
-    from benchmark import VERSION, generate, read_json
+    from benchmark import INTEGRATED_SIZES, VERSION, generate, generate_integrated, read_json
     from hc_sched.v02.canonical import input_hash
 
     if VERSION != "SYN-BENCH-R1":
@@ -37,6 +38,16 @@ def fixtures():
             if task["selectionDecision"] == "SELECTED"
         }
         yield name, {"input": envelope, "visitDueSec": due}
+
+    # Integrated R2 scale fixtures: five to eight required exams per visit on shared capacity.
+    for size in sorted(INTEGRATED_SIZES):
+        envelope = generate_integrated(template, size)
+        due = {
+            task["visitId"]: INTEGRATED_DUE_SEC
+            for task in envelope["payload"]["tasks"]
+            if task["selectionDecision"] == "SELECTED"
+        }
+        yield f"integrated-scale-{size:03}", {"input": envelope, "visitDueSec": due}
 
 
 def main():

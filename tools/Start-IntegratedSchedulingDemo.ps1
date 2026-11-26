@@ -3,7 +3,9 @@ param(
     [Parameter(Mandatory)]
     [string]$Python,
     [string]$JavaHome = $env:JAVA_HOME,
-    [switch]$SinglePatient
+    [switch]$SinglePatient,
+    [ValidateSet(10, 30, 50, 100)]
+    [int]$Cohort = 10
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +36,7 @@ $overrides = @{
     V2_SCHEDULER_DEMO_ENABLED = 'true'
     V2_SCHEDULER_INTEGRATED_ENABLED = 'true'
     V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT = $SinglePatient.IsPresent.ToString().ToLowerInvariant()
+    V2_SCHEDULER_INTEGRATED_COHORT = $Cohort.ToString([Globalization.CultureInfo]::InvariantCulture)
     V2_SCHEDULER_DEMO_PYTHON = $pythonExecutable
     V2_SCHEDULER_DEMO_SCRIPT_DIR = (Join-Path $root 'scheduler-offline')
     V2_SCHEDULER_DEMO_PYTHONPATH = $null

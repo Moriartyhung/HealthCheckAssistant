@@ -170,6 +170,143 @@ def generate(template, scenario, size, budget):
     return envelope
 
 
+
+# Integrated cohort profile R2: each visit has five to eight required exams and one declined optional exam.
+INTEGRATED_VERSION = "SYN-INTEGRATED-R2"
+# visits -> fixed initial CP-SAT wall-time budget. With one deterministic worker the 100-visit model needed about
+# 60 s for its first incumbent on the reference Windows machine, so its ceiling is 90 s.
+INTEGRATED_SIZES = {10: 5, 30: 10, 50: 20, 100: 90}
+# Name, service seconds. The first four exams are required for every synthetic visit.
+INTEGRATED_EXAMS = (("BLOOD", 420), ("VISION", 180), ("BODY", 180), ("PRESSURE", 180), ("ECG", 240),
+                    ("IMAGING", 240), ("ULTRASOUND", 480), ("HEARING", 240), ("URINE", 180), ("BONE", 315))
+INTEGRATED_CORE = (0, 1, 2, 3)
+INTEGRATED_UTILIZATION = 0.45  # target share of the four-hour horizon used by each exam's capacity
+INTEGRATED_STATION_CAPACITY = 3
+
+
+def generate_integrated(template, size):
+    """Deterministic shared-capacity cohort. Optional exams are EXCLUDED because the solver has no trusted
+    selection-evidence port; scheduled tasks are therefore all required."""
+    if size not in INTEGRATED_SIZES:
+        raise ValueError("unsupported integrated cohort size")
+    facts = template["payload"]
+    if facts["dataClass"] != "SYNTHETIC" or facts["executionMode"] != "INITIAL_PENDING_ONLY":
+        raise ValueError("a synthetic INITIAL_PENDING_ONLY fixture is required")
+    rng = random.Random(DATA_SEED + 2 * size)
+    envelope = deepcopy(template)
+    scenario_id = f"{INTEGRATED_VERSION}-COHORT-{size:03}"
+    envelope.update(correlationId=scenario_id, snapshotId=scenario_id)
+    p = envelope["payload"]
+    p["scenarioId"] = scenario_id
+    parents = {key: p["session"][key] for key in ("sessionId", "rulesetId")}
+    epoch = datetime.fromisoformat(p["time"]["epochAt"])
+    p["session"]["endsAt"] = (epoch + timedelta(seconds=HORIZON)).isoformat()
+    p["time"]["horizonSec"] = HORIZON
+    p["run"]["solverLimits"].update(wallTimeSec=INTEGRATED_SIZES[size], numWorkers=1, randomSeed=SOLVER_SEED)
+    p["exams"] = [dict(p["exams"][0], examDefId=str(200 + i), examCode=f"{INTEGRATED_VERSION}-EXAM-{code}",
+                       kind="EXAM") for i, (code, _) in enumerate(INTEGRATED_EXAMS)]
+    catalog_hash = canonical.H(p["exams"])
+    p["ruleset"].update(versionCode=INTEGRATED_VERSION, source=source("CATALOG", p["exams"]))
+    p["locations"] = [dict(locationId=str(10 + i), rulesetId=parents["rulesetId"]) for i in range(4)]
+    templates = dict(visit=p["visits"][0], task=p["tasks"][0])
+    for key in ("stations", "offerings", "capacityWindows", "effectiveOfferWindows",
+                "travelEdges", "visits", "tasks", "candidates", "constraints"):
+        p[key] = []
+
+    # Exam packages are drawn first so station capacity follows the cohort's actual load.
+    packages = []
+    for _ in range(size):
+        extras = rng.sample(range(len(INTEGRATED_CORE), len(INTEGRATED_EXAMS)), rng.randint(1, 4))
+        declined = rng.choice([i for i in range(len(INTEGRATED_CORE), len(INTEGRATED_EXAMS)) if i not in extras])
+        selected = [*INTEGRATED_CORE, *sorted(extras)]
+        packages.append((selected, declined))
+    load = Counter()
+    for selected, _ in packages:
+        for exam in selected:
+            load[exam] += INTEGRATED_EXAMS[exam][1]
+
+    checkpoint = 0
+    for exam, (_, duration) in enumerate(INTEGRATED_EXAMS):
+        units = max(1, -(-load[exam] // int(INTEGRATED_UTILIZATION * HORIZON)))
+        lanes = -(-units // INTEGRATED_STATION_CAPACITY)
+        for lane in range(lanes):
+            capacity = units // lanes + (1 if lane < units % lanes else 0)
+            cid, offering, window = str(300 + checkpoint), str(400 + checkpoint), str(500 + checkpoint)
+            station = dict(checkpointId=cid, rulesetId=parents["rulesetId"], locationId=str(10 + exam % 4))
+            fact = dict(offeringId=offering, rulesetId=parents["rulesetId"], examDefId=str(200 + exam),
+                        checkpointId=cid, durationSec=duration, resourceDemand=1, sourceMinutes=None)
+            cap = dict(parents, cpWindowId=window, checkpointId=cid, calRev="1",
+                       startSec=0, endSec=HORIZON, capacity=capacity)
+            p["stations"].append(dict(station, source=source(f"I-STATION-{cid}", station)))
+            p["offerings"].append(dict(fact, source=source(f"I-OFFERING-{offering}", fact)))
+            p["capacityWindows"].append(dict(cap, source=source(f"I-WINDOW-{window}", cap)))
+            p["effectiveOfferWindows"].append(dict(offeringId=offering, windowNo="1", startSec=0,
+                                                   endSec=HORIZON, sourceWindowRefs=[window]))
+            checkpoint += 1
+    p["calendar"]["source"] = source("I-CALENDAR", p["capacityWindows"])
+
+    for i, left in enumerate(p["locations"]):
+        for j, right in enumerate(p["locations"]):
+            seconds = 0 if i == j else 45 + 30 * abs(i - j) + (15 if i > j else 0)
+            tid = str(600 + i * 4 + j)
+            edge = dict(travelId=tid, fromLocationId=left["locationId"], toLocationId=right["locationId"],
+                        mobilityProfile="WALK", selectedSec=seconds, minSec=seconds, maxSec=seconds)
+            p["travelEdges"].append(dict(edge, source=source(f"I-TRAVEL-{tid}", edge)))
+
+    finish_ids = []
+    for i, (selected, declined) in enumerate(packages):
+        visit_id = str(1000 + i)
+        release = i * 30 + rng.randrange(0, 5) * 15
+        location = str(10 + i % 4)
+        order = [*selected, declined]
+        ids = {exam: str(2000 + i * 10 + slot) for slot, exam in enumerate(order)}
+        demand_facts = [{"taskId": ids[exam], "examDefId": str(200 + exam), "required": exam != declined}
+                        for exam in order]
+        observed = dict(locationId=location, atSec=release)
+        demand = dict(source(f"I-DEMAND-{visit_id}", demand_facts), catalogHash=catalog_hash,
+                      policyRef=f"{INTEGRATED_VERSION}-DEMAND", policyHash=canonical.H("SYNTHETIC_PACKAGE"))
+        p["visits"].append(dict(templates["visit"], visitId=visit_id,
+                                subjectRef=f"{INTEGRATED_VERSION}-SUBJECT-{visit_id}", releaseSec=release,
+                                dueSec=HORIZON, initialObservation=dict(observed,
+                                source=source(f"I-OBS-{visit_id}", observed)), demandSource=demand))
+        for fact in demand_facts:
+            chosen = fact["required"]
+            p["tasks"].append(dict(templates["task"], **fact, visitId=visit_id,
+                                   selectionDecision="SELECTED" if chosen else "EXCLUDED",
+                                   earliestStartSec=release, latestEndSec=HORIZON))
+            if not chosen:
+                continue
+            for offer in p["offerings"]:
+                if offer["examDefId"] != fact["examDefId"]:
+                    continue
+                station = next(s for s in p["stations"] if s["checkpointId"] == offer["checkpointId"])
+                p["candidates"].append(dict(
+                    parents, candidateId=str(5000 + len(p["candidates"])), runId=p["run"]["runId"],
+                    taskId=fact["taskId"], visitId=visit_id, examDefId=fact["examDefId"],
+                    offeringId=offer["offeringId"], checkpointId=station["checkpointId"],
+                    locationId=station["locationId"], windowNo="1", earliestSec=release, latestEndSec=HORIZON,
+                    durationSec=offer["durationSec"], resourceDemand=offer["resourceDemand"]))
+        # Body measurement precedes blood pressure; ECG, when selected, follows blood pressure.
+        for rule, (before, after) in enumerate(((2, 3), (3, 4))):
+            if after not in selected:
+                continue
+            rule_id = str(7000 + 2 * i + rule)
+            fact = dict(constraintId=rule_id, type="PRECEDENCE", strength="HARD", fromTaskId=ids[before],
+                        toTaskId=ids[after], fromAnchor="END", toAnchor="START", minLagSec=30, maxLagSec=None)
+            p["constraints"].append(dict(fact, source=source(f"I-PRECEDENCE-{rule_id}", fact)))
+        finish_ids.append(ids[selected[-1]])
+
+    pref = dict(preferenceId="81", type="END_BY", taskIds=finish_ids, targetSec=HORIZON // 2)
+    p["softPreferences"] = [dict(pref, source=source("I-END-BY", pref))]
+    p["objective"]["policyRef"] = f"{INTEGRATED_VERSION}-OBJECTIVE"
+    p["policies"]["objective"] = source("I-OBJECTIVE", p["objective"])
+    p["policies"]["scheduling"] = source("I-SCHEDULING", dict(generator=INTEGRATED_VERSION,
+                                                              seed=DATA_SEED + 2 * size, visits=size))
+    p["policies"]["travel"] = source("I-TRAVEL", p["travelEdges"])
+    envelope["snapshotHash"] = canonical.snapshot_hash(p)
+    envelope["inputHash"] = canonical.input_hash(envelope)
+    return envelope
+
 def measure_solver(data):
     metrics = {}
 

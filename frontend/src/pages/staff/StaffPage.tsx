@@ -20,6 +20,10 @@ const steps = [
   {title: '確認完成', detail: '完成檢查並同步進度', icon: ShieldCheck},
 ]
 
+function demoPatientHint(ids: string[]) {
+  return ids.length > 10 ? ids[0] + '～' + ids[ids.length - 1] + '（共 ' + ids.length + ' 位）' : ids.join('、')
+}
+
 export function StaffPage() {
   const demo = useIntegratedRole()
   const [patientInput, setPatientInput] = useState('P001')
@@ -101,7 +105,7 @@ export function StaffPage() {
             <div className="avatar">{data.patientName.slice(-1)}</div>
             <div><strong>{data.patientName}</strong><p>{data.patientId} · 已完成 {data.completedCount} / {data.totalCount} 項</p></div>
           </div>}
-          <p className="hint">Demo 病歷號：{demo ? demo.view.patients.map(person => person.patientId).join('、') : 'P001、P002'}</p>
+          <p className="hint">Demo 病歷號：{demo ? demoPatientHint(demo.view.patients.map(person => person.patientId)) : 'P001、P002'}</p>
         </CardContent>
       </Card>
       <Card>

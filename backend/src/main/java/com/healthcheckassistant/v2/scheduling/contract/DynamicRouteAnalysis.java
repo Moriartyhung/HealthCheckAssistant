@@ -16,7 +16,7 @@ import static com.healthcheckassistant.v2.scheduling.contract.DynamicReplanVerif
 public final class DynamicRouteAnalysis {
     public static final String VERSION = "hc-scheduler-dynamic-analysis/0.1";
     private static final String PUBLICATION = "NOT_PUBLISHED";
-    private static final int MAX_REPLY_BYTES = 512_000;
+    private static final int MAX_REPLY_BYTES = DynamicReplanFlow.MAX_BYTES;
     private static final ObjectMapper JSON = new ObjectMapper();
     private final SolverAdapter adapter;
 

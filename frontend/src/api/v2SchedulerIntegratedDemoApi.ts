@@ -27,6 +27,8 @@ export interface IntegratedPatient {
   completedCount: number
   totalCount: number
   exams: IntegratedExam[]
+  /** Optional exams the synthetic visit declined. They are never scheduled. */
+  declinedOptional?: IntegratedExam[]
 }
 
 export interface IntegratedDemoView {
@@ -63,6 +65,8 @@ function patient(value: unknown): value is IntegratedPatient {
   return record(value) && string(value.patientId) && string(value.patientName)
     && integer(value.completedCount) && integer(value.totalCount) && value.completedCount <= value.totalCount
     && Array.isArray(value.exams) && value.exams.length === value.totalCount && value.exams.every(exam)
+    && (value.declinedOptional === undefined || (Array.isArray(value.declinedOptional)
+      && value.declinedOptional.every(exam)))
 }
 
 function assignment(value: unknown): value is IntegratedAssignment {
