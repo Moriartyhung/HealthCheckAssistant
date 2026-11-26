@@ -19,10 +19,10 @@ git switch -c feature/cohort-100
 | --- | --- |
 | `backend/` | Java 17、Spring Boot。V1 Patient／Next／Admin／WS1／WS2；V2 規則、場次與有授權範圍的 Visit／Task 唯讀。Stage 05／06 的 Draft、Python 子程序轉接、獨立 Java 驗算及展示 API 位於 `backend/src/main/java/com/healthcheckassistant/v2/scheduling/`。 |
 | `scheduler-offline/` | Stage 05 策略、動態求解、分析與合成 Fixture 產生器。CP-SAT 初排原型鎖定 `daed618c771807c2d51896226f9ced43f5cca4b9`，取自同一 Repository 的 `feature/v2-ortools-prototype`，套用既有 `stage03b-model.patch`、`stage03c-hooks.patch`。 |
-| `frontend/` | React、TypeScript、Vite、MSW。`/admin`、`/patient`、`/staff` 共用一個 10 人合成場次。管理端進階工具連到 `/admin/v2/scheduler-demo`，獨立分析策略、甘特圖、求解與驗算指標。V2 規則、場次及受檢者作業可由 `/admin/v2`、`/admin/v2/sessions`、`/admin/v2/visits` 直接開啟。 |
+| `frontend/` | React、TypeScript、Vite、MSW。`/admin`、`/patient`、`/staff` 共用一個合成場次（預設 10 人，啟動腳本 `-Cohort 30／50／100` 可切換）。管理端進階工具連到 `/admin/v2/scheduler-demo`，獨立分析策略、甘特圖、求解與驗算指標。V2 規則、場次及受檢者作業可由 `/admin/v2`、`/admin/v2/sessions`、`/admin/v2/visits` 直接開啟。 |
 | `mobile-app/` | `HealthCheckPatientAndroid`（`com.healthcheck.patient`）及 `HealthCheckStaffAndroid`（`com.healthcheck.staff`）。各自獨立 Gradle／Kotlin／Compose 專案，Retrofit API 在 `app/src/main/java/` 各自套件內的 `data/api` 與 `v2/data/remote`。 |
 
-10 人功能提交為 `a3c6921`，側欄與管理端入口整理為 `0404a3b`。Stage 06 已有合成端到端四情境及 Java 可信來源唯讀轉接層，正式 Oracle 權威資料接線與受控驗收仍受限。`06D-2`、`06B`、`5D-2` 均為 **BLOCKED**。
+10 人功能提交為 `a3c6921`，側欄與管理端入口整理為 `0404a3b`。100 人整合動態排程在 `feature/cohort-100`（見 A 節）。Stage 06 已有合成端到端四情境及 Java 可信來源唯讀轉接層，正式 Oracle 權威資料接線與受控驗收仍受限。`06D-2`、`06B`、`5D-2` 均為 **BLOCKED**。
 
 ## Windows 安裝及 10 人展示
 
@@ -81,16 +81,84 @@ npm.cmd run build
 Pop-Location
 ~~~
 
-功能基準為 Java 1,340 通過、1 個選用初排 benchmark 跳過，Python 492/492，Stage 05 動態 12/12，Stage 06 合成 4/4，前端 259 通過、1 個實際後端測試預設跳過。該測試可在全新 10 人後端啟動後，以本機展示帳密設定 `HC_SYNTHETIC_ROLES_PORT`（預設 8080）、`HC_SYNTHETIC_ROLES_USER`、`HC_SYNTHETIC_ROLES_PASSWORD` 並於 `frontend/` 執行 `npm.cmd test -- src/pages/integrated/IntegratedDemoWorkspace.test.tsx -t 'reads the real Python'`。測後關閉該終端以清除臨時環境變數。
+功能基準為 Java 1,351 項執行、0 失敗、3 項跳過（1 個選用初排 benchmark，及 2 個須另設 `-Dscheduler.cohort.python` 的實際規模測試，見 A 節），Python 原型 481、Stage 03 1、`scheduler-offline` 14 項全數通過，Stage 05 動態 12/12，Stage 06 合成 4/4，前端 261 通過、1 個實際後端測試預設跳過。該測試可在全新 10 人後端啟動後，以本機展示帳密設定 `HC_SYNTHETIC_ROLES_PORT`（預設 8080）、`HC_SYNTHETIC_ROLES_USER`、`HC_SYNTHETIC_ROLES_PASSWORD` 並於 `frontend/` 執行 `npm.cmd test -- src/pages/integrated/IntegratedDemoWorkspace.test.tsx -t 'reads the real Python'`。測後關閉該終端以清除臨時環境變數。
 
 交接稽核使用從 GitHub 複製的乾淨工作目錄，加入待合併功能提交後，由初始化腳本下載 CPython、匯出原型、安裝套件並重建環境。Java、Python、前端上述基準已驗證。預設 8080 在稽核主機已有服務，因此三角色端到端使用同一隔離設定、另設本機 18080 驗證。兩個 Android Gradle 專案都在 SDK 位置檢查停止，APK、模擬器及真機連線需在安裝 SDK 的環境驗證。
 
-## A. 100 人排程
+## A. 100 人整合動態排程（`feature/cohort-100`，待 PR 合併）
 
-- 現有展示目錄 `DemoScenarioCatalog` 上限 50 位、250 任務、500 候選，動態 `dynamic_contract.py` 的 visits／位置觀測 50、tasks／基準指派／執行歷史 250、候選 500。Java `DynamicReplanFlow` 和展示子程序有 512,000 bytes 的相應輸入／回應門檻。須分別量測原始與 prepared Draft、候選及回應大小，保持 Java／Python 契約相容及超限拒絕。
-- 現有展示單 worker、5 秒求解預算／12 秒 Java 子程序預算。10 人動態展示接受通過 Java 驗算的 `FEASIBLE` 或 `OPTIMAL`，保留單人政策。沒有可用解、驗算拒絕、逾時及過期時不可套用。歷史 100 人／400 任務基準使用不同目標，10、30、60 秒有 Java 接受的 `FEASIBLE`，5 秒案例因 checker 拒絕。100 人每人 5～8 項、完成事件後的全場重排仍待實測。逐次記錄輸入大小、求解／往返時間、狀態、Java 驗算、原因及峰值記憶體。詳見 [既有基準](v2/integration/v2_1_cpsat_benchmark.md)。
-- 重用固定種子生成、初排＋驗算及動態 Draft。站點容量按 offering 的資源需求及開放時窗對全場計算，前置與移動限制應保留。以 `visitId` 與 `taskId`／occurrence 隔離受檢者，WS1 確認碼須綁定受檢者、檢查、站點和計畫版本，WS2 完成只能記一次。
-- 重排使用同場所有未完成需求、每人位置、可用時點、完成歷史、已知固定占用。採用新版前重核基準與觀測 revision。失敗保持已完成紀錄，停止提供舊指引。目前 WS1 只判斷資格，展示逐筆模擬 WS2，沒有多站的實際開始事件。若加入同時在做，須先建模及驗證進行中占用。
+100 位合成受檢者真正參與同一場初排與每次完成後的全場重排：管理端初排 → Java 驗算 → 套用 → 受檢者端下一站與預計時間 → 工作人員端 WS1／WS2 → 完成事件 → Python CP-SAT 重排全場剩餘檢查 → Java 驗算與版本檢查 → 三角色讀同一新版。
+
+### 兩組上限不可混用
+
+| 範圍 | 受檢者 | 任務 | 候選 | 位元組 | 求解時間 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Stage 05 獨立分析頁 `/admin/v2/scheduler-demo`（`DemoScenarioCatalog.Limits.ANALYSIS`、`SchedulerDemoConfiguration.ANALYSIS_LIMITS`） | 50 | 250 | 500 | 512,000（fixture／子程序輸入與輸出） | fixture ≤ 5 秒，子程序 12 秒 |
+| 三角色整合展示初排 fixture（`DemoScenarioCatalog.Limits.INTEGRATED`） | 100 | 800 | 1,000 | 1,200,000（fixture 檔） | fixture ≤ 90 秒 |
+| 動態重排契約 `hc-scheduler-dynamic/0.1`（Java `DynamicReplanFlow.MAX_*`＝Python `dynamic_contract.MAX_*`，由 `DynamicContractLimitsTest` 比對） | 100 | 800 | 2,000 | 2,000,000（Draft 與回覆） | `wallTimeSec` 1～30 秒、`numWorkers` 必須為 1 |
+| 整合展示子程序（`SchedulerDemoConfiguration.INTEGRATED_LIMITS`） | — | — | — | 輸入／輸出各 2,000,000，stderr 32,000 | 見下表 |
+
+超過任一上限一律拒絕（Java `INPUT_INVALID`／fixture 載入失敗、Python `INPUT_INVALID`），由 `IntegratedCohortFixtureTest`、`DynamicContractLimitsTest`、`scheduler-offline/test_dynamic_limits.py` 驗證。地平線仍為 14,400 秒。
+
+### 求解時間預算
+
+| 場次（`-Cohort`） | Fixture | 初排 CP-SAT／Java 子程序上限 | 重排 CP-SAT／Java 子程序上限 |
+| --- | --- | --- | --- |
+| 1（`-SinglePatient`） | `integrated-workflow` | 5／20 秒 | 5／20 秒 |
+| 10（預設） | `integrated-cohort-10` | 5／20 秒 | 5／20 秒 |
+| 30 | `integrated-scale-030` | 10／25 秒 | 10／25 秒 |
+| 50 | `integrated-scale-050` | 20／35 秒 | 20／35 秒 |
+| 100 | `integrated-scale-100` | 90／105 秒 | 10／25 秒 |
+
+Java 子程序上限＝CP-SAT 上限＋固定 15 秒（`IntegratedDemoFixture.Cohort.TRANSPORT_MARGIN`）。初排沿用原型，單一 worker；在參考 Windows 機器上 100 人約 60 秒才有第一個可行解，30 秒為 UNKNOWN，故設 90 秒。重排在待排任務 ≥ 250 時，以上一版已驗算排程整體平移過重排時點作為 CP-SAT hint（`dynamic_replan.WARM_START_MIN_TASKS`）；模型、硬約束與目標不變。無 hint 時 100 人 30 秒為 UNKNOWN，有 hint 時 10 秒與 30 秒結果相同。上限是在參考機器量得，較慢機器可能回 UNKNOWN，此時依下述失敗處理，不會套用。
+
+### FEASIBLE 套用條件與失敗處理
+
+- 初排：只有 Java `OfflineStrategyValidator`（含 `SchedulerIndependentResultValidator` 的跨受檢者站點容量、前置與路徑檢查）通過後才進入 `INITIAL_READY`；`apply` 另須帶相同的候選版本。
+- 重排：多人場次的 `objectivePolicy.acceptFeasible=true`，`OPTIMAL` 或 `FEASIBLE` 皆須通過 `DynamicReplanVerifier`（含 `capacityConflict`）、候選全集比對及基準／觀測 revision 檢查後才換版；單人展示維持只接受 `OPTIMAL`。畫面以「FEASIBLE（可行解，未證明最佳）」標示，不宣稱最佳。
+- 驗算拒絕 `CHECK_FAILED`、Solver 不可用 `SOLVER_ERROR`、逾時 `SOLVER_TIMEOUT`、無解 `INFEASIBLE`／`UNKNOWN`、回覆過期（重排期間版本或觀測 revision 變更）：保留完成紀錄與原版本，不套用、不顯示下一站，WS1 回 `PLAN_NOT_ACTIVE`，管理端可重試。過期版本、錯誤站點、跨受檢者或已使用的確認碼分別回 `STALE_PLAN`、資格不符、`CONFIRMATION_MISMATCH`、`CODE_ALREADY_USED`。
+
+### 合成 Fixture
+
+| 檔案（`backend/src/main/resources/scheduler-demo-fixtures/`） | 大小（bytes） | 受檢者／必要檢查 | 用途 |
+| --- | ---: | --- | --- |
+| `integrated-scale-010.json` | 129,247 | 10／67 | 規模基準的 10 人點（與 30／50／100 同一產生器，供比較） |
+| `integrated-scale-030.json` | 312,936 | 30／192 | `-Cohort 30` 展示及規模基準 |
+| `integrated-scale-050.json` | 535,028 | 50／329 | `-Cohort 50` 展示及規模基準 |
+| `integrated-scale-100.json` | 1,067,367 | 100／632 | `-Cohort 100` 展示、正確性與規模基準 |
+
+來源為 `backend/src/test/benchmark/benchmark.py` 的 `generate_integrated`（`SYN-INTEGRATED-R2`，資料種子 `20261118 + 2 × 人數`），範本為 `shared-contract-fixtures/hc-scheduler-0.2/F01/normal.json`。每人 4 項共同必要檢查加 1～4 項必要加選（5～8 項），另 1 項選做為 `EXCLUDED`：原型沒有可信的選做證據來源，故選做只顯示、不排入；動態 Draft 以 `NOT_SELECTED`、`required=false`、`PENDING` 表示，不產生候選。站點容量依該規模的實際負載以 45% 使用率計算（100 人 12 站共 28 容量，抽血 3 線 3／2／2），前置為身高體重→血壓、血壓→心電圖（若有）。四份檔案皆為固定基準，`generate_demo_fixtures.py --check` 逐位元組比對，不可只刪其一。修改產生器後從 Clone 根目錄重建並檢查：
+
+~~~powershell
+& $python -B .\scheduler-offline\generate_demo_fixtures.py
+& $python -B .\scheduler-offline\generate_demo_fixtures.py --check
+~~~
+
+### 驗證與結果
+
+實際 Python CP-SAT＋Java 驗算的規模測試（不在一般回歸中，約 6 分鐘），結果寫入 `backend/target/cohort-scale-benchmark.jsonl`：
+
+~~~powershell
+Push-Location .\backend
+.\mvnw.cmd -B '-Dtest=IntegratedCohortScaleTest' "-Dscheduler.cohort.python=$python" test
+Pop-Location
+~~~
+
+| 受檢者／項 | 初排（端到端） | 重排 ×3（端到端） | Java | 初排輸入／輸出 bytes | 重排輸入／輸出 bytes |
+| --- | --- | --- | --- | --- | --- |
+| 10／67 | OPTIMAL，1.8 秒 | OPTIMAL，2.0～3.9 秒 | 全數 PASSED | 80,090／14,958 | 約 38,500／12,300 |
+| 30／192 | FEASIBLE，11.5 秒 | FEASIBLE，約 11.4 秒 | 全數 PASSED | 193,426／39,954 | 約 95,000／34,000 |
+| 50／329 | FEASIBLE，21.7 秒 | FEASIBLE，約 21.5 秒 | 全數 PASSED | 329,718／67,267 | 約 162,000／58,000 |
+| 100／632 | FEASIBLE，92.4 秒（CP-SAT 90.0） | FEASIBLE，11.9～12.2 秒 | 全數 PASSED | 656,743／127,967 | 約 317,000／110,600 |
+
+100 人測試另驗證：三次完成來自三位不同受檢者、其他人完成數不變、已完成項不再指派、Draft 含全部 100 人與累計完成紀錄、獨立重算的站點容量／前置／路徑無衝突、竄改結果被 Java 拒絕、Solver 不可用與逾時保留完成並可重試。峰值記憶體及前端每秒輪詢回應大小尚未量得。
+
+### 已知限制
+
+- 100 人只取得 FEASIBLE，與最佳解有差距；目前沒有「最少變動」目標，且展示逐筆完成、沒有進行中狀態，每次重排多數剩餘項目時間會平移（測試中全場完成時間 9,165 → 9,585 秒）。
+- 重排期間（100 人約 12 秒）三角色暫停下一站，WS1／WS2 回 `PLAN_NOT_ACTIVE`。
+- 100 人的 HTTP／瀏覽器層 WS1／WS2 尚未有自動化測試；HTTP 自動測試涵蓋預設 10 人。
+- 合成場次時間基準為 fixture 的 epoch（畫面顯示 00:00 起算）。
 - 保留 `SYNTHETIC / NOT_PUBLISHED`。展示候選、套用與重試只更新本機記憶體。Oracle 正式來源、寫入、發布與封鎖項目需獨立授權驗收。
 
 ## B. Android App 與 API
@@ -113,7 +181,7 @@ APK 在各 App 的 `app/build/outputs/apk/debug/app-debug.apk`。預設 Debug �
 | --- | --- | --- |
 | V1 受檢者 | `GET /api/patients/{patientId}/exams`、`GET /api/patients/{patientId}/next` | Retrofit 已串接這兩個 V1 路徑。用核准的測試服務做真機回歸。 |
 | V1 工作人員 | `POST /api/ws1/check`（JSON `patientId`、`stationId`），`POST /api/ws2/complete`（JSON `code1`） | Retrofit 已串接。純 Web Mock 及 Stage 05 展示後端不提供相同共享資料，不能用 V1 URL 取得整合展示排程。 |
-| 10 人展示 | `GET /api/v2/scheduler-demo/integrated`，同前綴 POST `/initial`、`/apply`、`/ws1`、`/ws2`、`/retry`。請以 `IntegratedDemoController` 與 Web `v2SchedulerIntegratedDemoApi.ts` 為準。WS1 傳 `X-HC-Demo-Patient`、`X-HC-Demo-Station`、`X-HC-Demo-Plan-Version`，WS2 另傳 `X-HC-Demo-Code`。Web 變更需要 `GET /api/v2/scheduler-demo/csrf` 並帶 cookie、CSRF 及符合本機 Origin。 | 兩個 App 尚無整合展示 API 客戶端。先重用既有 DTO 架構與測試替身，另設 Android 合成模式。待核准接線方案後才做跨端連線，保留本機 Web Basic／CSRF、loopback 及正式隔離。 |
+| 整合展示（10／30／50／100 人同一 API） | `GET /api/v2/scheduler-demo/integrated`，同前綴 POST `/initial`、`/apply`、`/ws1`、`/ws2`、`/retry`。請以 `IntegratedDemoController` 與 Web `v2SchedulerIntegratedDemoApi.ts` 為準。WS1 傳 `X-HC-Demo-Patient`、`X-HC-Demo-Station`、`X-HC-Demo-Plan-Version`，WS2 另傳 `X-HC-Demo-Code`。Web 變更需要 `GET /api/v2/scheduler-demo/csrf` 並帶 cookie、CSRF 及符合本機 Origin。 | **兩個 App 目前都沒有接線**，尚無整合展示 API 客戶端。100 人版未改路徑、標頭與認證，只在 `patients[]` 增加可選欄位 `declinedOptional`；100 人時每次回應是全場狀態，行動端輪詢宜另評估依受檢者／站點的唯讀端點。先重用既有 DTO 架構與測試替身，另設 Android 合成模式。待核准接線方案後才做跨端連線，保留本機 Web Basic／CSRF、loopback 及正式隔離。 |
 | 正式 V2 | `GET /api/v2/sessions/{sessionId}/visits`、`GET /api/v2/visits/{visitId}/tasks` 已有受權限／scope 限制的唯讀後端。場次與規則唯讀也已有。Android Retrofit 宣告的 execution 讀取、check-in／queue／start／complete／abort 目前仍未提供相應的正式 HTTP 流程。 | `V2AuthProvider` 缺核定認證時 fail-closed。需要核定 Mobile 認證、受檢者 scope、可信站點身分與後端契約。勿以本機測試帳密代替。 |
 
 ### 模擬器與實體裝置
