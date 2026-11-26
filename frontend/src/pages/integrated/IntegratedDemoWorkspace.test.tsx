@@ -97,7 +97,9 @@ it('shares an applied version across roles and shows the replan after WS2', asyn
   await screen.findByRole('heading', {name:'當日健檢進度'})
   const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
   expect(nav.tabIndex).toBe(0)
-  expect(within(nav).getByRole('link', {name:'排程演算法分析'}).getAttribute('href')).toBe('/admin/v2/scheduler-demo')
+  expect(within(nav).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/staff', '/patient', '/admin'])
+  const tools = screen.getByRole('region', {name:'進階工具'})
+  expect(within(tools).getByRole('link', {name:'排程演算法分析'}).getAttribute('href')).toBe('/admin/v2/scheduler-demo')
   expect(screen.getAllByRole('link', {name:'管理後台'})).toHaveLength(1)
   expect(within(nav).getByRole('link', {name:'管理後台'}).getAttribute('aria-current')).toBe('page')
   expect(within(nav).getByRole('link', {name:'管理後台'}).getAttribute('href')).toBe('/admin')
@@ -141,6 +143,18 @@ it('shares an applied version across roles and shows the replan after WS2', asyn
   expect(row.textContent).toContain('1 / 3')
   expect(screen.getByText('version-2')).toBeTruthy()
   expect(screen.getByText(/SYNTHETIC \/ NOT_PUBLISHED/)).toBeTruthy()
+})
+
+it('opens the existing analysis page from the admin advanced tools', async () => {
+  const {user, open, connect} = setup()
+  open('/admin')
+  await connect()
+  const tools = await screen.findByRole('region', {name:'進階工具'})
+  await user.click(within(tools).getByRole('link', {name:'排程演算法分析'}))
+  expect(await screen.findByRole('heading', {name:'排程演算法分析'})).toBeTruthy()
+  expect(screen.getByLabelText('目前網址').textContent).toBe('/admin/v2/scheduler-demo')
+  const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
+  expect(within(nav).getByRole('link', {name:'管理後台'}).getAttribute('aria-current')).toBe('page')
 })
 
 it('hides previous assignments after a failed replan and preserves completion', async () => {

@@ -112,10 +112,11 @@ it('is not routed or linked unless the demo mode is explicitly enabled', () => {
   expect(fetchSpy).not.toHaveBeenCalled()
 }, SLOW)
 
-it('adds the V2 Demo navigation and lazy route in demo mode while keeping existing links', async () => {
+it('keeps the lazy V2 Demo route accessible in demo mode with only roles in the sidebar', async () => {
   vi.stubEnv('VITE_USE_MSW', 'true'); vi.stubEnv('VITE_V2_DEMO', 'true')
   render(<MemoryRouter initialEntries={['/demo/v2']}><App/></MemoryRouter>)
   await screen.findByRole('heading', {name: '場次：DEMO-DRAFT'})
-  for (const path of ['/staff', '/patient', '/admin', '/admin/v2', '/admin/v2/sessions', '/demo/v2']) expect(document.querySelector(`a[href="${path}"]`)).toBeTruthy()
+  const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
+  expect(Array.from(nav.querySelectorAll('a'), link => link.getAttribute('href'))).toEqual(['/staff', '/patient', '/admin'])
   expect(fetchSpy).not.toHaveBeenCalled()
 }, SLOW)

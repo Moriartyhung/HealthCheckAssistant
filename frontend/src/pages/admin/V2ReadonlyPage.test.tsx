@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { App } from '../../App'
@@ -17,7 +17,7 @@ async function login(draft=true) {
   await user.click(screen.getByRole('button',{name:'連線並查詢'}))
   return user
 }
-it('adds an independent V2 read-only route without replacing V1 navigation', async () => {
+it('keeps V2 rules directly accessible with only roles in the sidebar', () => {
   vi.stubGlobal('fetch', vi.fn())
   render(<MemoryRouter initialEntries={['/admin/v2']}><App/></MemoryRouter>)
   expect(screen.getByRole('heading', {name:'V2 規則查閱'})).toBeTruthy()
@@ -25,8 +25,9 @@ it('adds an independent V2 read-only route without replacing V1 navigation', asy
   expect(screen.getByRole('link', {name:'受檢者'}).getAttribute('href')).toBe('/patient')
   expect(screen.getByRole('link', {name:'管理後台'}).getAttribute('href')).toBe('/admin')
   expect(fetch).not.toHaveBeenCalled()
-  expect(screen.getByRole('link',{name:/V2規則查閱/}).getAttribute('aria-current')).toBe('page')
-  expect(screen.getByRole('link',{name:'管理後台'}).getAttribute('aria-current')).toBeNull()
+  const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
+  expect(within(nav).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/staff', '/patient', '/admin'])
+  expect(within(nav).getByRole('link',{name:'管理後台'}).getAttribute('aria-current')).toBe('page')
 })
 it('loads eight GET resources, exact teacher counts, DRAFT warning and preserved string IDs',async()=>{
   render(<V2ReadonlyPage/>); const user=await login()

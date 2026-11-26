@@ -16,10 +16,11 @@ async function login() {
   await user.click(screen.getByRole('button', {name:'連線並查詢場次'}))
   return user
 }
-it('adds independent navigation without fetching or replacing existing routes', () => {
+it('keeps the direct sessions route without a sidebar entry or an automatic request', () => {
   render(<MemoryRouter initialEntries={['/admin/v2/sessions']}><App/></MemoryRouter>)
   expect(screen.getByRole('heading', {name:'V2 場次查閱'})).toBeTruthy()
-  for (const path of ['/staff','/patient','/admin','/admin/v2','/admin/v2/sessions']) expect(document.querySelector(`a[href="${path}"]`)).toBeTruthy()
+  const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
+  expect(Array.from(nav.querySelectorAll('a'), link => link.getAttribute('href'))).toEqual(['/staff', '/patient', '/admin'])
   expect(fetch).not.toHaveBeenCalled()
 })
 it('loads list, detail and readiness, marks LIVE DRAFT as unopened and leaves unknown times empty', async () => {
