@@ -59,7 +59,9 @@ class IntegratedDemoController {
     @PostMapping("/ws2")
     ResponseEntity<Ws2CompleteResponse> complete(HttpServletRequest request) {
         bodyless(request);
-        return ok(demo.getObject().complete(required(request, "X-HC-Demo-Code", ID)));
+        return ok(demo.getObject().complete(required(request, "X-HC-Demo-Code", ID),
+                required(request, "X-HC-Demo-Patient", ID), required(request, "X-HC-Demo-Station", ID),
+                required(request, VERSION, ID)));
     }
 
     @PostMapping("/retry")

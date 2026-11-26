@@ -6,22 +6,23 @@ import {MemoryRouter, useLocation} from 'react-router-dom'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {App} from '../../App'
 
-const first = {taskId:'T1', occurrenceNo:1, offeringId:'O1', examId:'E1', examName:'胸部 X 光',
+const first = {patientId:'P001', taskId:'T1', occurrenceNo:1, offeringId:'O1', examId:'E1', examName:'胸部 X 光',
   stationId:'S002', stationName:'X 光站', startSec:30, endSec:50}
 const second = {...first, taskId:'T2', offeringId:'O2', examId:'E2', examName:'血液檢查',
   stationId:'S001', stationName:'抽血站', startSec:65, endSec:85}
 const third = {...second, taskId:'T3', offeringId:'O3', examId:'E3', examName:'心電圖', startSec:120, endSec:140}
-const fixture = {dataClass:'SYNTHETIC', publicationStatus:'NOT_PUBLISHED', patientId:'P001', patientName:'合成受檢甲',
+const person = {patientId:'P001', patientName:'合成受檢甲', completedCount:0, totalCount:3,
+  exams:[first, second, third].map(({taskId, examId, examName}) => ({taskId, examId, examName}))}
+const fixture = {dataClass:'SYNTHETIC', publicationStatus:'NOT_PUBLISHED',
   epochAt:'2026-11-21T08:00:00+08:00', status:'NEW', errorCode:null, planVersion:null, candidateVersion:null,
   completedCount:0, totalCount:3, stations:[{id:'S002', name:'X 光站'}, {id:'S001', name:'抽血站'}],
-  exams:[first, second, third].map(({taskId, examId, examName}) => ({taskId, examId, examName})),
-  assignments:[], candidate:[], completed:[], solverStatus:null, javaValidation:null}
+  patients:[person], assignments:[], candidate:[], completed:[], solverStatus:null, javaValidation:null}
 const prefix = '/api/v2/scheduler-demo'
 const initial = {...fixture, status:'INITIAL_READY', candidateVersion:'version-1', candidate:[first, second, third],
   solverStatus:'OPTIMAL', javaValidation:'PASSED'}
 const applied = {...initial, status:'ACTIVE', planVersion:'version-1', candidateVersion:null,
   assignments:[first, second, third], candidate:[]}
-const completed = {...applied, planVersion:'version-2', completedCount:1, assignments:[{...second, startSec:95, endSec:115}, third],
+const completed = {...applied, planVersion:'version-2', completedCount:1, patients:[{...person, completedCount:1}], assignments:[{...second, startSec:95, endSec:115}, third],
   completed:[{assignment:first, completedSec:65}]}
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
@@ -63,6 +64,9 @@ function setup() {
         return Response.json({allowed:true, message:'可以進行檢查', examName:'胸部 X 光', remainingExams:[], code1:'CODE-ONE'})
       case prefix + '/integrated/ws2':
         expect(headers.get('X-HC-Demo-Code')).toBe('CODE-ONE')
+        expect(headers.get('X-HC-Demo-Patient')).toBe('P001')
+        expect(headers.get('X-HC-Demo-Station')).toBe('S002')
+        expect(headers.get('X-HC-Demo-Plan-Version')).toBe('version-1')
         view = afterComplete
         return Response.json({success:true, message:'已完成'})
       default: throw Error('Unexpected integrated demo request ' + url)
@@ -268,8 +272,8 @@ it.skipIf(!process.env.HC_SYNTHETIC_ROLES_PORT)('reads the real Python replan on
   await user.type(await screen.findByLabelText('測試帳號'), username)
   await user.type(screen.getByLabelText('測試密碼'), password)
   await user.click(screen.getByRole('button', {name:'連線至展示服務'}))
-  await user.click(await screen.findByRole('button', {name:'產生初始排程'}))
-  const apply = await screen.findByRole<HTMLButtonElement>('button', {name:'套用於本次展示'}, {timeout:18_000})
+  await user.click(await screen.findByRole('button', {name:'產生初始排程'}, {timeout:10_000}).catch(reportFailure))
+  const apply = await screen.findByRole<HTMLButtonElement>('button', {name:'套用於本次展示'}, {timeout:18_000}).catch(reportFailure)
   await waitFor(() => expect(apply.disabled).toBe(false), {timeout:5_000})
   await user.click(apply)
   await screen.findByText('展示排程已套用', {}, {timeout:8_000}).catch(reportFailure)
@@ -277,28 +281,82 @@ it.skipIf(!process.env.HC_SYNTHETIC_ROLES_PORT)('reads the real Python replan on
   const initialVersion = version()
   const go = (name: string) => user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name}))
 
-  await go('受檢者')
+  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11)
   const next = () => screen.getByRole('region', {name:'下一站建議'})
-  expect(within(next()).getByText('合成 A 站')).toBeTruthy()
-  expect(version()).toBe(initialVersion)
+  async function selectPatient(id: string) {
+    await user.selectOptions(screen.getByLabelText('合成受檢者代碼'), id)
+    await user.click(screen.getByRole('button', {name:'查看進度'}))
+  }
+  async function runVisit(id: string, fromVersion: string | undefined) {
+    await go('受檢者')
+    await selectPatient(id)
+    const detail = await within(next()).findByText(/· S[0-9]{3}$/, {}, {timeout:8_000})
+    const station = detail.textContent?.match(/S[0-9]{3}$/)?.[0]
+    if (!station) throw new Error('Missing verified station')
+    expect(version()).toBe(fromVersion)
+    await go('工作人員')
+    await user.clear(screen.getByLabelText('病歷號'))
+    await user.type(screen.getByLabelText('病歷號'), id)
+    await user.click(screen.getByRole('button', {name:'查詢'}))
+    await user.type(screen.getByLabelText('站點代碼'), station)
+    expect(within(screen.getByRole('region', {name:'站點安排'})).getAllByText(id).length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('button', {name:'判斷是否可進行檢查'}))
+    await user.click(await screen.findByRole('button', {name:'確定完成此站點'}, {timeout:12_000}).catch(reportFailure))
+    await waitFor(() => expect(version()).not.toBe(fromVersion), {timeout:18_000}).catch(reportFailure)
+    return version()
+  }
 
-  await go('工作人員')
-  await user.type(screen.getByLabelText('站點代碼'), 'S001')
-  await user.click(screen.getByRole('button', {name:'判斷是否可進行檢查'}))
-  await user.click(await screen.findByRole('button', {name:'確定完成此站點'}, {timeout:12_000}).catch(reportFailure))
-  await go('受檢者')
-  await within(next()).findByText('合成 B 站', {}, {timeout:18_000}).catch(reportFailure)
-  const revisedVersion = version()
-  expect(revisedVersion).not.toBe(initialVersion)
-  expect(within(screen.getByRole('region', {name:'已完成項目'})).getByText('抽血')).toBeTruthy()
-
-  await go('工作人員')
-  await user.type(screen.getByLabelText('站點代碼'), 'S002')
-  expect(within(screen.getByRole('region', {name:'站點安排'})).getByText('影像檢查')).toBeTruthy()
-  expect(version()).toBe(revisedVersion)
-
+  const firstRevision = await runVisit('P001', initialVersion)
   await go('管理後台')
-  expect(within(screen.getByRole('table')).getByRole('row', {name:/P001/}).textContent).toContain('1 / 3')
-  expect(screen.getByText(/Java 驗算 PASSED · Solver OPTIMAL/)).toBeTruthy()
-  expect(version()).toBe(revisedVersion)
+  const patientRow = (id: string) => within(screen.getByRole('table')).getByRole('row', {name:new RegExp(id)})
+  expect(patientRow('P001').textContent).toContain('1 / 3')
+  expect(patientRow('P002').textContent).toContain('0 / 4')
+  const secondRevision = await runVisit('P002', firstRevision)
+  await go('受檢者')
+  await selectPatient('P002')
+  expect(within(screen.getByRole('region', {name:'已完成項目'})).getByText(/完成於/)).toBeTruthy()
+  await go('管理後台')
+  expect(patientRow('P001').textContent).toContain('1 / 3')
+  expect(patientRow('P002').textContent).toContain('1 / 4')
+  expect(patientRow('P003').textContent).toContain('0 / 5')
+  expect(screen.getByText(/Java 驗算 PASSED · Solver (OPTIMAL|FEASIBLE)/)).toBeTruthy()
+  expect(version()).toBe(secondRevision)
 }, 45_000)
+
+it('keeps the selected patient’s next station and completed exams separate while showing a shared station queue', async () => {
+  const {user, open, connect, setView} = setup()
+  const otherFirst = {...first, patientId:'P002', taskId:'B1', examName:'合成聽力檢查', startSec:65, endSec:85}
+  const otherSecond = {...second, patientId:'P002', taskId:'B2', examName:'合成視力檢查', startSec:140, endSec:160}
+  const otherThird = {...third, patientId:'P002', taskId:'B3', examName:'合成血壓檢查', startSec:190, endSec:210}
+  const other = {...person, patientId:'P002', patientName:'合成受檢乙', exams:[otherFirst, otherSecond, otherThird]}
+  setView({...completed, patients:[completed.patients[0], other], totalCount:6,
+    assignments:[otherFirst, ...completed.assignments, otherSecond, otherThird]})
+  open('/patient')
+  await connect()
+  await screen.findByText('合成受檢甲')
+  expect(within(screen.getByRole('region', {name:'下一站建議'})).getByText('抽血站')).toBeTruthy()
+  expect(screen.queryByText('合成聽力檢查')).toBeNull()
+  await user.selectOptions(screen.getByLabelText('合成受檢者代碼'), 'P002')
+  await user.click(screen.getByRole('button', {name:'查看進度'}))
+  expect(await screen.findByText('合成受檢乙')).toBeTruthy()
+  expect(within(screen.getByRole('region', {name:'下一站建議'})).getByText(/合成聽力檢查/)).toBeTruthy()
+  expect(within(screen.getByRole('region', {name:'已完成項目'})).getByText('尚無已完成項目')).toBeTruthy()
+  const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
+  await user.click(within(nav).getByRole('link', {name:'工作人員'}))
+  await user.type(screen.getByLabelText('站點代碼'), 'S001')
+  const queue = within(screen.getByRole('region', {name:'站點安排'}))
+  expect(queue.getAllByText('P001').length).toBeGreaterThan(0)
+  expect(queue.getAllByText('P002').length).toBeGreaterThan(0)
+  await user.click(within(nav).getByRole('link', {name:'管理後台'}))
+  expect(screen.getByRole('row', {name:/P001/}).textContent).toContain('1 / 3')
+  expect(screen.getByRole('row', {name:/P002/}).textContent).toContain('0 / 3')
+})
+
+it('rejects an assignment attributed to the wrong patient', async () => {
+  const {open, connect, setView} = setup()
+  setView({...applied, assignments:[{...first, patientId:'P002'}, second, third]})
+  open('/patient')
+  await connect()
+  expect((await screen.findByRole('alert')).textContent).toContain('排程服務傳回無效的資料')
+  expect(screen.queryByText('version-1')).toBeNull()
+})

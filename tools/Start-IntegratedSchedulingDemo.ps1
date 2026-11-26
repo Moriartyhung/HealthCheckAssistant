@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)]
     [string]$Python,
-    [string]$JavaHome = 'C:\Program Files\Java\jdk-17'
+    [string]$JavaHome = 'C:\Program Files\Java\jdk-17',
+    [switch]$SinglePatient
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,6 +29,7 @@ $overrides = @{
     V2_TEST_PASSWORD = [System.Net.NetworkCredential]::new('', $password).Password
     V2_SCHEDULER_DEMO_ENABLED = 'true'
     V2_SCHEDULER_INTEGRATED_ENABLED = 'true'
+    V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT = $SinglePatient.IsPresent.ToString().ToLowerInvariant()
     V2_SCHEDULER_DEMO_PYTHON = $pythonExecutable
     V2_SCHEDULER_DEMO_SCRIPT_DIR = (Join-Path $root 'scheduler-offline')
     V2_SCHEDULER_DEMO_PYTHONPATH = $null

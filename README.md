@@ -210,20 +210,22 @@ Java 唯一跳過的是選用的 `SyntheticCpsatBenchmarkTest`。示範命令連
 後端 PowerShell，設定並記住本機展示用帳密：
 
 ```powershell
-Set-Location -LiteralPath 'D:\HealthCheckAssistant_V1_Latest\v2-stage06-trusted-read'
+Set-Location -LiteralPath 'D:\HealthCheckAssistant_V1_Latest\v2-stage06-cohort-demo'
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Start-IntegratedSchedulingDemo.ps1 -Python 'D:\HealthCheckAssistant_V1_Latest\v2-local-review\backend\target\stage03c\python314\python.exe'
 ```
 
 前端 PowerShell，先停止正在使用 5173 的 Vite：
 
 ```powershell
-Set-Location -LiteralPath 'D:\HealthCheckAssistant_V1_Latest\v2-stage06-trusted-read\frontend'
+Set-Location -LiteralPath 'D:\HealthCheckAssistant_V1_Latest\v2-stage06-cohort-demo\frontend'
 $env:VITE_USE_MSW = 'false'
 $env:VITE_API_BASE_URL = ''
 $env:VITE_SCHEDULER_INTEGRATED_ENABLED = 'true'
 npm.cmd run dev
 ```
 
-開啟 [管理端](http://127.0.0.1:5173/admin)，輸入後端的本機展示帳密。使用左側導覽（小螢幕在底部）切到 [受檢者端](http://127.0.0.1:5173/patient) 與 [工作人員端](http://127.0.0.1:5173/staff)。舊的 /demo/integrated/* 網址會導向原角色頁。管理端產生初排並套用於本次展示。切到受檢者查看下一站與預計時間，再切到工作人員完成該站的 WS1／WS2。每次完成使用固定的合成時計，模擬較原排程晚 15 秒，再用實際 Python CP-SAT 重排剩餘檢查。三端共用相同進度與排程版本，中途失敗可由管理端重試重排。
+開啟 [管理端](http://127.0.0.1:5173/admin)，輸入後端的本機展示帳密。使用左側導覽（小螢幕在底部）切到 [受檢者端](http://127.0.0.1:5173/patient) 與 [工作人員端](http://127.0.0.1:5173/staff)。舊的 /demo/integrated/* 網址會導向原角色頁。管理端會看到 P001～P010 共 10 人。按「產生初始排程」，確認 Java 驗算通過後按「套用於本次展示」。用「篩選站點」選 S001，可查看容量為一的共用抽血站安排。切到受檢者端選擇代碼並查看個人下一站與預計時間，再切到工作人員端，以該代碼及目前下一站執行 WS1／WS2。等新版套用後，選另一位受檢者並依新版的下一站重做一次。回管理端確認兩位受檢者各完成一項，其餘人的完成數維持原值。
+
+多人展示按已驗算指派的結束時間模擬 WS2 完成。WS1 僅判斷資格，展示逐筆接受完成事件。每次完成以原進度和全場剩餘檢查呼叫實際 Python CP-SAT。求解策略為 MIN_MAKESPAN。多人展示可接受 FEASIBLE，但 Java 硬約束驗算及基準版本檢查均通過後才更新三端。重排期間或失敗時暫停下一站指引，管理端可重試並保留已完成紀錄。啟動腳本加上 `-SinglePatient` 可切回單人三項檢查展示，其固定時計仍模擬較原排程晚 15 秒。
 
 後端開關為 `V2_SCHEDULER_INTEGRATED_ENABLED=true`，同時受 Stage 05 的本機 profile、測試身分、loopback 與 CSRF 保護。展示資料在後端程序記憶體，重啟後清除。所有排程為 `SYNTHETIC / NOT_PUBLISHED`，整合模式會拒絕所有 JDBC 連線。兩個 PowerShell 視窗各按 Ctrl+C 停止服務。原本 `dev:mock` 與 Stage 05 固定情境仍有各自的展示入口。

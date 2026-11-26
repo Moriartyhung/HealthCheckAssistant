@@ -28,7 +28,8 @@ def fixtures():
 
     template = read_json(ROOT / "shared-contract-fixtures/hc-scheduler-0.2/F01/normal.json")
     cohorts = [(f"cohort-{size}", "normal", size) for size in (5, 20, 50)]
-    for name, scenario, size in [*cohorts, ("infeasible", "infeasible", 5)]:
+    for name, scenario, size in [*cohorts, ("infeasible", "infeasible", 5),
+                                 ("integrated-cohort-10", "integrated-cohort", 10)]:
         envelope = generate(template, scenario, size, BUDGET_SEC)
         due = {
             task["visitId"]: DUE_SEC
