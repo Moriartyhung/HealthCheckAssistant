@@ -44,7 +44,7 @@ api-docs.json / 啟動方式.txt
 README.md / .gitignore
 ```
 
-保留目前可運作的 `frontend/`、`backend/`、`database/` 名稱與路徑，不搬動程式。`docs/` 已包含 API 與測試文件；後續 Word / PDF / PPT 也放在這裡。Android 來源為 `D:\AAAAAAAAa\Health\HealthCheckAndroid`，已完整整理至 `mobile-app/`；原始資料夾保留。Web 使用實際既有路徑 `frontend/`。
+保留目前可運作的 `frontend/`、`backend/`、`database/` 名稱與路徑，不搬動程式。`docs/` 已包含 API 與測試文件；後續 Word / PDF / PPT 也放在這裡。Android 原始碼已納入 `mobile-app/`。Web 使用實際既有路徑 `frontend/`。
 
 
 ## Android App 啟動
@@ -87,12 +87,12 @@ Seed 保留原始 Big5 編碼，請勿直接以 UTF-8 解讀或覆寫；Schema�
 
 ## Real API mode（預設）
 
-Node.js 22.12+ 或 24 LTS、npm、Java 17+。Backend 使用 Maven Wrapper（不是 Gradle），首次執行需下載 Maven 與 dependencies。需要兩個 PowerShell；Backend 密碼只在本機安全輸入，不寫入 Frontend 或設定檔。下列路徑請依 clone 的實際位置調整。
+Node.js 22.12+ 或 24 LTS、npm、Java 17+。Backend 使用 Maven Wrapper（不是 Gradle），首次執行需下載 Maven 與 dependencies。需要兩個 PowerShell；Backend 密碼只在本機安全輸入，不寫入 Frontend 或設定檔。兩個終端都從 Clone 根目錄執行。
 
 Terminal 1：
 
 ```powershell
-cd D:\HealthCheckAssistant_V1_Latest\backend
+Set-Location .\backend
 $env:DB_URL = 'jdbc:oracle:thin:@localhost:1521:orcl'
 $env:DB_USERNAME = 'HEALTH_CHECK'
 $env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Oracle password' -AsSecureString)).Password
@@ -104,7 +104,7 @@ Backend 為 http://localhost:8080，Swagger 為 http://localhost:8080/swagger-ui
 Terminal 2：
 
 ```powershell
-cd D:\HealthCheckAssistant_V1_Latest\frontend
+Set-Location .\frontend
 npm ci --include=dev
 npm run dev
 ```
@@ -127,7 +127,7 @@ npm run build
 Backend 不在時：
 
 ```powershell
-cd D:\HealthCheckAssistant_V1_Latest\frontend
+Set-Location .\frontend
 npm run dev:mock
 ```
 
@@ -205,24 +205,26 @@ Java 唯一跳過的是選用的 `SyntheticCpsatBenchmarkTest`。示範命令連
 
 ## 三角色與 Stage 05 動態排程整合展示
 
-需要 Windows、JDK 17、已快取的 Maven 依賴、已安裝的前端依賴，以及 Stage 05 使用的 CPython 3.14.0／OR-Tools 9.15.6755 固定環境。下列 Python 路徑是此工作區既有的固定環境。若另有依手冊重建的固定環境，可替換該路徑。 [Stage 05 手冊](docs/v2/integration/v2_1_stage05_manual_acceptance_runbook.md)
+需要 Windows、JDK 17、Node.js 與 uv。從 Clone 根目錄執行。完整安裝與測試見 [Claude 交接手冊](docs/HANDOFF_TO_CLAUDE.md)。
 
-後端 PowerShell，設定並記住本機展示用帳密：
+後端 PowerShell：
 
-```powershell
-Set-Location -LiteralPath 'D:\HealthCheckAssistant_V1_Latest\v2-stage06-cohort-demo'
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tools\Start-IntegratedSchedulingDemo.ps1 -Python 'D:\HealthCheckAssistant_V1_Latest\v2-local-review\backend\target\stage03c\python314\python.exe'
-```
+~~~powershell
+$env:JAVA_HOME = Read-Host 'JDK 17 安裝根目錄'
+$python = & .\tools\Initialize-SyntheticScheduler.ps1
+& .\tools\Start-IntegratedSchedulingDemo.ps1 -Python $python
+~~~
 
-前端 PowerShell，先停止正在使用 5173 的 Vite：
+前端 PowerShell（從 Clone 根目錄執行）：
 
-```powershell
-Set-Location -LiteralPath 'D:\HealthCheckAssistant_V1_Latest\v2-stage06-cohort-demo\frontend'
+~~~powershell
+Set-Location .\frontend
+npm.cmd ci
 $env:VITE_USE_MSW = 'false'
 $env:VITE_API_BASE_URL = ''
 $env:VITE_SCHEDULER_INTEGRATED_ENABLED = 'true'
 npm.cmd run dev
-```
+~~~
 
 開啟 [管理端](http://127.0.0.1:5173/admin)，輸入後端的本機展示帳密。使用左側導覽（小螢幕在底部）切到 [受檢者端](http://127.0.0.1:5173/patient) 與 [工作人員端](http://127.0.0.1:5173/staff)。舊的 /demo/integrated/* 網址會導向原角色頁。管理端會看到 P001～P010 共 10 人。按「產生初始排程」，確認 Java 驗算通過後按「套用於本次展示」。用「篩選站點」選 S001，可查看容量為一的共用抽血站安排。切到受檢者端選擇代碼並查看個人下一站與預計時間，再切到工作人員端，以該代碼及目前下一站執行 WS1／WS2。等新版套用後，選另一位受檢者並依新版的下一站重做一次。回管理端確認兩位受檢者各完成一項，其餘人的完成數維持原值。
 
