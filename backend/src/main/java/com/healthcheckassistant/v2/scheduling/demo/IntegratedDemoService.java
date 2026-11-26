@@ -31,12 +31,13 @@ final class IntegratedDemoService {
     private static final Duration SOLVER_BUDGET = Duration.ofSeconds(12);
     private static final int SIMULATED_OVERRUN_SEC = 15;
 
-    record Assignment(String taskId, int occurrenceNo, String offeringId, String examId, String examName,
+    record Assignment(String patientId, String taskId, int occurrenceNo, String offeringId, String examId, String examName,
                       String stationId, String stationName, int startSec, int endSec) {}
     record Completed(Assignment assignment, int completedSec) {}
-    record View(String dataClass, String publicationStatus, String patientId, String patientName, String epochAt,
+    record Patient(String patientId, String patientName, int completedCount, int totalCount, List<ExamEntry> exams) {}
+    record View(String dataClass, String publicationStatus, String epochAt,
                 String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
-                int totalCount, List<ExamEntry> exams, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
+                int totalCount, List<Patient> patients, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
                 List<Completed> completed, String solverStatus, String javaValidation) {}
     private record Plan(String runId, String version, List<Slot> slots, String solverStatus) {
         Plan { slots = List.copyOf(slots); }
@@ -51,10 +52,10 @@ final class IntegratedDemoService {
             return new Plan(runId, version, slots, solverStatus());
         }
     }
-    private record Confirmation(String code, String version, Slot slot) {}
+    private record Confirmation(String code, String patientId, String stationId, String version, Slot slot) {}
     private enum Status { NEW, INITIAL_RUNNING, INITIAL_FAILED, INITIAL_READY, ACTIVE, REPLANNING, REPLAN_FAILED, COMPLETE }
 
-    private final IntegratedDemoFixture fixture = new IntegratedDemoFixture();
+    private final IntegratedDemoFixture fixture;
     private final SolverAdapter initialSolver;
     private final DynamicRouteAnalysis analysis;
     private final SchedulerDemoWorker worker;
@@ -63,21 +64,30 @@ final class IntegratedDemoService {
     private Status status = Status.NEW;
     private Plan applied;
     private InitialCandidate candidate;
-    private Confirmation confirmation;
+    private final Map<String, Confirmation> confirmations = new LinkedHashMap<>();
     private String errorCode;
     private long observationRevision;
 
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker) {
+        this(initialSolver, analysis, worker, false);
+    }
+
+    IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
+                          boolean cohort) {
+        this.fixture = new IntegratedDemoFixture(cohort);
         this.initialSolver = initialSolver;
         this.analysis = analysis;
         this.worker = worker;
     }
 
     synchronized View view() {
-        return new View("SYNTHETIC", "NOT_PUBLISHED", PATIENT, PATIENT_NAME, fixture.timestamp(0),
+        var patients = fixture.visits.stream().map(visit -> new Patient(visit.patientId(), visit.name(),
+                (int) visit.exams().stream().filter(exam -> completions.containsKey(exam.taskId())).count(),
+                visit.exams().size(), visit.exams())).toList();
+        return new View("SYNTHETIC", "NOT_PUBLISHED", fixture.timestamp(0),
                 status.name(), errorCode, applied == null ? null : applied.version(),
                 candidate == null ? null : candidate.version(), completions.size(), fixture.initial.tasks().size(),
-                fixture.examList(), fixture.stations(), status == Status.ACTIVE ? assignments(applied) : List.of(),
+                patients, fixture.stations(), status == Status.ACTIVE ? assignments(applied) : List.of(),
                 candidate == null ? List.of() : assignments(candidate.plan()), completions.values().stream()
                         .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
                 candidate != null ? candidate.solverStatus() : status == Status.ACTIVE ? applied.solverStatus() : null,
@@ -127,11 +137,14 @@ final class IntegratedDemoService {
     }
 
     synchronized Ws1CheckResponse check(String patient, String station, String expectedVersion) {
-        if (!PATIENT.equals(patient)) throw new V2ApiException(404, "PATIENT_NOT_FOUND", "找不到展示受檢者");
+        var visit = fixture.patient(patient);
+        if (visit == null) throw new V2ApiException(404, "PATIENT_NOT_FOUND", "找不到展示受檢者");
         if (applied == null || !applied.version().equals(expectedVersion)) throw conflict("STALE_PLAN");
         if (status != Status.ACTIVE) throw conflict("PLAN_NOT_ACTIVE");
-        var next = pending().get(0);
-        var remaining = pending().stream().map(row -> remaining(row.taskId())).toList();
+        var pending = pending(visit);
+        if (pending.isEmpty()) return new Ws1CheckResponse(false, "此受檢者已完成檢查", null, null, List.of(), null);
+        var next = pending.get(0);
+        var remaining = pending.stream().map(row -> remaining(row.taskId())).toList();
         if (!fixture.station(next).id().equals(station)) {
             return new Ws1CheckResponse(false, "此站點不是目前安排的下一站", null, null, remaining, null);
         }
@@ -140,28 +153,39 @@ final class IntegratedDemoService {
                 fixture.epoch.plusSeconds(fixture.horizon).toLocalTime(), starts,
                 () -> fixture.prerequisitesMet(next.taskId(), completions));
         if (denial != null) return new Ws1CheckResponse(false, denial, null, null, remaining, null);
-        if (confirmation == null) confirmation = new Confirmation(UUID.randomUUID().toString(), applied.version(), next);
+        var confirmation = confirmations.get(patient);
+        if (confirmation == null || !confirmation.version().equals(expectedVersion)) {
+            confirmation = new Confirmation(UUID.randomUUID().toString(), patient, station, expectedVersion, next);
+            confirmations.put(patient, confirmation);
+        }
         var exam = fixture.exam(next.taskId());
         return new Ws1CheckResponse(true, "可以進行展示檢查", exam.id(), exam.name(),
                 remaining.subList(1, remaining.size()), confirmation.code());
     }
 
-    synchronized Ws2CompleteResponse complete(String code) {
+    synchronized Ws2CompleteResponse complete(String code, String patient, String station, String expectedVersion) {
         if (usedCodes.contains(code)) throw conflict("CODE_ALREADY_USED");
-        if (confirmation == null || !confirmation.code().equals(code)) {
-            throw new V2ApiException(404, "CODE_NOT_FOUND", "無效的展示確認碼");
+        var confirmation = confirmations.get(patient);
+        if (confirmation == null || !confirmation.code().equals(code) || !confirmation.patientId().equals(patient)
+                || !confirmation.stationId().equals(station)) {
+            throw conflict("CONFIRMATION_MISMATCH");
         }
-        if (status != Status.ACTIVE || !applied.version().equals(confirmation.version())
-                || !pending().get(0).equals(confirmation.slot())) throw conflict("STALE_PLAN");
-
+        if (applied == null || !applied.version().equals(expectedVersion)
+                || !expectedVersion.equals(confirmation.version())) throw conflict("STALE_PLAN");
+        if (status != Status.ACTIVE) throw conflict("PLAN_NOT_ACTIVE");
         var slot = confirmation.slot();
-        // The fixed demo clock starts at the assigned time and scripts a 15-second overrun at WS2.
-        int completedAt = Math.min(fixture.horizon, slot.endSec() + SIMULATED_OVERRUN_SEC);
+        // taskId is unique per occurrence. Recheck the same owner's current first assignment.
+        var pending = pending(fixture.patient(patient));
+        if (pending.isEmpty() || !pending.get(0).equals(slot)) throw conflict("STALE_PLAN");
+
+        // WS1 is a qualification check. WS2 simulates one completed occurrence on the verified timeline.
+        int completedAt = fixture.cohort ? slot.endSec()
+                : Math.min(fixture.horizon, slot.endSec() + SIMULATED_OVERRUN_SEC);
         completions.put(slot.taskId(), new Completion(slot, completedAt));
         usedCodes.add(code);
-        confirmation = null;
+        confirmations.remove(patient);
         observationRevision++;
-        if (pending().isEmpty()) {
+        if (completions.size() == fixture.initial.tasks().size()) {
             status = Status.COMPLETE;
         } else {
             queueReplan();
@@ -201,7 +225,7 @@ final class IntegratedDemoService {
             var run = analysis.solve(draft, () -> evidence(baseline, revision, pinned), SOLVER_BUDGET);
             failure = run.outcome();
             if ("CANDIDATE_READY".equals(run.outcome())) {
-                var report = analysis.read(run, () -> evidence(baseline, revision, pinned), fixture.visitId);
+                var report = analysis.read(run, () -> evidence(baseline, revision, pinned), fixture.owner(last.slot().taskId()).id());
                 failure = report.outcome();
                 if ("CANDIDATE_READY".equals(report.outcome())) {
                     var slots = new ArrayList<Slot>();
@@ -236,8 +260,9 @@ final class IntegratedDemoService {
         return status == Status.REPLANNING && applied == baseline && observationRevision == revision;
     }
 
-    private List<Slot> pending() {
-        return applied.slots().stream().filter(row -> !completions.containsKey(row.taskId()))
+    private List<Slot> pending(Visit visit) {
+        return applied.slots().stream().filter(row -> fixture.owner(row.taskId()).equals(visit))
+                .filter(row -> !completions.containsKey(row.taskId()))
                 .sorted(Comparator.comparingInt(Slot::startSec)).toList();
     }
 
@@ -249,7 +274,7 @@ final class IntegratedDemoService {
     private Assignment assignment(Slot row) {
         var exam = fixture.exam(row.taskId());
         var station = fixture.station(row);
-        return new Assignment(row.taskId(), fixture.initial.tasks().get(row.taskId()).path("occurrenceNo").asInt(),
+        return new Assignment(fixture.owner(row.taskId()).patientId(), row.taskId(), fixture.initial.tasks().get(row.taskId()).path("occurrenceNo").asInt(),
                 row.offeringId(), exam.id(), exam.name(), station.id(), station.name(), row.startSec(), row.endSec());
     }
 
@@ -263,6 +288,7 @@ final class IntegratedDemoService {
     private static V2ApiException conflict(String code) {
         return new V2ApiException(409, code, switch (code) {
             case "CODE_ALREADY_USED" -> "確認碼已使用，請勿重複提交";
+            case "CONFIRMATION_MISMATCH" -> "確認碼不屬於目前的受檢者或站點";
             case "STALE_PLAN" -> "展示排程版本已變更，請重新查詢";
             default -> "目前的展示狀態不允許此操作";
         });

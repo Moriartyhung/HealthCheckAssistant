@@ -60,10 +60,11 @@ it('clears credentials and data on logout', async () => {
   expect((screen.getByLabelText('測試帳號') as HTMLInputElement).value).toBe('')
 }, SLOW)
 
-it('is reachable from the sidebar without changing existing routes', () => {
+it('keeps the direct visits route without a sidebar entry', () => {
   vi.stubGlobal('fetch', vi.fn())
   render(<MemoryRouter initialEntries={['/admin/v2/visits']}><App/></MemoryRouter>)
-  for (const path of ['/staff', '/patient', '/admin', '/admin/v2', '/admin/v2/sessions', '/admin/v2/visits']) expect(document.querySelector(`a[href="${path}"]`)).toBeTruthy()
+  const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
+  expect(Array.from(nav.querySelectorAll('a'), link => link.getAttribute('href'))).toEqual(['/staff', '/patient', '/admin'])
   expect(screen.getByRole('heading', {name: 'V2 受檢者作業（正式 API）'})).toBeTruthy()
   expect(fetch).not.toHaveBeenCalled()
 })

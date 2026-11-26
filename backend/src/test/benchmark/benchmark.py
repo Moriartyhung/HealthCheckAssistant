@@ -16,7 +16,7 @@ VERSION = "SYN-BENCH-R1"
 DATA_SEED = 20261118
 SOLVER_SEED = 1
 SCALES = {5: (8, 6), 10: (14, 10), 20: (22, 15), 30: (30, 20), 50: (43, 28), 100: (43, 28)}
-SCENARIOS = ("normal", "clustered", "popular", "tight", "infeasible")
+SCENARIOS = ("normal", "clustered", "popular", "tight", "infeasible", "integrated-cohort")
 HORIZON = 14400
 
 
@@ -45,7 +45,7 @@ def station_facts(payload, station_count, exam_count, scenario, rng, parents):
         start, end, capacity = (0, HORIZON, 2)
         if scenario == "tight" and index % 3 == 0:
             start, end = 900, 6300
-        if scenario in ("popular", "infeasible") and index == 0:
+        if scenario in ("popular", "infeasible", "integrated-cohort") and index == 0:
             capacity = 1
         if scenario == "infeasible":
             end = 840
@@ -88,18 +88,21 @@ def add_visit(payload, template, index, exam_indices, release, location, catalog
                     locationId=station["locationId"], windowNo="1", earliestSec=earliest, latestEndSec=end,
                     durationSec=offer["durationSec"], resourceDemand=offer["resourceDemand"]))
 
-    if len(ids) > 1:
-        for start, end in ((0, 1), (2, 3)):
-            rule_id = str(7000 + 2 * index + start // 2)
-            fact = dict(constraintId=rule_id, type="PRECEDENCE", strength="HARD", fromTaskId=ids[start],
-                        toTaskId=ids[end], fromAnchor="END", toAnchor="START", minLagSec=30, maxLagSec=None)
-            payload["constraints"].append(dict(fact, source=source(f"PRECEDENCE-{rule_id}", fact)))
+    for start, end in ((0, 1), (2, 3)):
+        if end >= len(ids):
+            continue
+        rule_id = str(7000 + 2 * index + start // 2)
+        fact = dict(constraintId=rule_id, type="PRECEDENCE", strength="HARD", fromTaskId=ids[start],
+                    toTaskId=ids[end], fromAnchor="END", toAnchor="START", minLagSec=30, maxLagSec=None)
+        payload["constraints"].append(dict(fact, source=source(f"PRECEDENCE-{rule_id}", fact)))
     return ids[-1]
 
 
 def generate(template, scenario, size, budget):
     if scenario not in SCENARIOS or size not in SCALES or budget not in (5, 10, 30, 60):
         raise ValueError("unsupported scenario, cohort size or benchmark budget")
+    if scenario == "integrated-cohort" and size != 10:
+        raise ValueError("the integrated fixture is fixed at ten synthetic visits")
     facts = template["payload"]
     if facts["dataClass"] != "SYNTHETIC" or facts["executionMode"] != "INITIAL_PENDING_ONLY":
         raise ValueError("a synthetic INITIAL_PENDING_ONLY fixture is required")
@@ -116,6 +119,8 @@ def generate(template, scenario, size, budget):
     p["run"]["solverLimits"].update(wallTimeSec=budget, numWorkers=1, randomSeed=SOLVER_SEED)
     templates = dict(visit=p["visits"][0], task=p["tasks"][0])
     stations, exams = (1, 1) if scenario == "infeasible" else SCALES[size]
+    if scenario == "integrated-cohort":
+        stations, exams = 8, 8  # No alternative for the mandatory capacity-one shared station.
     p["exams"] = [dict(p["exams"][0], examDefId=str(200 + i), examCode=f"{VERSION}-EXAM-{i:02}",
                        kind="SERVICE" if i % 7 == 0 else "EXAM") for i in range(exams)]
     catalog_hash = canonical.H(p["exams"])
@@ -144,6 +149,9 @@ def generate(template, scenario, size, budget):
             release = (draw % 3) * 15
         if scenario == "infeasible":
             release, exam_indices = 0, [0]
+        elif scenario == "integrated-cohort":
+            release = (draw % 3) * 15
+            exam_indices = [0, *rng.sample(range(1, exams), 2 + i % 3)]
         elif scenario == "popular":
             exam_indices = [0] + [1 + (i * 3 + k) % (exams - 1) for k in range(3)]
         else:

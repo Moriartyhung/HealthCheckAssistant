@@ -16,3 +16,13 @@
 .integrated-plan-status code {
   overflow-wrap: anywhere;
 }
+
+[aria-label="三角色排程展示"] select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #91a69a;
+  border-radius: 8px;
+  background: #fff;
+  color: #233e32;
+}

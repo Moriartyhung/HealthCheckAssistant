@@ -8,10 +8,10 @@ Java 17+；java -version 顯示 23.0.1，但 Maven Wrapper 依 JAVA_HOME 實際�
 
 ## 設定與啟動
 
-在同一個 PowerShell session 執行；密碼由本機安全提示輸入，不寫進檔案或命令歷史：
+從 Clone 根目錄在同一個 PowerShell 執行。密碼由本機安全提示輸入。
 
 ```powershell
-cd D:\HealthCheckAssistant_V1_Latest\backend
+Set-Location .\backend
 $env:DB_URL = 'jdbc:oracle:thin:@localhost:1521:orcl'
 $env:DB_USERNAME = 'HEALTH_CHECK'
 $env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Oracle password' -AsSecureString)).Password
@@ -230,13 +230,12 @@ Phase 4 真實驗證（2026-10-01 22:05:45 +08:00）：P001 next HTTP200 / nextE
 
 Swagger 新增 admin-controller，可直接 Execute。普通 test / clean package：128 tests，0 failures/errors/skipped，BUILD SUCCESS；Phase 1–4 無回歸。SQL shape/row mapping 使用 mock tests，不等同真實 SQL integration。
 
-本機 Wrapper 修正 Windows PowerShell 的空 Target 索引；若需使用專案既有 Maven cache：
+Maven Wrapper 預設使用本機使用者快取。需要獨立快取時，可在後端工作目錄用 Maven 參數指定：
 
-```powershell
-$env:MAVEN_USER_HOME = 'D:\HealthCheckAssistant_V1_Latest\.maven-user'
-.\mvnw.cmd '-Dmaven.repo.local=D:\HealthCheckAssistant_V1_Latest\.maven-cache' test
-.\mvnw.cmd '-Dmaven.repo.local=D:\HealthCheckAssistant_V1_Latest\.maven-cache' clean package
-```
+~~~powershell
+$mavenCache = Join-Path $PWD 'target/maven-cache'
+.\mvnw.cmd "-Dmaven.repo.local=$mavenCache" test
+~~~
 
 真實 Oracle smoke 尚待新版服務啟動（agent 無 DB_PASSWORD）。使用前述安全輸入方式或原已設定密碼的 session 啟動，然後：
 

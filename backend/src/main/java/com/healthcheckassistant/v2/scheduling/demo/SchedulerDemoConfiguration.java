@@ -6,6 +6,7 @@ import com.healthcheckassistant.v2.scheduling.contract.PythonSubprocessSolverAda
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
 import com.healthcheckassistant.v2.security.SchedulerDemoAccess;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -39,10 +40,11 @@ class SchedulerDemoConfiguration {
     @Bean @Lazy
     @Profile("v2-local-dev")
     @ConditionalOnProperty(name = IntegratedDemoController.ENABLE, havingValue = "true")
-    IntegratedDemoService integratedDemoService(SchedulerDemoAccess access, SchedulerDemoWorker worker) {
+    IntegratedDemoService integratedDemoService(SchedulerDemoAccess access, SchedulerDemoWorker worker,
+                                                @Value("${V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT:false}") boolean singlePatient) {
         requireEnabled(access);
         return new IntegratedDemoService(adapter("strategy.py"),
-                new DynamicRouteAnalysis(adapter("dynamic_analysis.py")), worker);
+                new DynamicRouteAnalysis(adapter("dynamic_analysis.py")), worker, !singlePatient);
     }
 
     @Bean

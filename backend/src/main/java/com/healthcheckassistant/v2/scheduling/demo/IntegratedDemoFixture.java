@@ -12,10 +12,11 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 final class IntegratedDemoFixture {
-    static final String PATIENT = "P001";
     static final String PATIENT_NAME = "合成受檢者";
     static final String STRATEGY = "MIN_MAKESPAN";
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssXXX");
@@ -29,41 +30,74 @@ final class IntegratedDemoFixture {
     record Slot(String taskId, String offeringId, int startSec, int endSec) {}
     record Completion(Slot slot, int completedSec) {}
 
-    final DemoScenarioCatalog.Scenario initial =
-            DemoScenarioCatalog.load("integrated-workflow", "三角色整合展示", "合成健檢場次");
-    private final JsonNode payload = initial.input().path("payload");
-    final String visitId = payload.at("/visits/0/visitId").asText();
-    final String sessionId = payload.at("/session/sessionId").asText();
-    final OffsetDateTime epoch = OffsetDateTime.parse(payload.at("/time/epochAt").asText());
-    final int horizon = payload.at("/time/horizonSec").asInt();
-    private final Map<String, Station> stations = Map.of(
-            "6", new Station("S001", "合成 A 站"), "7", new Station("S002", "合成 B 站"));
-    private final Map<String, Exam> exams = Map.of(
-            "5", new Exam("E001", "抽血"), "6", new Exam("E002", "影像檢查"),
-            "7", new Exam("E003", "心電圖"));
+    record Visit(String id, String patientId, String name, List<ExamEntry> exams) {}
 
-    IntegratedDemoFixture() {
-        if (initial.visits().size() != 1 || initial.tasks().size() != 3
-                || !"SYN-P001".equals(payload.at("/visits/0/subjectRef").asText())) {
-            throw new IllegalStateException("Integrated scheduling demo requires its fixed three-exam fixture");
+    final DemoScenarioCatalog.Scenario initial;
+    final boolean cohort;
+    private final JsonNode payload;
+    final String sessionId;
+    final OffsetDateTime epoch;
+    final int horizon;
+    final List<Visit> visits;
+    private final Map<String, Visit> byId = new LinkedHashMap<>();
+    private final Map<String, Visit> byPatient = new LinkedHashMap<>();
+    private final Map<String, Station> stations = new LinkedHashMap<>();
+    private final Map<String, Exam> exams = new LinkedHashMap<>();
+
+    IntegratedDemoFixture(boolean cohort) {
+        this.cohort = cohort;
+        initial = DemoScenarioCatalog.load(cohort ? "integrated-cohort-10" : "integrated-workflow",
+                "三角色整合展示", "合成健檢場次");
+        payload = initial.input().path("payload");
+        sessionId = payload.at("/session/sessionId").asText();
+        epoch = OffsetDateTime.parse(payload.at("/time/epochAt").asText());
+        horizon = payload.at("/time/horizonSec").asInt();
+        if (initial.visits().size() != (cohort ? 10 : 1)) {
+            throw new IllegalStateException("Wrong integrated fixture cohort size");
         }
+        if (cohort) {
+            String[] names = {"抽血", "視力", "身高體重", "血壓", "心電圖", "影像檢查", "超音波", "聽力"};
+            for (int i = 0; i < names.length; i++) {
+                String suffix = String.format(Locale.ROOT, "%03d", i + 1);
+                stations.put(Integer.toString(300 + i), new Station("S" + suffix, "合成" + names[i] + "站"));
+                exams.put(Integer.toString(200 + i), new Exam("E" + suffix, names[i]));
+            }
+        } else {
+            stations.put("6", new Station("S001", "合成 A 站"));
+            stations.put("7", new Station("S002", "合成 B 站"));
+            exams.put("5", new Exam("E001", "抽血"));
+            exams.put("6", new Exam("E002", "影像檢查"));
+            exams.put("7", new Exam("E003", "心電圖"));
+        }
+
+        for (var row : payload.path("visits")) {
+            String id = row.path("visitId").asText();
+            String suffix = String.format(Locale.ROOT, "%03d", byId.size() + 1);
+            var entries = new ArrayList<ExamEntry>();
+            for (var task : payload.path("tasks")) {
+                if (!id.equals(task.path("visitId").asText())) continue;
+                String taskId = task.path("taskId").asText();
+                var exam = exam(taskId);
+                entries.add(new ExamEntry(taskId, exam.id(), exam.name()));
+            }
+            if ((!cohort && entries.size() != 3) || (cohort && (entries.size() < 3 || entries.size() > 5))) {
+                throw new IllegalStateException("Wrong number of exams in the integrated fixture");
+            }
+            var visit = new Visit(id, "P" + suffix, cohort ? PATIENT_NAME + " " + suffix : PATIENT_NAME,
+                    List.copyOf(entries));
+            byId.put(id, visit);
+            byPatient.put(visit.patientId(), visit);
+        }
+        visits = List.copyOf(byId.values());
     }
 
     String timestamp(int seconds) { return epoch.plusSeconds(seconds).format(TIMESTAMP); }
 
     Station station(Slot slot) { return stations.get(offering(slot).path("checkpointId").asText()); }
-    List<Station> stations() { return List.of(stations.get("6"), stations.get("7")); }
+    List<Station> stations() { return List.copyOf(stations.values()); }
     Exam exam(String taskId) { return exams.get(initial.tasks().get(taskId).path("examDefId").asText()); }
-
-    List<ExamEntry> examList() {
-        var entries = new ArrayList<ExamEntry>();
-        for (var row : payload.path("tasks")) {
-            String taskId = row.path("taskId").asText();
-            var item = exam(taskId);
-            entries.add(new ExamEntry(taskId, item.id(), item.name()));
-        }
-        return List.copyOf(entries);
-    }
+    Visit patient(String patientId) { return byPatient.get(patientId); }
+    Visit owner(String taskId) { return byId.get(initial.tasks().get(taskId).path("visitId").asText()); }
 
     private JsonNode offering(Slot slot) {
         for (var item : payload.path("offerings")) {
@@ -105,22 +139,39 @@ final class IntegratedDemoFixture {
                 .put("capturedAt", timestamp(at)).put("replanAtSec", at)
                 .put("rulesetRevision", "1").put("calendarRevision", "1");
         facts.set("time", time);
-        var sourceVisit = payload.at("/visits/0");
-        facts.putArray("visits").addObject().put("visitId", visitId)
-                .put("subjectRef", sourceVisit.path("subjectRef").asText())
-                .put("mobilityProfile", "WALK").put("releaseSec", 0).put("deadlineSec", horizon);
+        var factsVisits = facts.putArray("visits");
+        for (var source : payload.path("visits")) {
+            copy(factsVisits.addObject().put("deadlineSec", source.path("dueSec").asInt()), source,
+                    "visitId", "subjectRef", "mobilityProfile", "releaseSec");
+        }
         var tasks = facts.putArray("tasks");
         for (var task : payload.path("tasks")) {
             String id = task.path("taskId").asText();
             var target = tasks.addObject().put("status", completed.containsKey(id) ? "COMPLETED" : "PENDING")
-                    .put("occurrenceNo", task.path("occurrenceNo").asInt()).put("earliestSec", 0);
+                    .put("occurrenceNo", task.path("occurrenceNo").asInt())
+                    .put("earliestSec", task.path("earliestStartSec").asInt());
             copy(target, task, "taskId", "visitId", "examDefId", "variantCode", "required", "selectionDecision",
                     "latestEndSec");
         }
 
         var observations = facts.putObject("observations");
-        observations.putArray("visits").addObject().put("visitId", visitId).put("observedAtSec", at)
-                .put("availableAtSec", at).put("locationId", location(offering(last.slot()).path("checkpointId").asText()));
+        var observedVisits = observations.putArray("visits");
+        var lastByVisit = new LinkedHashMap<String, Completion>();
+        completed.values().forEach(event -> lastByVisit.put(owner(event.slot().taskId()).id(), event));
+        for (var visit : visits) {
+            var source = initial.visits().get(visit.id());
+            var arrival = source.path("initialObservation");
+            var previous = lastByVisit.get(visit.id());
+            var observed = observedVisits.addObject().put("visitId", visit.id());
+            if (previous == null) {
+                int available = arrival.path("atSec").asInt();
+                observed.put("observedAtSec", Math.min(available, at)).put("availableAtSec", available)
+                        .put("locationId", arrival.path("locationId").asText());
+            } else {
+                observed.put("observedAtSec", previous.completedSec()).put("availableAtSec", previous.completedSec())
+                        .put("locationId", location(offering(previous.slot()).path("checkpointId").asText()));
+            }
+        }
         var history = observations.putArray("tasks");
         for (var completion : completed.values()) {
             var slot = completion.slot();
@@ -162,7 +213,7 @@ final class IntegratedDemoFixture {
         var execution = draft.putObject("run").put("runId", run).put("parentRunId", baselineRun);
         execution.putArray("capabilities").add("DYNAMIC_REPLAN");
         execution.putObject("solverLimits").put("wallTimeSec", 5).put("numWorkers", 1).put("randomSeed", 7);
-        draft.putObject("objectivePolicy").put("acceptFeasible", false).putObject("visitDueSec");
+        draft.putObject("objectivePolicy").put("acceptFeasible", cohort).putObject("visitDueSec");
         draft.putArray("effectiveOfferWindows");
         draft.putArray("candidates");
         return DynamicReplanFlow.prepare(SchedulerContractHashes.canonical(envelope));

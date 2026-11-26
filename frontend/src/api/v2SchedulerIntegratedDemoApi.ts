@@ -12,6 +12,7 @@ export interface IntegratedExam {
 }
 
 export interface IntegratedAssignment extends IntegratedExam {
+  patientId: string
   occurrenceNo: number
   offeringId: string
   stationId: string
@@ -20,11 +21,17 @@ export interface IntegratedAssignment extends IntegratedExam {
   endSec: number
 }
 
+export interface IntegratedPatient {
+  patientId: string
+  patientName: string
+  completedCount: number
+  totalCount: number
+  exams: IntegratedExam[]
+}
+
 export interface IntegratedDemoView {
   dataClass: 'SYNTHETIC'
   publicationStatus: 'NOT_PUBLISHED'
-  patientId: string
-  patientName: string
   epochAt: string
   status: IntegratedDemoStatus
   errorCode: string | null
@@ -32,7 +39,7 @@ export interface IntegratedDemoView {
   candidateVersion: string | null
   completedCount: number
   totalCount: number
-  exams: IntegratedExam[]
+  patients: IntegratedPatient[]
   stations: {id: string; name: string}[]
   assignments: IntegratedAssignment[]
   candidate: IntegratedAssignment[]
@@ -48,8 +55,18 @@ const integer = (value: unknown): value is number => typeof value === 'number' &
 const nullableText = (value: unknown) => value === null || string(value)
 const assignments = (value: unknown) => Array.isArray(value) && value.every(assignment)
 
+function exam(value: unknown): value is IntegratedExam {
+  return record(value) && string(value.taskId) && string(value.examId) && string(value.examName)
+}
+
+function patient(value: unknown): value is IntegratedPatient {
+  return record(value) && string(value.patientId) && string(value.patientName)
+    && integer(value.completedCount) && integer(value.totalCount) && value.completedCount <= value.totalCount
+    && Array.isArray(value.exams) && value.exams.length === value.totalCount && value.exams.every(exam)
+}
+
 function assignment(value: unknown): value is IntegratedAssignment {
-  return record(value) && ['taskId', 'offeringId', 'examId', 'examName', 'stationId', 'stationName']
+  return record(value) && ['patientId', 'taskId', 'offeringId', 'examId', 'examName', 'stationId', 'stationName']
     .every(key => string(value[key])) && integer(value.occurrenceNo) && value.occurrenceNo > 0
     && integer(value.startSec) && integer(value.endSec) && value.startSec < value.endSec
 }
@@ -57,21 +74,30 @@ function assignment(value: unknown): value is IntegratedAssignment {
 export function createIntegratedDemoApi(request: Request, submit: Request, invalidResponse: () => Error) {
   function readView(value: unknown): IntegratedDemoView {
     if (!record(value) || value.dataClass !== 'SYNTHETIC' || value.publicationStatus !== 'NOT_PUBLISHED'
-      || !string(value.patientId) || !string(value.patientName) || !string(value.epochAt)
+      || !string(value.epochAt)
       || !Number.isFinite(Date.parse(value.epochAt)) || !statuses.some(status => status === value.status)
       || !['errorCode', 'planVersion', 'candidateVersion', 'solverStatus', 'javaValidation']
         .every(key => nullableText(value[key]))
       || !integer(value.completedCount) || !integer(value.totalCount) || value.completedCount > value.totalCount
-      || !Array.isArray(value.exams) || value.exams.length !== value.totalCount
-      || !value.exams.every(exam => record(exam) && string(exam.taskId) && string(exam.examId) && string(exam.examName))
-      || new Set(value.exams.map(exam => exam.taskId)).size !== value.totalCount
+      || !Array.isArray(value.patients) || value.patients.length === 0 || !value.patients.every(patient)
       || !Array.isArray(value.stations) || !value.stations.every(station => record(station) && string(station.id) && string(station.name))
       || !assignments(value.assignments) || !assignments(value.candidate)
       || !Array.isArray(value.completed) || value.completed.length !== value.completedCount
       || !value.completed.every(row => record(row) && assignment(row.assignment) && integer(row.completedSec))) {
       throw invalidResponse()
     }
-    return value as unknown as IntegratedDemoView
+    const view = value as unknown as IntegratedDemoView
+    const owners = new Map(view.patients.flatMap(person => person.exams.map(item => [item.taskId, person.patientId])))
+    const completed = view.completed.map(row => row.assignment)
+    if (new Set(view.patients.map(person => person.patientId)).size !== view.patients.length
+      || view.patients.reduce((sum, person) => sum + person.totalCount, 0) !== view.totalCount
+      || owners.size !== view.totalCount
+      || new Set(completed.map(item => item.taskId)).size !== view.completedCount
+      || view.patients.some(person => completed.filter(item => item.patientId === person.patientId).length !== person.completedCount)
+      || [...view.assignments, ...view.candidate, ...completed].some(item => owners.get(item.taskId) !== item.patientId)) {
+      throw invalidResponse()
+    }
+    return view
   }
   const base = '/integrated'
   return {
@@ -97,8 +123,11 @@ export function createIntegratedDemoApi(request: Request, submit: Request, inval
         || (value.allowed ? !string(value.code1) : value.code1 !== null)) throw invalidResponse()
       return value as unknown as CheckResponse
     },
-    async complete(code1: string, signal: AbortSignal) {
-      const value = await submit(base + '/ws2', signal, {'X-HC-Demo-Code':code1})
+    async complete(code1: string, patient: string, station: string, version: string, signal: AbortSignal) {
+      const value = await submit(base + '/ws2', signal, {
+        'X-HC-Demo-Code':code1, 'X-HC-Demo-Patient':patient, 'X-HC-Demo-Station':station,
+        'X-HC-Demo-Plan-Version':version,
+      })
       if (!record(value) || value.success !== true || !string(value.message)) throw invalidResponse()
       return value as unknown as CompleteResponse
     },

@@ -8,11 +8,11 @@ import { Button } from '../../components/ui/button'
 import { Badge } from '../../components/ui/badge'
 import { Feedback } from '../../components/Feedback'
 import { ProgressSummary } from '../../components/ProgressSummary'
-import type { IntegratedDemoView } from '../../api/v2SchedulerIntegratedDemoApi'
+import type { IntegratedDemoView, IntegratedPatient } from '../../api/v2SchedulerIntegratedDemoApi'
 import { integratedTime, useIntegratedRole } from '../integrated/integratedRole'
 
-function integratedExams(view: IntegratedDemoView) {
-  return view.exams.map(exam => {
+function integratedExams(view: IntegratedDemoView, person: IntegratedPatient) {
+  return person.exams.map(exam => {
     const done = view.completed.find(row => row.assignment.taskId === exam.taskId)
     const slot = view.status === 'ACTIVE'
       ? view.assignments.find(assignment => assignment.taskId === exam.taskId)
@@ -33,18 +33,19 @@ export function PatientPage() {
   const [id, setId] = useState('P001')
   const patient = usePatient(id, !demo)
   const next = useNext(id, !demo)
-  const data = demo ? (id === demo.view.patientId ? demo.view : undefined) : patient.data
+  const person = demo?.view.patients.find(row => row.patientId === id)
+  const data = demo ? person : patient.data
   const patientError = demo ? (id && !data ? new Error('找不到展示受檢者') : null) : patient.error
 
-  const scheduled = demo?.view.status === 'ACTIVE' ? demo.view.assignments[0] : undefined
+  const scheduled = demo?.view.status === 'ACTIVE' ? demo.view.assignments.find(row => row.patientId === id) : undefined
   const nextExam = demo ? scheduled : next.data?.nextExam
   const nextMessage = demo
-    ? (demo.view.status === 'COMPLETE' ? '所有檢查已完成。' : scheduled ? '建議前往以下站點。' : '目前無下一站安排。')
+    ? (person && person.completedCount === person.totalCount ? '所有檢查已完成。' : scheduled ? '建議前往以下站點。' : '目前無下一站安排。')
     : next.data?.message
   const nextTime = demo && scheduled
     ? '預計檢查時間 ' + integratedTime(demo.view.epochAt, scheduled.startSec) + '–' + integratedTime(demo.view.epochAt, scheduled.endSec)
     : next.data?.nextExam && '開放時間 ' + next.data.nextExam.startTime + '–' + next.data.nextExam.endTime
-  const exams = demo ? integratedExams(demo.view) : patient.data?.exams.map(exam => ({
+  const exams = demo ? (person ? integratedExams(demo.view, person) : []) : patient.data?.exams.map(exam => ({
     key: exam.examId,
     examName: exam.examName,
     status: exam.status,
@@ -59,9 +60,11 @@ export function PatientPage() {
       <p>掌握已完成的檢查，找到下一個站點。</p>
     </div>
     <form className="patient-search" onSubmit={event => {event.preventDefault(); setId(input.trim().toUpperCase())}}>
-      <label htmlFor="lookup">病歷號</label>
-      <Input id="lookup" value={input} onChange={event => setInput(event.target.value)} required
-        placeholder={demo ? demo.view.patientId : 'P001 / P002'}/>
+      <label htmlFor="lookup">{demo ? '合成受檢者代碼' : '病歷號'}</label>
+      {demo ? <select id="lookup" value={input} onChange={event => setInput(event.target.value)}>
+        {demo.view.patients.map(row => <option key={row.patientId} value={row.patientId}>{row.patientId}</option>)}
+      </select> : <Input id="lookup" value={input} onChange={event => setInput(event.target.value)} required
+        placeholder="P001 / P002"/>}
       <Button disabled={!input.trim()}>查看進度</Button>
     </form>
     <Feedback loading={!demo && patient.isPending} error={patientError}

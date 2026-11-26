@@ -25,12 +25,12 @@ export function StaffPage() {
   const [patientInput, setPatientInput] = useState('P001')
   const [patientId, setPatientId] = useState('P001')
   const [stationId, setStationId] = useState(demo ? '' : 'S002')
-  const [confirmation, setConfirmation] = useState<{reply: CheckResponse; version: string | null} | null>(null)
+  const [confirmation, setConfirmation] = useState<{reply: CheckResponse; version: string | null; patientId: string; stationId: string} | null>(null)
   const [success, setSuccess] = useState('')
   const patient = usePatient(patientId, !demo)
   const client = useQueryClient()
   const currentVersion = demo?.view.status === 'ACTIVE' ? demo.view.planVersion : null
-  const data = demo ? (patientId === demo.view.patientId ? demo.view : undefined) : patient.data
+  const data = demo ? demo.view.patients.find(row => row.patientId === patientId) : patient.data
   const patientError = demo ? (patientId && !data ? new Error('找不到展示受檢者') : null) : patient.error
   const stationAssignments = demo && currentVersion
     ? demo.view.assignments.filter(row => row.stationId === stationId.trim()) : []
@@ -42,11 +42,15 @@ export function StaffPage() {
       if (!version) throw new Error('目前沒有可使用的展示排程。')
       return demo.api.check(request.patientId, request.stationId, version, AbortSignal.timeout(15_000))
     },
-    onSuccess: (reply, request) => setConfirmation({reply, version:request.version}),
+    onSuccess: (reply, request) => setConfirmation({reply, ...request}),
     onError: () => demo?.refresh(),
   })
   const complete = useMutation({
-    mutationFn: (code: string) => demo ? demo.api.complete(code, AbortSignal.timeout(15_000)) : completeExam(code),
+    mutationFn: (code: string) => {
+      if (!demo) return completeExam(code)
+      if (!confirmation?.version) throw new Error('請重新確認展示站點。')
+      return demo.api.complete(code, confirmation.patientId, confirmation.stationId, confirmation.version, AbortSignal.timeout(15_000))
+    },
     onSuccess: async data => {
       setSuccess(data.message)
       setConfirmation(null)
@@ -97,7 +101,7 @@ export function StaffPage() {
             <div className="avatar">{data.patientName.slice(-1)}</div>
             <div><strong>{data.patientName}</strong><p>{data.patientId} · 已完成 {data.completedCount} / {data.totalCount} 項</p></div>
           </div>}
-          <p className="hint">Demo 病歷號：{demo ? demo.view.patientId : 'P001、P002'}</p>
+          <p className="hint">Demo 病歷號：{demo ? demo.view.patients.map(person => person.patientId).join('、') : 'P001、P002'}</p>
         </CardContent>
       </Card>
       <Card>
