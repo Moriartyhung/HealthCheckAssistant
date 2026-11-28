@@ -94,7 +94,11 @@ public interface PlanStore {
         /** The task or slot is not in the active plan. */
         NOT_IN_PLAN,
         /** The actual time is in the future, before the session, or not after the start. */
-        INVALID_TIME
+        INVALID_TIME,
+        /** The session is not LIVE and OPEN (DRAFT, CLOSED or ARCHIVED); nothing is written. */
+        SESSION_NOT_OPEN,
+        /** Start/complete: the task's visit is not CHECKED_IN; nothing is written. */
+        VISIT_NOT_ELIGIBLE
     }
 
     record Result(Outcome outcome, long revision) {}
@@ -104,7 +108,12 @@ public interface PlanStore {
         public Stale() { super("Plan state changed; reload before writing", null, false, false); }
     }
 
-    /** Stored data the store will not restore from, with a Stage 06 status and issue code. */
+    /**
+     * Stored data the store will not restore from, or (on {@link #activate}) a plan the stored facts do not allow, with a
+     * Stage 06 status and issue code: {@code INPUT_INVALID / SESSION_NOT_OPEN}, {@code INPUT_INVALID /
+     * OFFERING_INPUT_INVALID} (offering does not serve the task's exam definition) or {@code INPUT_INVALID /
+     * VISIT_NOT_ELIGIBLE} (pending work for a visit that is not PLANNED or CHECKED_IN).
+     */
     final class Refused extends RuntimeException {
         private final String status;
         private final String issue;

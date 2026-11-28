@@ -205,3 +205,53 @@ PR #18 審查指出四個與 Stage 06 的接線缺口，本節記錄處理方式
 | 前端測試與建置 | exit 0 |
 
 `IntegratedDemoRestartTest` 8 項（含真實 Python 求解後重啟）、`OraclePlanStoreH2Test` 23 項、`InMemoryPlanStoreTest` 10 項全部通過。Oracle 實機驗收仍為 NOT RUN。
+
+## 12. Stage 07A-3：B-1／B-2 資格檢查與 Oracle IT 準備（離線）
+
+依 2026-11-28 接線前唯讀檢查（`stage7-wiring/WIRING_PRECHECK.md`，DBID 1755570891）的決定實作。未連線 Oracle，沒有 DDL／DML／GRANT，`OraclePlanStore` 仍不是 Spring Bean。06D-2、06B、5D-2 維持 BLOCKED。
+
+### 規則
+
+| 項目 | activate | start | complete |
+| --- | --- | --- | --- |
+| 場次 | `MODE='LIVE'` 且 `STATUS='OPEN'`（C_SE_09 的可寫狀態），DRAFT／CLOSED／ARCHIVED 拒絕 | 同左 | 同左 |
+| Offering（B-1） | 每個時段的 Offering 必須存在，且 `RULESET_ID`／`EXAM_DEF_ID` 與該 Task 相同（對應正式 F_EX_02）；在寫入任何列之前檢查 | 時段必須在已驗證的 ACTIVE 計畫中 | 同左，且與開始時的 Execution Offering 相同 |
+| Visit（B-2） | 尚未執行的 Task：Visit 為 `PLANNED` 或 `CHECKED_IN`（V2 Visit 列舉中非終態者；`FINISHED`／`CANCELLED`／`ARCHIVED` 不能再排）。已開始或已完成的 Task 保留原時段，不因 Visit 後來結束而阻擋重排 | Visit 必須 `CHECKED_IN`（報到需真實 `CHECKED_IN_AT`，見 phase-02e/05） | Visit 仍須 `CHECKED_IN`；並須恰有一筆 V2 `STARTED` 事件，且 `OCCURRED_AT` 等於該 Execution 的 `STARTED_AT` |
+
+Visit 狀態依據：V2 共用列舉 `PLANNED／CHECKED_IN／FINISHED／CANCELLED／ARCHIVED`（phase-02f/08、C_VI_08）；初排驗算只接受 PLANNED，CHECKED_IN 的求解支援仍待 D01 核定（stage05a open decisions）。本規則只限制**持久化**可接受的狀態，不代表 CHECKED_IN 已可求解。
+
+同一請求的重送（相同 request key 與 payload hash）在任何狀態下仍回 `REPLAYED`，不寫入。
+
+### 拒絕代碼
+
+| 位置 | 結果 | 來源 |
+| --- | --- | --- |
+| activate | `Refused(INPUT_INVALID, OFFERING_INPUT_INVALID)` | 沿用（Stage 05 投影的 Offering 檢查代碼） |
+| activate | `Refused(INPUT_INVALID, SESSION_NOT_OPEN)` | 沿用代碼名（registration `SESSION_NOT_OPEN`） |
+| activate | `Refused(INPUT_INVALID, VISIT_NOT_ELIGIBLE)` | **新增** |
+| start／complete | `Outcome.SESSION_NOT_OPEN` | **新增 Outcome**，名稱沿用 registration 代碼 |
+| start／complete | `Outcome.VISIT_NOT_ELIGIBLE` | **新增 Outcome** |
+| complete | `Outcome.NOT_STARTED`（STARTED 歷史缺漏、來源不是 V2，或時間與 Execution 不符） | 沿用 |
+
+`InMemoryPlanStore`（合成展示）沒有場次、Visit 與 Offering 目錄，不會回傳新的兩個 Outcome；`IntegratedDemoService` 的 `default` 分支把未預期的 Outcome 視為 `STALE_PLAN` 衝突。
+
+### 測試
+
+- `OraclePlanStoreH2Test` 新增 6 項：Offering 錯配（他項目、不存在）、DRAFT／CLOSED 拒絕三種寫入（重送仍 REPLAYED）、start 需 CHECKED_IN（PLANNED／FINISHED／CANCELLED／ARCHIVED 拒絕）、complete 時 Visit 已取消、STARTED 事件時間或來源不符、已結束 Visit 的已執行時段不阻擋重排。H2 測試替身補上 `HC_SESSION.MODE/STATUS`、`HC_VISIT`、`HC_OFFERING`。
+- `OraclePlanStoreItGuardTest`（離線）：IT 只在 `-Dhc.planstore.oracle-it=scheduler-oracle-test` 且 `SCHEDULER_ORACLE_*` 指向 `HC_SCHED_TEST_RW` 時連線；拒絕 SYS／SYSTEM／Owner／Reader／SYSDBA；目標必須是 DBID 1755570891、未使用過的 OPEN 場次 904400503（Task 904400711–719 全部 PENDING、無歷史）；場次時窗以資料庫時鐘判斷；實際時間由資料庫時鐘往回至少 2 秒產生。
+- `OraclePlanStoreOracleIT`：**NOT RUN**。預設停用；檔名以 IT 結尾，一般 `mvn test` 不會選到。依序涵蓋：既有 904400501／502 被拒且不變、Offering 錯配、啟用後重啟讀回、PLANNED Visit 不能開始、未來時間、冪等與 Stage 06 形狀、版本衝突、交易中途失敗回滾、四執行緒並行只成功一次、X_EX_ACTIVE／X_EX_SUCCESS／X_PV_ACTIVE 在 Oracle 上擋下重複（嘗試在必定回滾的交易內進行）、重排保留已執行時段與重啟恢復。只寫 904400503，一次性使用，不清理。H2 的通過**不是** Oracle 的通過。
+
+### 草稿（未執行）
+
+- `V2100_002_writer_grants_DRAFT.sql`：`HC_SCHED_TEST_RW`，CREATE SESSION；6 張表的 SELECT 與必要的 INSERT／欄位 UPDATE、`HC_VISIT`／`HC_OFFERING` SELECT、`SQ_EX`／`SQ_EE` SELECT；無 DELETE、無 ANY、無轉授、無配額、無 HEALTH_CHECK。密碼於執行時隱藏輸入。
+- `20_fixture_904400503_DRAFT.sql`：以 HEALTH_CHECK_TEST 建立 OPEN 場次 904400503（時窗取執行時資料庫時鐘：開始＝現在減 10 分鐘，取整分；結束＝開始加 12 小時）、行事曆版本 1、Visit 611／612（CHECKED_IN）與 613（PLANNED）、Task 711–719（PENDING）。不建立任何 Execution 或事件；提交前確認 904400501／502 未變。
+
+### 第一次 Oracle 實機寫入前仍缺
+
+1. 授權並套用 `V2100_001`（HEALTH_CHECK_TEST，2 表 3 索引）。
+2. 授權並建立 Writer（`V2100_002`）。
+3. 授權並建立 904400503 合成場次（`20_fixture`）。
+4. 寫入前匯出新基準（含上述三項），記錄 SHA-256。
+5. 授權後以 Writer 執行 `OraclePlanStoreOracleIT`，並唯讀確認 904400501／502、V1 快照、HC_RESTORE_DRILL 未變。
+
+即使上述全部通過，仍只是同一 ORCL 上的開發驗證；§8 的獨立 Instance／PDB 條件未符合，正式驗收門檻不放寬。

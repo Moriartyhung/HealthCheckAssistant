@@ -276,4 +276,120 @@ class OraclePlanStoreH2Test extends PlanStoreContract {
         assertThrows(IllegalArgumentException.class, () -> store.load("integrated-demo:SINGLE"));
         untouchedProductionOwner();
     }
+
+    // ------------------------------------------------------------- B-1 / B-2 eligibility (Stage 07A-3)
+
+    private void sessionStatus(String status) {
+        jdbc.update("UPDATE HEALTH_CHECK_TEST.HC_SESSION SET STATUS = ? WHERE SESSION_ID = 1", status);
+    }
+
+    private void visitStatus(long visit, String status) {
+        jdbc.update("UPDATE HEALTH_CHECK_TEST.HC_VISIT SET STATUS = ? WHERE VISIT_ID = ?", status, visit);
+    }
+
+    private void nothingWrittenForSession1(int revision) {
+        assertEquals(revision, count("SELECT STATE_REV FROM HEALTH_CHECK_TEST.HC_SESSION WHERE SESSION_ID = 1"));
+        untouchedProductionOwner();
+    }
+
+    private PlanStore.Refused refusedActivation(PlanStore store, PlanStore.Plan plan, long revision) {
+        return assertThrows(PlanStore.Refused.class, () -> store.activate(SCOPE, plan, revision));
+    }
+
+    @Test
+    void anOfferingThatDoesNotServeTheTasksExamIsRefusedAtActivation() {
+        var store = store();
+        // Task 102 needs exam 6; offering 11 serves exam 5 and offering 13 serves exam 9; offering 99 does not exist.
+        for (var offering : List.of("11", "13", "99")) {
+            var plan = new PlanStore.Plan("SYN-MIS-" + offering, null, "RUN-M", "OPTIMAL", "PASSED",
+                    List.of(S101, new PlanStore.Slot("102", offering, 240, 360), S103));
+            var refused = refusedActivation(store, plan, 0);
+            assertEquals("INPUT_INVALID", refused.status());
+            assertEquals("OFFERING_INPUT_INVALID", refused.issue());
+        }
+        assertEquals(0, count("SELECT COUNT(*) FROM HEALTH_CHECK_TEST.HC_PLAN_VERSION"));
+        assertEquals(0, count("SELECT COUNT(*) FROM HEALTH_CHECK_TEST.HC_PLAN_SLOT"));
+        nothingWrittenForSession1(0);
+        assertEquals(1, store.activate(SCOPE, V1, 0), "the matching plan is accepted");
+    }
+
+    @Test
+    void draftAndClosedSessionsAcceptNoWrites() {
+        for (var status : List.of("DRAFT", "CLOSED")) {
+            sessionStatus(status);
+            var refused = refusedActivation(store(), V1, 0);
+            assertEquals("INPUT_INVALID", refused.status());
+            assertEquals("SESSION_NOT_OPEN", refused.issue());
+        }
+        nothingWrittenForSession1(0);
+
+        sessionStatus("OPEN");
+        var store = started();                       // revision 2, task 101 in progress
+        for (var status : List.of("DRAFT", "CLOSED")) {
+            sessionStatus(status);
+            assertEquals(Outcome.SESSION_NOT_OPEN, store.start(SCOPE, start(S102, 250, "s-2", HASH_A), 2).outcome());
+            assertEquals(Outcome.SESSION_NOT_OPEN, store.complete(SCOPE, completion(S101, 200, "c-1", HASH_A), 2).outcome());
+            // An already written request is still answered as a replay, without writing.
+            assertEquals(Outcome.REPLAYED, store.start(SCOPE, start(S101, 70, "s-1", HASH_A), 2).outcome());
+        }
+        nothingWrittenForSession1(2);
+        assertEquals(1, count("SELECT COUNT(*) FROM HEALTH_CHECK_TEST.HC_EXECUTION"));
+        assertEquals("IN_PROGRESS", text("SELECT STATUS FROM HEALTH_CHECK_TEST.HC_EXECUTION WHERE TASK_ID = 101"));
+        sessionStatus("OPEN");
+        assertEquals(Outcome.APPLIED, store.complete(SCOPE, completion(S101, 200, "c-1", HASH_A), 2).outcome());
+    }
+
+    @Test
+    void startNeedsACheckedInVisit() {
+        var store = store();
+        visitStatus(12, "PLANNED");
+        assertEquals(1, store.activate(SCOPE, V1, 0), "a PLANNED visit can be scheduled");
+        assertEquals(Outcome.VISIT_NOT_ELIGIBLE, store.start(SCOPE, start(S103, 430, "s-3", HASH_A), 1).outcome());
+        for (var status : List.of("FINISHED", "CANCELLED", "ARCHIVED")) {
+            visitStatus(12, status);
+            assertEquals(Outcome.VISIT_NOT_ELIGIBLE, store.start(SCOPE, start(S103, 430, "s-3", HASH_A), 1).outcome());
+        }
+        assertEquals(0, count("SELECT COUNT(*) FROM HEALTH_CHECK_TEST.HC_EXECUTION"));
+        nothingWrittenForSession1(1);
+        visitStatus(12, "CHECKED_IN");
+        assertEquals(Outcome.APPLIED, store.start(SCOPE, start(S103, 430, "s-3", HASH_A), 1).outcome());
+    }
+
+    @Test
+    void completionNeedsTheVisitStillCheckedIn() {
+        var store = started();
+        visitStatus(11, "CANCELLED");
+        assertEquals(Outcome.VISIT_NOT_ELIGIBLE, store.complete(SCOPE, completion(S101, 200, "c-1", HASH_A), 2).outcome());
+        assertEquals("IN_PROGRESS", text("SELECT STATUS FROM HEALTH_CHECK_TEST.HC_EXECUTION WHERE TASK_ID = 101"));
+        assertEquals(1, count("SELECT COUNT(*) FROM HEALTH_CHECK_TEST.HC_EXEC_EVENT"));
+        nothingWrittenForSession1(2);
+    }
+
+    @Test
+    void completionNeedsItsStartedEventAtTheExecutionStart() {
+        var store = started();
+        jdbc.update("UPDATE HEALTH_CHECK_TEST.HC_EXEC_EVENT SET OCCURRED_AT = TIMESTAMP '2026-11-21 08:01:05+08:00' WHERE EVENT_TYPE = 'STARTED'");
+        assertEquals(Outcome.NOT_STARTED, store.complete(SCOPE, completion(S101, 200, "c-1", HASH_A), 2).outcome());
+        jdbc.update("UPDATE HEALTH_CHECK_TEST.HC_EXEC_EVENT SET OCCURRED_AT = TIMESTAMP '2026-11-21 08:01:10+08:00' WHERE EVENT_TYPE = 'STARTED'");
+        jdbc.update("UPDATE HEALTH_CHECK_TEST.HC_EXEC_EVENT SET SOURCE_KIND = 'LEGACY_WS2', EXECUTION_ID = NULL, EVENT_TYPE = 'TASK_COMPLETED' WHERE EVENT_TYPE = 'STARTED'");
+        assertEquals(Outcome.NOT_STARTED, store.complete(SCOPE, completion(S101, 200, "c-2", HASH_A), 2).outcome());
+        assertEquals("IN_PROGRESS", text("SELECT STATUS FROM HEALTH_CHECK_TEST.HC_EXECUTION WHERE TASK_ID = 101"));
+        nothingWrittenForSession1(2);
+    }
+
+    @Test
+    void pendingWorkOfAnEndedVisitCannotBeScheduledButExecutedWorkKeepsItsSlot() {
+        var store = started();
+        store.complete(SCOPE, completion(S101, 200, "c-1", HASH_A), 2);
+        store.start(SCOPE, start(S102, 250, "s-2", HASH_A), 3);
+        store.complete(SCOPE, completion(S102, 380, "c-2", HASH_A), 4);
+        visitStatus(11, "FINISHED");                  // both tasks of visit 11 are executed
+        visitStatus(12, "CANCELLED");                 // task 103 is still pending
+        var v2 = new PlanStore.Plan("SYN-V2", "SYN-V1", "RUN-2", "FEASIBLE", "PASSED", List.of(S101, S102, S103));
+        var refused = refusedActivation(store, v2, 5);
+        assertEquals("VISIT_NOT_ELIGIBLE", refused.issue());
+        nothingWrittenForSession1(5);
+        visitStatus(12, "PLANNED");
+        assertEquals(6, store.activate(SCOPE, v2, 5), "executed slots of a FINISHED visit do not block the replan");
+    }
 }

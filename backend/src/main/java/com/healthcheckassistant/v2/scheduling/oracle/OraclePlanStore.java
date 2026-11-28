@@ -41,6 +41,10 @@ import java.util.Objects;
  *   <li><b>Reads</b> run in a read-only transaction (Stage 06 uses {@code SET TRANSACTION READ ONLY}) and are retried
  *       if {@code STATE_REV} moved between the first and last statement, so a load never mixes revisions.</li>
  *   <li><b>Restore</b> refuses incomplete history with Stage 06 codes, e.g. a COMPLETED task without both events.</li>
+ *   <li><b>Eligibility (07A-3):</b> every write needs a {@code LIVE}/{@code OPEN} session. {@link #activate} also needs each
+ *       slot's offering to belong to the task's ruleset and exam definition, and each not-yet-executed task's visit to be
+ *       {@code PLANNED} or {@code CHECKED_IN}; {@link #start} and {@link #complete} need the visit to be
+ *       {@code CHECKED_IN}, and completion needs exactly one V2 {@code STARTED} event at the execution's start.</li>
  * </ul>
  *
  * <p>Not a Spring bean; nothing in the application constructs it. Verified only against an H2 test double.
@@ -78,7 +82,15 @@ public final class OraclePlanStore implements PlanStore {
 
     // ---------------------------------------------------------------- reads
 
-    private record SessionRow(long revision, OffsetDateTime epoch) {}
+    private record SessionRow(long revision, OffsetDateTime epoch, String mode, String status) {
+        /** Only a LIVE session in OPEN status accepts writes (C_SE_09; DRAFT, CLOSED and ARCHIVED do not). */
+        boolean open() { return "LIVE".equals(mode) && "OPEN".equals(status); }
+    }
+    private record TaskFacts(BigDecimal rulesetId, BigDecimal examDefId, String visitStatus) {}
+    private record OfferingFacts(BigDecimal rulesetId, BigDecimal examDefId) {}
+
+    /** Visit states a plan may still schedule pending work for: registered or checked in (V2 visit enum). */
+    private static final java.util.Set<String> SCHEDULABLE_VISITS = java.util.Set.of("PLANNED", "CHECKED_IN");
     private record Header(String version, String parent, String runId, String solverStatus, String javaValidation,
                           int basis, String contentHash) {}
     private record TaskRow(String taskId, String status, OffsetDateTime completedAt) {}
@@ -224,6 +236,7 @@ public final class OraclePlanStore implements PlanStore {
         return Objects.requireNonNull(write.execute(tx -> {
             var row = session(session, true);
             if (row == null || row.revision() != expectedRevision) throw new Stale();
+            if (!row.open()) throw new Refused("INPUT_INVALID", "SESSION_NOT_OPEN");
             var current = activeHeader(session, true);
             if (!Objects.equals(current == null ? null : current.version(), plan.parentVersion())) throw new Stale();
             var state = loadAt(session, row);
@@ -235,6 +248,7 @@ public final class OraclePlanStore implements PlanStore {
                     if (open.taskId().equals(slot.taskId()) && !open.slot().equals(slot))
                         throw new IllegalArgumentException("Plan moves an executed task");
             }
+            checkEligibility(session, plan, state);
             long next = row.revision() + 1;
             jdbc.update(q("UPDATE @OWNER@.HC_PLAN_VERSION SET STATUS = 'SUPERSEDED' WHERE SESSION_ID = ? AND STATUS = 'ACTIVE'"), session);
             jdbc.update(q("""
@@ -274,10 +288,12 @@ public final class OraclePlanStore implements PlanStore {
             if (row == null) return new Result(Outcome.STALE_PLAN, 0);
             var replay = replay(session, "STARTED", start.taskId(), start.requestKey(), start.payloadHash(), row);
             if (replay != null) return replay;
+            if (!row.open()) return new Result(Outcome.SESSION_NOT_OPEN, row.revision());
             var target = lockTask(task, session, row);
             if (target == null) return new Result(Outcome.NOT_IN_PLAN, row.revision());
             if ("COMPLETED".equals(target.status())) return new Result(Outcome.ALREADY_COMPLETED, row.revision());
             if ("IN_PROGRESS".equals(target.status())) return new Result(Outcome.ALREADY_STARTED, row.revision());
+            if (!"CHECKED_IN".equals(visitStatus(target.visitId()))) return new Result(Outcome.VISIT_NOT_ELIGIBLE, row.revision());
             var header = activeHeader(session, false);
             if (row.revision() != expectedRevision || header == null || !header.version().equals(start.planVersion()))
                 return new Result(Outcome.STALE_PLAN, row.revision());
@@ -319,10 +335,12 @@ public final class OraclePlanStore implements PlanStore {
             var replay = replay(session, "TASK_COMPLETED", completion.taskId(), completion.requestKey(),
                     completion.payloadHash(), row);
             if (replay != null) return replay;
+            if (!row.open()) return new Result(Outcome.SESSION_NOT_OPEN, row.revision());
             var target = lockTask(task, session, row);
             if (target == null) return new Result(Outcome.NOT_IN_PLAN, row.revision());
             if ("COMPLETED".equals(target.status())) return new Result(Outcome.ALREADY_COMPLETED, row.revision());
             if (!"IN_PROGRESS".equals(target.status())) return new Result(Outcome.NOT_STARTED, row.revision());
+            if (!"CHECKED_IN".equals(visitStatus(target.visitId()))) return new Result(Outcome.VISIT_NOT_ELIGIBLE, row.revision());
             var header = activeHeader(session, false);
             if (row.revision() != expectedRevision || header == null || !header.version().equals(completion.planVersion()))
                 return new Result(Outcome.STALE_PLAN, row.revision());
@@ -330,12 +348,16 @@ public final class OraclePlanStore implements PlanStore {
                     SELECT EXECUTION_ID, OFFERING_ID, STARTED_AT FROM @OWNER@.HC_EXECUTION
                     WHERE TASK_ID = ? AND STATUS = 'IN_PROGRESS' AND SOURCE_KIND = 'LIVE' FOR UPDATE
                     """), (rs, n) -> new Object[] {rs.getBigDecimal(1), id(rs.getBigDecimal(2)), rs.getObject(3, OffsetDateTime.class)}, task);
-            int startedEvents = open.size() != 1 ? 0 : count(q("""
-                    SELECT COUNT(*) FROM @OWNER@.HC_EXEC_EVENT WHERE EXECUTION_ID = ? AND EVENT_TYPE = 'STARTED' AND SOURCE_KIND = 'V2'
-                    """), open.get(0)[0]);
-            if (open.size() != 1 || startedEvents != 1) return new Result(Outcome.NOT_STARTED, row.revision());
+            if (open.size() != 1) return new Result(Outcome.NOT_STARTED, row.revision());
             var execution = (BigDecimal) open.get(0)[0];
             var startedAt = (OffsetDateTime) open.get(0)[2];
+            // Lawful start history: exactly one V2 STARTED event for this execution, at the execution's actual start.
+            var startedEvents = jdbc.query(q("""
+                    SELECT OCCURRED_AT FROM @OWNER@.HC_EXEC_EVENT WHERE EXECUTION_ID = ? AND EVENT_TYPE = 'STARTED' AND SOURCE_KIND = 'V2'
+                    """), (rs, n) -> rs.getObject(1, OffsetDateTime.class), execution);
+            if (startedAt == null || startedEvents.size() != 1 || startedEvents.get(0) == null
+                    || !startedEvents.get(0).toInstant().equals(startedAt.toInstant()))
+                return new Result(Outcome.NOT_STARTED, row.revision());
             if (!completion.slot().offeringId().equals(open.get(0)[1]) || !inPlan(header.version(), completion.slot()))
                 return new Result(Outcome.NOT_IN_PLAN, row.revision());
             var endedAt = epoch(row).plusSeconds(completion.completedSec());
@@ -378,6 +400,47 @@ public final class OraclePlanStore implements PlanStore {
                 WHERE TASK_ID = ? AND SESSION_ID = ? FOR UPDATE
                 """), (rs, n) -> new Locked(row, rs.getString(1), rs.getLong(2), rs.getBigDecimal(3), rs.getBigDecimal(4),
                 rs.getBigDecimal(5)), task, session);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private String visitStatus(BigDecimal visit) {
+        var rows = jdbc.queryForList(q("SELECT STATUS FROM @OWNER@.HC_VISIT WHERE VISIT_ID = ?"), String.class, visit);
+        return rows.size() == 1 ? rows.get(0) : null;
+    }
+
+    /**
+     * B-1 / B-2 for a plan, before anything is written: every slot names a task of this session, its offering serves
+     * that task's ruleset and exam definition, and work not yet executed belongs to a visit that can still be scheduled.
+     * Executed tasks keep their slot (checked by the caller) whatever their visit has become since.
+     */
+    private void checkEligibility(BigDecimal session, Plan plan, State state) {
+        var tasks = new HashMap<String, TaskFacts>();
+        jdbc.query(q("""
+                SELECT t.TASK_ID, t.RULESET_ID, t.EXAM_DEF_ID, v.STATUS
+                FROM @OWNER@.HC_VISIT_EXAM t JOIN @OWNER@.HC_VISIT v ON v.VISIT_ID = t.VISIT_ID
+                WHERE t.SESSION_ID = ?
+                """), rs -> {
+            tasks.put(id(rs.getBigDecimal(1)), new TaskFacts(rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getString(4)));
+        }, session);
+        var executed = new java.util.HashSet<String>();
+        state.completed().forEach(done -> executed.add(done.taskId()));
+        state.inProgress().forEach(open -> executed.add(open.taskId()));
+        var offerings = new HashMap<String, OfferingFacts>();
+        for (var slot : plan.slots()) {
+            var task = tasks.get(slot.taskId());
+            if (task == null) throw new IllegalArgumentException("Plan contains a task outside the session");
+            var offering = offerings.computeIfAbsent(slot.offeringId(), this::offering);
+            if (offering == null || offering.rulesetId().compareTo(task.rulesetId()) != 0
+                    || offering.examDefId().compareTo(task.examDefId()) != 0)
+                throw new Refused("INPUT_INVALID", "OFFERING_INPUT_INVALID");
+            if (!executed.contains(slot.taskId()) && !SCHEDULABLE_VISITS.contains(task.visitStatus()))
+                throw new Refused("INPUT_INVALID", "VISIT_NOT_ELIGIBLE");
+        }
+    }
+
+    private OfferingFacts offering(String offeringId) {
+        var rows = jdbc.query(q("SELECT RULESET_ID, EXAM_DEF_ID FROM @OWNER@.HC_OFFERING WHERE OFFERING_ID = ?"),
+                (rs, n) -> new OfferingFacts(rs.getBigDecimal(1), rs.getBigDecimal(2)), number(offeringId));
         return rows.isEmpty() ? null : rows.get(0);
     }
 
@@ -443,8 +506,10 @@ public final class OraclePlanStore implements PlanStore {
     }
 
     private SessionRow session(BigDecimal session, boolean lock) {
-        var rows = jdbc.query(q("SELECT STATE_REV, STARTS_AT FROM @OWNER@.HC_SESSION WHERE SESSION_ID = ?") + (lock ? " FOR UPDATE" : ""),
-                (rs, n) -> new SessionRow(rs.getLong(1), rs.getObject(2, OffsetDateTime.class)), session);
+        var rows = jdbc.query(q("SELECT STATE_REV, STARTS_AT, \"MODE\", STATUS FROM @OWNER@.HC_SESSION WHERE SESSION_ID = ?")
+                        + (lock ? " FOR UPDATE" : ""),
+                (rs, n) -> new SessionRow(rs.getLong(1), rs.getObject(2, OffsetDateTime.class), rs.getString(3), rs.getString(4)),
+                session);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
