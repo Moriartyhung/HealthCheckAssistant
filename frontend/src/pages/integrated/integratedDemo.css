@@ -7,24 +7,38 @@
 }
 
 .integrated-plan-status {
-  padding: .75rem 1rem;
-  border-left: 3px solid #24503c;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1.5rem;
+  padding: .875rem 1.25rem;
+  border: 1px solid #d5e5cf;
+  border-left: 4px solid #24503c;
+  border-radius: 14px;
   background: #edf4ef;
   color: #183e30;
+  font-size: var(--text-support);
 }
+
+.integrated-plan-status > p:first-child { font-weight: 650; }
+.integrated-plan-status[data-tone="ok"] { border-left-color: #28684f; }
+.integrated-plan-status[data-tone="busy"] { background: #eef4f6; border-color: #d6e4e8; border-left-color: #3f7d8c; color: #24505c; }
+.integrated-plan-status[data-tone="error"] { background: #fff1ef; border-color: #f0d5d0; border-left-color: #b33f3f; color: #8f2f2f; }
+.integrated-plan-status[data-tone="idle"] { background: #f7f8f2; border-color: #e2e8df; border-left-color: #87ad77; }
+.integrated-plan-status[data-tone="busy"] > p:first-child::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: 8px; border-radius: 50%;
+  background: #3f7d8c; animation: hc-pulse 1.2s ease-in-out infinite;
+}
+@keyframes hc-pulse { 50% { opacity: .25; } }
 
 .integrated-plan-status code {
   overflow-wrap: anywhere;
 }
 
 [aria-label="三角色排程展示"] select {
-  min-height: 44px;
-  max-width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #91a69a;
-  border-radius: 8px;
+  border-color: #91a69a;
   background: #fff;
-  color: #233e32;
 }
 
 .integrated-pager {
@@ -40,4 +54,11 @@
   flex-wrap: wrap;
   gap: .75rem;
   align-items: flex-end;
+}
+
+.integrated-filters label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-support);
 }

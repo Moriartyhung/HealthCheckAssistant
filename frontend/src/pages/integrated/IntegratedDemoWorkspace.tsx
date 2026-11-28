@@ -12,6 +12,11 @@ import {Card, CardContent} from '../../components/ui/card'
 import {Input} from '../../components/ui/input'
 import './integratedDemo.css'
 
+const statusTone: Record<IntegratedDemoStatus, 'idle' | 'busy' | 'ok' | 'error'> = {
+  NEW:'idle', INITIAL_RUNNING:'busy', INITIAL_FAILED:'error', INITIAL_READY:'idle',
+  ACTIVE:'ok', REPLANNING:'busy', REPLAN_FAILED:'error', COMPLETE:'ok',
+}
+
 const statusLabel: Record<IntegratedDemoStatus, string> = {
   NEW:'待產生初始排程',
   INITIAL_RUNNING:'正在產生初始排程',
@@ -78,7 +83,7 @@ function ConnectedWorkspace({api}: {api: IntegratedDemoApi}) {
   return <>
     <Feedback error={query.error} loading={query.isPending} retry={() => void refresh()}/>
     {view && <>
-      <div className="integrated-plan-status">
+      <div className="integrated-plan-status" data-tone={statusTone[view.status]}>
         <p role="status">{statusLabel[view.status]} {view.errorCode && <code>{view.errorCode}</code>}</p>
         <p>目前排程版本 <code>{view.planVersion ?? '尚未套用'}</code></p>
       </div>

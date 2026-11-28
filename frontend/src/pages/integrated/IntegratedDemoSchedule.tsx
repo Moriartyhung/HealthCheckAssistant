@@ -63,11 +63,13 @@ export function IntegratedDemoSchedule({api, view, refresh}: IntegratedRoleConte
     </CardContent></Card>
 }
 
-export function AssignmentList({assignments, epochAt}: {assignments: IntegratedAssignment[]; epochAt: string}) {
+export function AssignmentList({assignments, epochAt, highlight}: {
+  assignments: IntegratedAssignment[]; epochAt: string; highlight?: string
+}) {
   const paged = usePaged(assignments, 25)
   return <>
-    <ul className="exam-list">{paged.rows.map(item =>
-      <li key={item.taskId}><div><strong>{item.examName}</strong> <span className="hint">{item.patientId}</span>
+    <ul className="exam-list assignment-list">{paged.rows.map(item =>
+      <li key={item.taskId} data-selected={item.patientId === highlight || undefined}><div><strong>{item.examName}</strong> <span className="hint">{item.patientId}</span>
         <p>{item.stationName} ({item.stationId}) · {integratedTime(epochAt, item.startSec)}–{integratedTime(epochAt, item.endSec)}</p>
       </div></li>
     )}</ul>

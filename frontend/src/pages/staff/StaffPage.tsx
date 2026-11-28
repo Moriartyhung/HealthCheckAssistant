@@ -64,6 +64,8 @@ export function StaffPage() {
     },
     onSettled: () => demo?.refresh(),
   })
+  const currentStep = success ? 3 : result?.allowed ? 2 : data ? 1 : 0
+  const station = demo?.view.stations.find(item => item.id === stationId.trim())
   const busy = check.isPending || complete.isPending
   const commandError = check.error || complete.error
 
@@ -78,7 +80,8 @@ export function StaffPage() {
       <p>辨識受檢者與站點，確認資格後完成檢查。</p>
     </div>
     <div className="steps" aria-label="操作流程">{steps.map(({title, detail, icon: Icon}, index) =>
-      <div className="step" key={title}>
+      <div className="step" key={title} data-state={index < currentStep ? 'done' : index === currentStep ? 'current' : undefined}
+        aria-current={index === currentStep ? 'step' : undefined}>
         <span className="step-number"><Icon/></span>
         <div><strong><span className="step-index">0{index + 1}</span>{title}</strong><small>{detail}</small></div>
       </div>)}
@@ -121,9 +124,13 @@ export function StaffPage() {
           {demo ? <>
             <datalist id="integrated-demo-stations">{demo.view.stations.map(station =>
               <option key={station.id} value={station.id}>{station.name}</option>)}</datalist>
-            <section aria-label="站點安排">
-              <h3>站點安排</h3>
-              {stationAssignments.length ? <AssignmentList assignments={stationAssignments} epochAt={demo.view.epochAt}/>
+            {station && <p className="station-chip"><MapPin aria-hidden="true"/>{station.name}</p>}
+            <section aria-label="站點安排" className="station-queue">
+              <div className="flex items-center justify-between gap-3">
+                <h3>站點安排</h3>{stationAssignments.length > 0 && <span className="count-chip">{stationAssignments.length} 筆</span>}
+              </div>
+              {stationAssignments.length ? <AssignmentList assignments={stationAssignments} epochAt={demo.view.epochAt}
+                highlight={patientId}/>
                 : <p className="hint">所選站點目前沒有可顯示的安排。</p>}
             </section>
           </> : <p className="hint">S001 抽血 · S002 X光 · S003 心電圖<br/>S004 超音波 · S005 醫師總評</p>}

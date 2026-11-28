@@ -12,6 +12,7 @@ import { PatientManagement } from './PatientManagement'
 import { IntegratedDemoSchedule } from '../integrated/IntegratedDemoSchedule'
 import { useIntegratedRole } from '../integrated/integratedRole'
 import { Pager, usePaged } from '../integrated/integratedPaging'
+import { PlanAlerts, StationLoad, nextByPatient } from '../integrated/IntegratedInsights'
 
 export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: string}) {
   const demo = useIntegratedRole()
@@ -22,14 +23,21 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
   const refresh = () => void (demo ? demo.refresh() : query.refetch())
   const completed = patients?.filter(patient => patient.completedCount === patient.totalCount).length ?? 0
   const [search, setSearch] = useState('')
-  const [progress, setProgress] = useState<'ALL' | 'ACTIVE' | 'DONE'>('ALL')
+  const [progress, setProgress] = useState<'ALL' | 'ACTIVE' | 'DONE' | 'UNSCHEDULED'>('ALL')
+  const next = demo ? nextByPatient(demo.view) : new Map()
+  const planned = demo?.view.status === 'ACTIVE'
   const term = search.trim().toUpperCase()
   const visible = (patients ?? []).filter(patient => {
     const done = patient.completedCount === patient.totalCount
     return (!term || patient.patientId.toUpperCase().includes(term) || patient.patientName.toUpperCase().includes(term))
-      && (progress === 'ALL' || (progress === 'DONE') === done)
+      && (progress === 'ALL' || (progress === 'UNSCHEDULED' ? !done && !next.has(patient.patientId) : (progress === 'DONE') === done))
   })
   const paged = usePaged(visible, 20)
+  const examTotal = patients?.reduce((sum, patient) => sum + patient.totalCount, 0) ?? 0
+  const examDone = patients?.reduce((sum, patient) => sum + patient.completedCount, 0) ?? 0
+  const percent = examTotal ? examDone / examTotal * 100 : 0
+  // One decimal below 10% so early progress (e.g. 1 of 700 exams) is not shown as 0.
+  const rate = percent > 0 && percent < 10 ? Math.round(percent * 10) / 10 : Math.round(percent)
 
   return <>
     <div className="page-intro">
@@ -46,9 +54,14 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
     {!demo && <Feedback loading={query.isPending} error={query.error} retry={refresh}/>}
     {patients && <>
       <div className="metrics">
-        {([['受檢者總數', patients.length], ['已完成', completed], ['進行中', patients.length - completed]] as const)
-          .map(([label, count]) => <Card key={label}><CardContent><p>{label}</p><strong>{count}</strong></CardContent></Card>)}
+        {([['受檢者總數', patients.length, '位'], ['已完成', completed, '位'], ['進行中', patients.length - completed, '位'],
+          ['檢查完成率', rate, '%']] as const)
+          .map(([label, count, unit]) => <Card key={label}><CardContent><p>{label}</p>
+            <strong>{count}<small>{unit}</small></strong>
+            {label === '檢查完成率' && <Progress value={rate} aria-label="整體檢查完成率"/>}
+          </CardContent></Card>)}
       </div>
+      {demo && <div className="ops-grid"><StationLoad view={demo.view}/><PlanAlerts view={demo.view}/></div>}
       <Card className="admin-table">
         <div className="table-heading"><h2>受檢者一覽</h2><span>即時掌握每一位受檢者的進度</span></div>
         <CardContent>
@@ -58,16 +71,18 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
             <label className="block">進度 <select value={progress}
               onChange={event => {setProgress(event.target.value as typeof progress); paged.setPage(0)}}>
               <option value="ALL">全部</option><option value="ACTIVE">進行中</option><option value="DONE">已完成</option>
+              {planned && <option value="UNSCHEDULED">未排入下一站</option>}
             </select></label>
           </div>}
           <Table>
             <TableHeader><TableRow>
               <TableHead>病歷號</TableHead><TableHead>姓名</TableHead><TableHead>已完成 / 總項目</TableHead>
-              <TableHead>進度</TableHead><TableHead>狀態</TableHead>
+              <TableHead>進度</TableHead>{planned && <TableHead>下一站</TableHead>}<TableHead>狀態</TableHead>
             </TableRow></TableHeader>
             <TableBody>{paged.rows.map(patient => {
               const percent = patient.totalCount ? Math.round(patient.completedCount / patient.totalCount * 100) : 0
               const done = patient.completedCount === patient.totalCount
+              const upcoming = next.get(patient.patientId)
               return <TableRow key={patient.patientId}>
                 <TableCell className="font-medium">{patient.patientId}</TableCell>
                 <TableCell><div className="table-name">
@@ -77,6 +92,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
                 <TableCell><div className="table-progress">
                   <Progress value={percent} aria-label={patient.patientName + '完成進度'}/><span>{percent}%</span>
                 </div></TableCell>
+                {planned && <TableCell>{upcoming ? upcoming.stationName : done ? '—' : <span className="text-destructive">未排入</span>}</TableCell>}
                 <TableCell><Badge variant={done ? 'default' : 'secondary'}>{done ? '已完成' : '進行中'}</Badge></TableCell>
               </TableRow>
             })}</TableBody>
