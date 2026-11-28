@@ -35,7 +35,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StaffHomeScreen(vm: StaffViewModel, onOpenV2Demo: (() -> Unit)? = null) {
+fun StaffHomeScreen(
+    vm: StaffViewModel,
+    onOpenV2Demo: (() -> Unit)? = null,
+    onOpenIntegrated: (() -> Unit)? = null,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val baseUrl by vm.baseUrl.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -101,6 +105,12 @@ fun StaffHomeScreen(vm: StaffViewModel, onOpenV2Demo: (() -> Unit)? = null) {
                 Spacer(Modifier.height(24.dp))
                 OutlinedButton(onClick = onOpenV2Demo, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text("V2 站點 Demo（模擬資料，Debug 限定）")
+                }
+            }
+            if (onOpenIntegrated != null) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(onClick = onOpenIntegrated, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("100 人合成排程站點作業（本機展示，Debug 限定）")
                 }
             }
         }

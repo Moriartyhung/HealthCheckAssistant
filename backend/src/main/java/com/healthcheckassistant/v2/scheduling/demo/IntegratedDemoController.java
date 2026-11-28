@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -62,6 +63,43 @@ class IntegratedDemoController {
         return ok(demo.getObject().complete(required(request, "X-HC-Demo-Code", ID),
                 required(request, "X-HC-Demo-Patient", ID), required(request, "X-HC-Demo-Station", ID),
                 required(request, VERSION, ID)));
+    }
+
+    /* Android synthetic client. Read models are scoped to one visit or one station; commands share the same service. */
+
+    @GetMapping("/mobile/directory")
+    ResponseEntity<IntegratedDemoService.MobileDirectory> directory(HttpServletRequest request) {
+        bodyless(request);
+        return ok(demo.getObject().directory());
+    }
+
+    @GetMapping("/mobile/patients/{patientId}")
+    ResponseEntity<IntegratedDemoService.MobilePatient> patient(HttpServletRequest request,
+                                                               @PathVariable String patientId) {
+        bodyless(request);
+        return ok(demo.getObject().patient(id(patientId)));
+    }
+
+    @GetMapping("/mobile/stations/{stationId}")
+    ResponseEntity<IntegratedDemoService.MobileStation> station(HttpServletRequest request,
+                                                               @PathVariable String stationId) {
+        bodyless(request);
+        return ok(demo.getObject().station(id(stationId)));
+    }
+
+    @PostMapping("/mobile/ws1")
+    ResponseEntity<Ws1CheckResponse> mobileCheck(HttpServletRequest request) {
+        return check(request);
+    }
+
+    @PostMapping("/mobile/ws2")
+    ResponseEntity<Ws2CompleteResponse> mobileComplete(HttpServletRequest request) {
+        return complete(request);
+    }
+
+    private static String id(String value) {
+        if (value == null || !ID.matcher(value).matches()) throw com.healthcheckassistant.v2.common.V2ApiException.invalid();
+        return value;
     }
 
     @PostMapping("/retry")
