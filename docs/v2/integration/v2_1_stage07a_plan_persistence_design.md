@@ -30,7 +30,7 @@
 
 ### Q2 WS1／WS2 完成事件、Task 狀態與排程版本如何持久化
 
-`JdbcPlanStore.complete(...)` 在**一個交易**中依序：
+`OraclePlanStore.start(...)` 與 `complete(...)` 在**一個交易**中依序：
 
 1. `SELECT … FROM HC_SESSION … FOR UPDATE`：鎖住該 Session，同一 Session 的所有寫入排隊。
 2. 以 `REQUEST_KEY` 查 `HC_EXEC_EVENT`（TASK_COMPLETED）：同鍵、同 Task、同 `PAYLOAD_HASH` → `REPLAYED`（不寫）；同鍵但內容不同 → `KEY_REUSED`。
@@ -88,7 +88,7 @@ WS1 確認碼（code1）在展示中當作 `REQUEST_KEY`。正式路徑應使用
 
 - Python Solver、`hc-scheduler-dynamic/0.1` 契約、三個 Hash、Java 驗算器：**未修改**。只有驗算通過的計畫才能寫入（`PlanStore.Plan` 建構時強制 `PASSED`）。
 - Web 與 Android 使用的 `/api/v2/scheduler-demo/integrated/**`：路徑、回應欄位、錯誤代碼都沒有變。重複送出仍回 `CODE_ALREADY_USED`，舊版本仍回 `STALE_PLAN`。新增的狀態代碼只有 `errorCode` 的兩個值：`REPLAN_INTERRUPTED` 與 `PERSISTENCE_CONFLICT`。前端原本就會把未知代碼原樣顯示。
-- 展示預設使用 `InMemoryPlanStore`，行為與先前相同；`JdbcPlanStore` 不是 Spring Bean，沒有接上任何端點。
+- 展示預設使用 `InMemoryPlanStore`，行為與先前相同；`OraclePlanStore` 不是 Spring Bean，沒有接上任何端點。
 
 ## 3. 本批改動
 
@@ -96,10 +96,10 @@ WS1 確認碼（code1）在展示中當作 `REQUEST_KEY`。正式路徑應使用
 | --- | --- |
 | `v2/scheduling/persistence/PlanStore.java`（新） | 介面與紀錄型別：`Slot`、`Plan`、`Completion`、`State`、`CompletionOutcome`、`Stale` |
 | `v2/scheduling/persistence/InMemoryPlanStore.java`（新） | 參考實作，規則與 JDBC 版相同 |
-| `v2/scheduling/persistence/JdbcPlanStore.java`（新） | 正式表加上提議的兩張表；未註冊為 Bean |
+| `v2/scheduling/oracle/OraclePlanStore.java`（新） | 正式表加上提議的兩張表；未註冊為 Bean |
 | `v2/scheduling/demo/IntegratedDemoService.java` | 可注入 `PlanStore`；套用、完成、重排都先寫入儲存再改記憶體；建構時 `restore()` |
 | `backend/pom.xml` | 新增 H2（只在 test scope），作為 JDBC 測試替身 |
-| 測試（新） | `PlanStoreContract`（兩種實作共用 7 項）、`InMemoryPlanStoreTest`、`JdbcPlanStoreH2Test`（再加 6 項）、`IntegratedDemoRestartTest`（5 項，另 1 項需 Python） |
+| 測試（新） | `PlanStoreContract`（兩種實作共用 7 項）、`InMemoryPlanStoreTest`、`OraclePlanStoreH2Test`（再加 6 項）、`IntegratedDemoRestartTest`（5 項，另 1 項需 Python） |
 | `plan-store/h2-schema.sql`（測試資源） | H2 版縮減 Schema 與合成種子列 |
 | `V2100_001_plan_tables_DRAFT.sql` | 提議的 DDL 草稿，**未執行** |
 
@@ -111,7 +111,7 @@ WS1 確認碼（code1）在展示中當作 `REQUEST_KEY`。正式路徑應使用
 
 - 實機 Oracle 持久化驗收（NOT RUN）。
 - `HC_TOKEN` 的發放與使用（WS1 → WS2 正式確認碼）。
-- 把 `JdbcPlanStore` 接上正式 V2 API（需要正式 Visit／Task 資料與授權模型）。
+- 把 `OraclePlanStore` 接上正式 V2 API（需要正式 Visit／Task 資料與授權模型）。
 - 100 人展示目前使用字串代碼（如 `T001`），JDBC 版只接受正式數字 ID；若要把展示寫入資料庫，必須先在隔離環境建立對應的合成 Session、Visit、Task。
 - 06D-6C 列出的政策來源（規則展開、可出發條件等）仍未核定。
 
@@ -124,10 +124,10 @@ WS1 確認碼（code1）在展示中當作 `REQUEST_KEY`。正式路徑應使用
 
 ```
 WS1 判斷 ──> (Stage 07B) HC_TOKEN 發放
-WS2 完成 ──> JdbcPlanStore.complete  ─┐ 同一交易
+WS2 完成 ──> OraclePlanStore.complete  ─┐ 同一交易
                                       ├─ HC_EXECUTION / HC_EXEC_EVENT / HC_VISIT_EXAM / STATE_REV
-重排     ──> Solver ─> Java 驗算 PASSED ─> JdbcPlanStore.activate ─> HC_PLAN_VERSION / HC_PLAN_SLOT
-重新啟動 ──> JdbcPlanStore.load ─> baseline + 完成紀錄 ─> OracleStage05DraftProjection
+重排     ──> Solver ─> Java 驗算 PASSED ─> OraclePlanStore.activate ─> HC_PLAN_VERSION / HC_PLAN_SLOT
+重新啟動 ──> OraclePlanStore.load ─> baseline + 完成紀錄 ─> OracleStage05DraftProjection
 ```
 
 ## 8. 實機 Oracle 寫入驗證的前置條件（等待授權）
@@ -139,7 +139,7 @@ WS2 完成 ──> JdbcPlanStore.complete  ─┐ 同一交易
 3. **專用帳號**：Owner 只擁有該 Schema；應用程式帳號只拿到這 6 張表所需的 SELECT／INSERT／UPDATE 與 2 個序列。不授與任何 `ANY` 權限，也不授權 `HEALTH_CHECK*` 的物件。
 4. **只用合成資料**：以 `synthetic-scheduling/02_import.sql` 同類的合成 Fixture 建立 Session、Visit、Task；不得放入正式醫療資料。
 5. **執行前檢查**：連線字串、`SYS_CONTEXT('USERENV','CON_NAME')`、`CURRENT_SCHEMA` 必須與授權的目標相同，否則腳本立即中止。
-6. **驗收內容**：套用 `V2100_001` 草稿 → 在 Oracle 上執行 `JdbcPlanStoreH2Test` 的同一組契約案例（另寫 Oracle IT）→ 驗證 `X_EX_SUCCESS`、`X_PV_ACTIVE` 在並行時確實阻擋 → 重新啟動應用程式後恢復 → 還原到基準並比對。
+6. **驗收內容**：套用 `V2100_001` 草稿 → 在 Oracle 上執行 `OraclePlanStoreH2Test` 的同一組契約案例（另寫 Oracle IT）→ 驗證 `X_EX_SUCCESS`、`X_PV_ACTIVE` 在並行時確實阻擋 → 重新啟動應用程式後恢復 → 還原到基準並比對。
 7. **紀錄**：每一步的命令、輸出與還原比對結果寫入驗收文件，再決定是否解除 BLOCKED。
 
 ## 9. Windows Maven 執行結果（離線）
@@ -149,13 +149,46 @@ WS2 完成 ──> JdbcPlanStore.complete  ─┐ 同一交易
 
 | 命令（`backend` 目錄） | 測試數 | 失敗 | 錯誤 | 跳過 |
 | --- | ---: | ---: | ---: | ---: |
-| `-Dtest=InMemoryPlanStoreTest,JdbcPlanStoreH2Test,IntegratedDemoRestartTest,IntegratedMobileApiTest,IntegratedDemoApiTest,IntegratedCohortFixtureTest` | 36 | 0 | 0 | 3 |
+| `-Dtest=InMemoryPlanStoreTest,OraclePlanStoreH2Test,IntegratedDemoRestartTest,IntegratedMobileApiTest,IntegratedDemoApiTest,IntegratedCohortFixtureTest` | 36 | 0 | 0 | 3 |
 | `mvnw.cmd -B test`（完整離線回歸，未提供 Python 屬性） | 1,307 | 0 | 0 | 102 |
 
 | 類別 | 測試數 | 跳過 |
 | --- | ---: | ---: |
 | `InMemoryPlanStoreTest` | 7 | 0 |
-| `JdbcPlanStoreH2Test`（H2 測試替身） | 13 | 0 |
+| `OraclePlanStoreH2Test`（H2 測試替身） | 13 | 0 |
 | `IntegratedDemoRestartTest` | 6 | 1（需要 Python 的真實求解重啟案例） |
 
 跳過的都是需要 `scheduler.dynamic.python` 的案例；**真實 Python 求解後重新啟動**的路徑本輪沒有執行。
+
+## 10. Stage 07A-2：PR #18 審查後的接線修正（離線）
+
+PR #18 審查指出四個與 Stage 06 的接線缺口，本節記錄處理方式。仍未連線 Oracle，沒有 DDL／DML／GRANT。06D-2、06B、5D-2 維持 BLOCKED。
+
+| # | 缺口 | 處理 |
+| --- | --- | --- |
+| 1 | Schema 寫死 `HEALTH_CHECK` | `JdbcPlanStore` 移到 `v2.scheduling.oracle` 並改名為 `OraclePlanStore`。所有 SQL 用 `@OWNER@.` 佔位，由既有的 `OracleSchedulingSchema` 代入。唯一的工廠 `forTestOwner(...)` 走 `OracleSchedulingSchema.forEnvironment(profile, owner)` 白名單；建構時只接受 `HEALTH_CHECK_TEST`，`HEALTH_CHECK`（含正式 profile）一律拒絕。H2 中另放一個誘餌 `HEALTH_CHECK` Schema，測試確認它從未被寫入。 |
+| 2 | Execution／Event 契約 | WS2 拆成兩步：`start(...)` 寫 `IN_PROGRESS` Execution（`STARTED_AT`＝實際開始）與 V2 `STARTED` 事件；`complete(...)` 關閉同一筆 Execution（`ENDED_AT`＝實際結束）並寫 V2 `TASK_COMPLETED` 事件，`HC_VISIT_EXAM.COMPLETED_AT = ENDED_AT`。排程預計時段只存在 `HC_PLAN_SLOT`，不再當作實際時間。沒有開始就完成回 `NOT_STARTED`；結束不晚於開始、或時間晚於資料庫時鐘（`SYSTIMESTAMP`），一律回 `INVALID_TIME`，不能預填未來的完成歷史。寫出的形狀與 `OracleExecutionProjection` 的檢查一致：每筆 Execution 恰有一個 STARTED、一個 TASK_COMPLETED，`OCCURRED_AT` 等於 Execution 時間，`RECORDED_AT >= OCCURRED_AT`。 |
+| 3 | COMPLETED Task 缺 Execution／Event | `load()` 依 Stage 06 代碼拒絕，不推定、不修補：缺 Execution 或缺任一事件 → `DATA_INCOMPLETE / EXECUTION_HISTORY_MISSING`；`SOURCE_KIND` 不是 `LIVE` → 同上；事件時間與 Execution 不符 → 同上；`QUEUED` → `POLICY_UNRESOLVED / QUEUED_POLICY_UNRESOLVED`；`PENDING` 卻有未中止的 Execution → `FIXED_ASSIGNMENT_CONFLICT`。另附唯讀診斷 `plan-persistence/10_completed_without_history_readonly.sql`（只有 SELECT）。**合法的合成基線重建流程**（等待授權，不在現有資料上修補）：在通過第 8 節條件的隔離環境中，從合成 Fixture 重新匯入 Session／Visit／Task，只把 Task 留在 `PENDING`，再透過 `start`／`complete` 以實際（已發生的）時間產生歷史；舊的不一致資料保持原狀，作為拒絕案例保存。 |
+| 4 | `load()` 一致性 | 讀取在唯讀交易中進行。正式工廠使用 Stage 06 的 `OracleSchedulingReadRepository.readOnlyTransaction`（Oracle `SET TRANSACTION READ ONLY`，所有 SELECT 共用一個快照）。另外在交易開頭與結尾各讀一次 `STATE_REV`；兩者不同表示中間有提交，整次讀取作廢並重試（最多 3 次，之後丟 `Stale`）。每個寫入都在同一交易中遞增 `STATE_REV`，所以這個檢查在沒有快照的資料庫上也成立。排程版本另存 `CONTENT_HASH`，讀回時重算，不符 → `STALE_SNAPSHOT / SOURCE_CONTENT_CHANGED`。 |
+
+### 第 5 項：Stage 06 所需的 baseline、來源版本與可信證據
+
+| Stage 06 需要 | 本分支能提供 | 仍缺 |
+| --- | --- | --- |
+| `Supplement.baselineAssignments` | 目前 ACTIVE 排程的 `HC_PLAN_SLOT`（含版本、parent、`CONTENT_HASH`），以及每筆執行對應的排程版本 | 排程表沒有 Reader View 與授權：`HC_SCHED_TEST_RO` 無法在 Stage 06 的同一個唯讀交易中讀到它，所以 baseline 還不能與 Facts 綁在同一個快照（需要新增 View 與 GRANT，屬於被阻擋的 DDL） |
+| 來源版本（revision vector） | `HC_PLAN_VERSION.STATE_REV` 與 `BASIS_COMPLETED` | 沒有記錄計畫是依哪一組 ruleset／calendar 版本求解的；`baselineKind` 只能維持 `SYNTHETIC_REFERENCE` |
+| 可信證據（approval／attestation） | `JAVA_VALIDATION='PASSED'` 約束、內容 Hash | 沒有正式的來源核准機制；`visitDueSec`、規則展開、可出發條件等 06D-6C 已列的政策仍無正式來源 |
+
+結論：本分支**沒有**把 `OraclePlanStore` 的資料接到 `OracleStage05DraftProjection.Supplement`，也沒有自行產生 baseline 證據。接上之前需要：(a) 排程表的 Reader View 與 GRANT；(b) 計畫記錄求解時的 revision vector；(c) 正式的 baseline 核准來源。三者都需要 Oracle 端授權或政策決定。
+
+### 測試（Windows Maven，離線）
+
+| 類別 | 測試數 | 失敗 | 跳過 |
+| --- | ---: | ---: | ---: |
+| `InMemoryPlanStoreTest`（共用契約） | 10 | 0 | 0 |
+| `OraclePlanStoreH2Test`（共用契約 10 ＋ Owner、Stage 06 形狀、未來時間、回滾、並行、讀取重試、缺件拒絕等 13） | 23 | 0 | 0 |
+| `IntegratedDemoRestartTest` | 8 | 0 | 1（需 Python） |
+| `OracleSchedulingReadRepositoryTest`、`OracleExecutionSnapshotServiceTest`（既有 Stage 06） | 42 | 0 | 1 |
+| 合計（含展示 API／Mobile／Fixture） | 93 | 0 | 4 |
+
+完整 Python／Java 回歸結果見第 11 節。

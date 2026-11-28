@@ -43,9 +43,15 @@ class IntegratedDemoRestartTest {
         return new PlanStore.Plan(version, parent, "RUN-" + version, "OPTIMAL", "PASSED", slots);
     }
 
-    private static PlanStore.Completion done(PlanStore.Plan plan, int index, String key) {
+    /** Records an actual start and completion of slot {@code index}; returns the new revision. */
+    private static long execute(PlanStore store, PlanStore.Plan plan, int index, String key, long revision) {
         var slot = plan.slots().get(index);
-        return new PlanStore.Completion(slot.taskId(), slot, slot.endSec(), plan.version(), key, HASH, "test");
+        revision = store.start(SCOPE, new PlanStore.Start(slot.taskId(), slot, slot.startSec(), plan.version(), key + "#S",
+                HASH, "test"), revision).revision();
+        var result = store.complete(SCOPE, new PlanStore.Completion(slot.taskId(), slot, slot.endSec(), plan.version(), key,
+                HASH, "test"), revision);
+        assertEquals(PlanStore.Outcome.APPLIED, result.outcome());
+        return result.revision();
     }
 
     @Test
@@ -63,7 +69,7 @@ class IntegratedDemoRestartTest {
         var store = new InMemoryPlanStore();
         var first = plan("SYN-A", null);
         long revision = store.activate(SCOPE, first, 0);
-        revision = store.complete(SCOPE, done(first, 0, "code-1"), revision).revision();
+        revision = execute(store, first, 0, "code-1", revision);
         var slots = new ArrayList<>(first.slots());
         var moved = slots.get(1);
         slots.set(1, new PlanStore.Slot(moved.taskId(), moved.offeringId(), moved.startSec() + 30, moved.endSec() + 30));
@@ -90,7 +96,7 @@ class IntegratedDemoRestartTest {
         var store = new InMemoryPlanStore();
         var plan = plan("SYN-A", null);
         long revision = store.activate(SCOPE, plan, 0);
-        store.complete(SCOPE, done(plan, 0, "code-1"), revision);
+        execute(store, plan, 0, "code-1", revision);
 
         try (var worker = new SchedulerDemoWorker()) {
             var demo = service(worker, store);
@@ -104,6 +110,34 @@ class IntegratedDemoRestartTest {
             assertNull(patient.next());
             assertEquals("PLAN_NOT_ACTIVE", assertThrows(V2ApiException.class,
                     () -> demo.check("P001", "S001", "SYN-A")).code());
+        }
+    }
+
+    @Test
+    void anOpenStartStaysPendingAndKeepsGuidance() {
+        var store = new InMemoryPlanStore();
+        var plan = plan("SYN-A", null);
+        long revision = store.activate(SCOPE, plan, 0);
+        var slot = plan.slots().get(0);
+        store.start(SCOPE, new PlanStore.Start(slot.taskId(), slot, slot.startSec(), plan.version(), "code-1#S", HASH, "test"), revision);
+        try (var worker = new SchedulerDemoWorker()) {
+            var view = service(worker, store).view();
+            assertEquals("ACTIVE", view.status(), view.errorCode());
+            assertEquals(0, view.completedCount());
+            assertEquals(slot.taskId(), view.assignments().get(0).taskId());
+        }
+    }
+
+    @Test
+    void refusedHistoryStopsTheServiceFromStarting() {
+        var broken = new PlanStore() {
+            @Override public State load(String scope) { throw new PlanStore.Refused("DATA_INCOMPLETE", "EXECUTION_HISTORY_MISSING"); }
+            @Override public long activate(String scope, Plan plan, long expectedRevision) { throw new UnsupportedOperationException(); }
+            @Override public Result start(String scope, Start start, long expectedRevision) { throw new UnsupportedOperationException(); }
+            @Override public Result complete(String scope, Completion completion, long expectedRevision) { throw new UnsupportedOperationException(); }
+        };
+        try (var worker = new SchedulerDemoWorker()) {
+            assertEquals("EXECUTION_HISTORY_MISSING", assertThrows(PlanStore.Refused.class, () -> service(worker, broken)).issue());
         }
     }
 

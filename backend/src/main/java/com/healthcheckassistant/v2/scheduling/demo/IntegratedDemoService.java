@@ -128,7 +128,8 @@ final class IntegratedDemoService {
         var state = store.load(scope);
         revision = state.revision();
         if (state.active() == null) {
-            if (!state.completions().isEmpty()) throw new IllegalStateException("Stored completions without a plan");
+            if (!state.completed().isEmpty() || !state.inProgress().isEmpty())
+                throw new IllegalStateException("Stored execution without a plan");
             return;
         }
         var plan = state.active();
@@ -139,12 +140,14 @@ final class IntegratedDemoService {
         applied = new Plan(plan.runId(), plan.version(), plan.slots().stream()
                 .map(slot -> new Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec())).toList(),
                 plan.solverStatus());
-        for (var done : state.completions()) {
-            var slot = done.slot();
+        for (var done : state.completed()) {
+            var slot = done.completion().slot();
+            if (!fixture.initial.tasks().containsKey(slot.taskId())) throw new IllegalStateException("Stored completion has an unknown task");
             completions.put(done.taskId(), new Completion(new Slot(slot.taskId(), slot.offeringId(), slot.startSec(),
-                    slot.endSec()), done.completedSec()));
-            usedCodes.add(done.requestKey());
+                    slot.endSec()), done.completion().completedSec()));
+            usedCodes.add(done.completion().requestKey());
         }
+        // An open start (stopped between WS2's start and completion) stays pending; repeating WS1/WS2 completes it.
         observationRevision = completions.size();
         if (completions.size() == fixture.selectedCount) {
             status = Status.COMPLETE;
@@ -318,11 +321,20 @@ final class IntegratedDemoService {
         // WS1 is a qualification check. WS2 simulates one completed occurrence on the verified timeline.
         int completedAt = fixture.cohort ? slot.endSec()
                 : Math.min(fixture.horizon, slot.endSec() + SIMULATED_OVERRUN_SEC);
-        // Write first: memory changes only after the store accepted the completion.
-        var written = store.complete(scope, new PlanStore.Completion(slot.taskId(), new PlanStore.Slot(slot.taskId(),
-                slot.offeringId(), slot.startSec(), slot.endSec()), completedAt, expectedVersion, code,
-                sha256(code + '|' + patient + '|' + station + '|' + expectedVersion + '|' + slot.taskId()),
-                "integrated-demo"), revision);
+        // Write first: memory changes only after the store accepted both events. The synthetic demo has no device
+        // clock, so the start is simulated at the planned start and recorded as its own event (never as the plan).
+        var planned = new PlanStore.Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec());
+        String payload = patient + '|' + station + '|' + expectedVersion + '|' + slot.taskId();
+        var started = store.start(scope, new PlanStore.Start(slot.taskId(), planned, slot.startSec(), expectedVersion,
+                code + "#S", sha256("START|" + payload), "integrated-demo"), revision);
+        switch (started.outcome()) {
+            case APPLIED -> revision = started.revision();
+            case ALREADY_STARTED, REPLAYED -> { }
+            case KEY_REUSED -> throw conflict("CODE_ALREADY_USED");
+            default -> throw conflict("STALE_PLAN");
+        }
+        var written = store.complete(scope, new PlanStore.Completion(slot.taskId(), planned, completedAt, expectedVersion,
+                code, sha256("COMPLETE|" + payload), "integrated-demo"), revision);
         switch (written.outcome()) {
             case APPLIED -> revision = written.revision();
             case REPLAYED, KEY_REUSED -> throw conflict("CODE_ALREADY_USED");

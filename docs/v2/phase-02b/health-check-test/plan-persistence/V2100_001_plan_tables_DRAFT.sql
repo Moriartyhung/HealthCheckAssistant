@@ -4,7 +4,8 @@
 -- docs/v2/integration/v2_1_stage07a_plan_persistence_design.md).
 -- Not run against HEALTH_CHECK, HEALTH_CHECK_TEST or any other schema. Running it needs
 -- the isolated, restorable environment and written authorisation described in that document.
--- Target placeholder: &&TARGET_SCHEMA (an isolated copy, never the shared ORCL schemas).
+-- Target placeholder: &&TARGET_SCHEMA. OraclePlanStore only accepts HEALTH_CHECK_TEST (Stage 06 allow-list);
+-- the script must still be run only after the isolation and restore conditions are proven.
 -- =====================================================================================
 WHENEVER SQLERROR EXIT FAILURE ROLLBACK
 
@@ -17,6 +18,8 @@ CREATE TABLE &&TARGET_SCHEMA..HC_PLAN_VERSION (
   JAVA_VALIDATION VARCHAR2(24 CHAR) CONSTRAINT NN_PV_05 NOT NULL,
   STATUS VARCHAR2(24 CHAR) CONSTRAINT NN_PV_06 NOT NULL,
   STATE_REV NUMBER(19,0) CONSTRAINT NN_PV_07 NOT NULL,
+  BASIS_COMPLETED NUMBER(10,0) CONSTRAINT NN_PV_10 NOT NULL,
+  CONTENT_HASH VARCHAR2(64 BYTE) CONSTRAINT NN_PV_11 NOT NULL,
   CREATED_AT TIMESTAMP(6) WITH TIME ZONE DEFAULT SYSTIMESTAMP CONSTRAINT NN_PV_08 NOT NULL,
   CREATED_BY VARCHAR2(100 CHAR) CONSTRAINT NN_PV_09 NOT NULL,
   CONSTRAINT P_PV PRIMARY KEY (PLAN_VERSION),
@@ -25,7 +28,9 @@ CREATE TABLE &&TARGET_SCHEMA..HC_PLAN_VERSION (
   CONSTRAINT C_PV_01 CHECK (SOLVER_STATUS IN ('OPTIMAL', 'FEASIBLE')),
   CONSTRAINT C_PV_02 CHECK (JAVA_VALIDATION = 'PASSED'),
   CONSTRAINT C_PV_03 CHECK (STATUS IN ('ACTIVE', 'SUPERSEDED')),
-  CONSTRAINT C_PV_04 CHECK (STATE_REV > 0)
+  CONSTRAINT C_PV_04 CHECK (STATE_REV > 0),
+  CONSTRAINT C_PV_05 CHECK (BASIS_COMPLETED >= 0),
+  CONSTRAINT C_PV_06 CHECK (REGEXP_LIKE(CONTENT_HASH, '^[0-9a-f]{64}$', 'c'))
 );
 
 -- At most one ACTIVE plan per session.
