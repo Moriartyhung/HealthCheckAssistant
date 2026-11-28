@@ -39,6 +39,20 @@ final class IntegratedDemoService {
                 String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
                 int totalCount, List<Patient> patients, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
                 List<Completed> completed, String solverStatus, String javaValidation) {}
+    /** One exam of one visit for the mobile read model. Schedule fields are null unless guidance is available. */
+    record MobileExam(String taskId, String examId, String examName, String state, String stationId,
+                      String stationName, Integer startSec, Integer endSec, Integer completedSec) {}
+    /** Patient-scoped read model: never contains another visit's exams, assignments or progress. */
+    record MobilePatient(String dataClass, String publicationStatus, String epochAt, String status, String errorCode,
+                         String planVersion, boolean guidanceAvailable, String patientId, String patientName,
+                         int completedCount, int totalCount, Assignment next, List<MobileExam> exams,
+                         List<ExamEntry> declinedOptional, String solverStatus, String javaValidation) {}
+    /** Station-scoped read model for staff: the applied assignments at one station only. */
+    record MobileStation(String dataClass, String publicationStatus, String epochAt, String status, String errorCode,
+                         String planVersion, boolean guidanceAvailable, Station station, List<Assignment> assignments,
+                         int completedHere, String solverStatus, String javaValidation) {}
+    /** Identifiers needed to pick a synthetic visit or station; no names or progress. */
+    record MobileDirectory(String dataClass, String publicationStatus, List<String> patientIds, List<Station> stations) {}
     private record Plan(String runId, String version, List<Slot> slots, String solverStatus) {
         Plan { slots = List.copyOf(slots); }
     }
@@ -98,6 +112,55 @@ final class IntegratedDemoService {
                         .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
                 candidate != null ? candidate.solverStatus() : status == Status.ACTIVE ? applied.solverStatus() : null,
                 candidate != null || status == Status.ACTIVE ? "PASSED" : "CHECK_FAILED".equals(errorCode) ? "FAILED" : null);
+    }
+
+    synchronized MobileDirectory directory() {
+        return new MobileDirectory("SYNTHETIC", "NOT_PUBLISHED",
+                fixture.visits.stream().map(Visit::patientId).toList(), fixture.stations());
+    }
+
+    synchronized MobilePatient patient(String patientId) {
+        var visit = fixture.patient(patientId);
+        if (visit == null) throw new V2ApiException(404, "PATIENT_NOT_FOUND", "找不到展示受檢者");
+        boolean active = status == Status.ACTIVE;
+        var planned = new LinkedHashMap<String, Slot>();
+        if (active) applied.slots().forEach(slot -> planned.put(slot.taskId(), slot));
+        var exams = new ArrayList<MobileExam>();
+        int done = 0;
+        for (var exam : visit.exams()) {
+            var completion = completions.get(exam.taskId());
+            if (completion != null) {
+                done++;
+                var station = fixture.station(completion.slot());
+                exams.add(new MobileExam(exam.taskId(), exam.examId(), exam.examName(), "COMPLETED", station.id(),
+                        station.name(), completion.slot().startSec(), completion.slot().endSec(),
+                        completion.completedSec()));
+                continue;
+            }
+            var slot = planned.get(exam.taskId());
+            var station = slot == null ? null : fixture.station(slot);
+            exams.add(new MobileExam(exam.taskId(), exam.examId(), exam.examName(), "PENDING",
+                    station == null ? null : station.id(), station == null ? null : station.name(),
+                    slot == null ? null : slot.startSec(), slot == null ? null : slot.endSec(), null));
+        }
+        var next = active ? pending(visit).stream().findFirst().map(this::assignment).orElse(null) : null;
+        return new MobilePatient("SYNTHETIC", "NOT_PUBLISHED", fixture.timestamp(0), status.name(), errorCode,
+                applied == null ? null : applied.version(), active, visit.patientId(), visit.name(), done,
+                visit.exams().size(), next, exams, visit.declined(), active ? applied.solverStatus() : null,
+                active ? "PASSED" : null);
+    }
+
+    synchronized MobileStation station(String stationId) {
+        var station = fixture.stations().stream().filter(row -> row.id().equals(stationId)).findFirst()
+                .orElseThrow(() -> new V2ApiException(404, "STATION_NOT_FOUND", "找不到展示站點"));
+        boolean active = status == Status.ACTIVE;
+        var rows = active ? assignments(applied).stream().filter(row -> row.stationId().equals(stationId)).toList()
+                : List.<Assignment>of();
+        int completedHere = (int) completions.values().stream()
+                .filter(done -> fixture.station(done.slot()).id().equals(stationId)).count();
+        return new MobileStation("SYNTHETIC", "NOT_PUBLISHED", fixture.timestamp(0), status.name(), errorCode,
+                applied == null ? null : applied.version(), active, station, rows, completedHere,
+                active ? applied.solverStatus() : null, active ? "PASSED" : null);
     }
 
     synchronized View initial() {

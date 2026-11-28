@@ -32,7 +32,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PatientIdScreen(vm: PatientViewModel, onOpenV2Demo: (() -> Unit)? = null) {
+fun PatientIdScreen(
+    vm: PatientViewModel,
+    onOpenV2Demo: (() -> Unit)? = null,
+    onOpenIntegrated: (() -> Unit)? = null,
+) {
     var input by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -95,6 +99,12 @@ fun PatientIdScreen(vm: PatientViewModel, onOpenV2Demo: (() -> Unit)? = null) {
                 Spacer(Modifier.height(32.dp))
                 OutlinedButton(onClick = onOpenV2Demo, modifier = Modifier.fillMaxWidth()) {
                     Text("V2 Demo（模擬資料，Debug 限定）")
+                }
+            }
+            if (onOpenIntegrated != null) {
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(onClick = onOpenIntegrated, modifier = Modifier.fillMaxWidth()) {
+                    Text("100 人合成排程（本機展示，Debug 限定）")
                 }
             }
         }

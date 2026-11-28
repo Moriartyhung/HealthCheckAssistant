@@ -181,8 +181,22 @@ APK 在各 App 的 `app/build/outputs/apk/debug/app-debug.apk`。預設 Debug �
 | --- | --- | --- |
 | V1 受檢者 | `GET /api/patients/{patientId}/exams`、`GET /api/patients/{patientId}/next` | Retrofit 已串接這兩個 V1 路徑。用核准的測試服務做真機回歸。 |
 | V1 工作人員 | `POST /api/ws1/check`（JSON `patientId`、`stationId`），`POST /api/ws2/complete`（JSON `code1`） | Retrofit 已串接。純 Web Mock 及 Stage 05 展示後端不提供相同共享資料，不能用 V1 URL 取得整合展示排程。 |
-| 整合展示（10／30／50／100 人同一 API） | `GET /api/v2/scheduler-demo/integrated`，同前綴 POST `/initial`、`/apply`、`/ws1`、`/ws2`、`/retry`。請以 `IntegratedDemoController` 與 Web `v2SchedulerIntegratedDemoApi.ts` 為準。WS1 傳 `X-HC-Demo-Patient`、`X-HC-Demo-Station`、`X-HC-Demo-Plan-Version`，WS2 另傳 `X-HC-Demo-Code`。Web 變更需要 `GET /api/v2/scheduler-demo/csrf` 並帶 cookie、CSRF 及符合本機 Origin。 | **兩個 App 目前都沒有接線**，尚無整合展示 API 客戶端。100 人版未改路徑、標頭與認證，只在 `patients[]` 增加可選欄位 `declinedOptional`；100 人時每次回應是全場狀態，行動端輪詢宜另評估依受檢者／站點的唯讀端點。先重用既有 DTO 架構與測試替身，另設 Android 合成模式。待核准接線方案後才做跨端連線，保留本機 Web Basic／CSRF、loopback 及正式隔離。 |
+| 整合展示（10／30／50／100 人同一份狀態） | Web：`GET /api/v2/scheduler-demo/integrated`，同前綴 POST `/initial`、`/apply`、`/ws1`、`/ws2`、`/retry`。Android：同前綴 `/mobile/directory`、`/mobile/patients/{patientId}`、`/mobile/stations/{stationId}` 唯讀，`POST /mobile/ws1`、`/mobile/ws2` 與 Web 共用同一個 `IntegratedDemoService`。 | **已接線（`feature/android-api-integration`）**：兩個 App 的 Debug 版有「100 人合成排程」入口，見下節。Release 版不含此功能。 |
 | 正式 V2 | `GET /api/v2/sessions/{sessionId}/visits`、`GET /api/v2/visits/{visitId}/tasks` 已有受權限／scope 限制的唯讀後端。場次與規則唯讀也已有。Android Retrofit 宣告的 execution 讀取、check-in／queue／start／complete／abort 目前仍未提供相應的正式 HTTP 流程。 | `V2AuthProvider` 缺核定認證時 fail-closed。需要核定 Mobile 認證、受檢者 scope、可信站點身分與後端契約。勿以本機測試帳密代替。 |
+
+### Android 與 100 人合成排程整合（Debug 限定）
+
+- **後端唯讀模型**（`IntegratedDemoService.MobilePatient`／`MobileStation`／`MobileDirectory`）：受檢者查詢只含該受檢者的檢查、完成進度、下一站與預計時間；站點查詢只含該站的已套用安排；名錄只有代碼與站點名稱。100 人時受檢者查詢約 1.9 KB、站點約 20 KB，Web 全場狀態約 177 KB。`guidanceAvailable` 只在排程 `ACTIVE`（已驗算並套用）時為 true；重排中、失敗、尚未套用時不回傳下一站與站點安排。
+- **認證與限制**：沿用同一組本機展示 Basic 帳密與 `V2_READ`＋`V2_PREVIEW`、只限 loopback、CSRF token（先 `GET /api/v2/scheduler-demo/csrf`，再以 cookie＋`X-HC-SCHEDULER-CSRF` 送 POST）。`/integrated/mobile/**` 另要求 `X-HC-Demo-Client: android-synthetic` 且不得帶 `Origin`；瀏覽器 POST 必帶 Origin，自訂標頭也需未開放的 CORS 預檢，所以網頁無法使用這些路徑。Web 路徑仍要求原本的本機 Origin。未放寬正式 API、CSRF 或網路範圍；後端仍只綁 `127.0.0.1`，模擬器經 `10.0.2.2` 以本機身分連入。由 `IntegratedMobileApiTest` 驗證。
+- **App**：`app/src/debug/java/.../integrated/`（Client、Models、ViewModel、Screen），`src/release` 只有空的入口，已確認 Release APK 不含此程式。帳密與 CSRF cookie 只在記憶體，不寫入 SharedPreferences，也不加 HTTP log。受檢者 App 每 2 秒查詢所選受檢者；工作人員 App 每 2 秒查詢所選站點，支援 QR 與手動輸入，WS1 確認綁定受檢者、站點與排程版本，版本改變即作廢，WS2 不會用舊版確認碼送出。
+- **測試**：後端 `IntegratedMobileApiTest`（加 `-Dscheduler.dynamic.python` 跑真實流程，再加 `-Dscheduler.mobile.cohort=100` 跑 100 人）；兩個 App 的 `testDebug/.../integrated/`（MockWebServer）。
+
+模擬器驗收：
+
+1. 後端：`& .\tools\Start-IntegratedSchedulingDemo.ps1 -Python $python -Cohort 100`；前端照前述啟動。
+2. Web 管理端產生並套用初排（100 人約 1.5 分鐘）。
+3. 安裝兩個 Debug APK（`adb install -r ...\app-debug.apk`），各自按「100 人合成排程」，位址 `http://10.0.2.2:8080/`，輸入同一組本機展示帳密。
+4. 受檢者 App 輸入代碼查看下一站；工作人員 App 選該站點與受檢者，WS1 → WS2；Web 管理端與受檢者 App 約 12 秒內換成新版。
 
 ### 模擬器與實體裝置
 

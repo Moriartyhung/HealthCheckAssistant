@@ -35,6 +35,10 @@ public class SchedulerDemoSecurityConfiguration {
     private static final String CSRF_HEADER = "X-HC-SCHEDULER-CSRF";
     private static final Set<String> LOOPBACK = Set.of("127.0.0.1", "::1", "0:0:0:0:0:0:0:1");
     private static final Set<String> ALLOWED_ORIGINS = Set.of("http://127.0.0.1:5173", "http://localhost:5173");
+    /** Android synthetic client paths. Same Basic login, roles, loopback rule and CSRF token as the Web demo. */
+    static final String MOBILE_PATH = BASE_PATH + "/integrated/mobile/";
+    static final String MOBILE_HEADER = "X-HC-Demo-Client";
+    static final String MOBILE_CLIENT = "android-synthetic";
 
     @Bean
     SchedulerDemoAccess schedulerDemoAccess(Environment environment, V2LocalIdentitySource.Identity identity) {
@@ -74,7 +78,8 @@ public class SchedulerDemoSecurityConfiguration {
                     error(response, json, 503, "FEATURE_DISABLED", "本機排程示範尚未啟用");
                     return;
                 }
-                if (!LOOPBACK.contains(request.getRemoteAddr()) || !allowsOrigin(request)) {
+                if (!LOOPBACK.contains(request.getRemoteAddr())
+                        || !(mobile(request) ? allowsMobileClient(request) : allowsOrigin(request))) {
                     forbidden(response, json);
                     return;
                 }
@@ -87,6 +92,22 @@ public class SchedulerDemoSecurityConfiguration {
             }
         }, CsrfFilter.class);
         return http.build();
+    }
+
+    private static boolean mobile(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.startsWith(MOBILE_PATH);
+    }
+
+    /**
+     * A native client sends the fixed client header and no Origin. Browsers always send Origin on POST and need a
+     * CORS preflight (never granted here) for the custom header, so a page cannot use these paths. CSRF tokens are
+     * still required for every POST by the shared CsrfFilter.
+     */
+    private static boolean allowsMobileClient(HttpServletRequest request) {
+        var clients = Collections.list(request.getHeaders(MOBILE_HEADER));
+        return clients.size() == 1 && MOBILE_CLIENT.equals(clients.get(0))
+                && Collections.list(request.getHeaders("Origin")).isEmpty();
     }
 
     private static boolean allowsOrigin(HttpServletRequest request) {
