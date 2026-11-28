@@ -192,3 +192,16 @@ PR #18 審查指出四個與 Stage 06 的接線缺口，本節記錄處理方式
 | 合計（含展示 API／Mobile／Fixture） | 93 | 0 | 4 |
 
 完整 Python／Java 回歸結果見第 11 節。
+
+## 11. Stage 07A-2 完整回歸（Windows，離線，含 Python）
+
+腳本 `backend\target\cohort100\run-cohort100.ps1 -Full`（stage06 venv、固定原型、清除 `DB_*` 環境變數），基準 Commit `b5dbf1a`。
+
+| 步驟 | 結果 |
+| --- | --- |
+| Python fixtures 檢查、離線單元測試、原型 pytest、Stage 03、replan probe | 全部 exit 0 |
+| 100 人排程 Maven 測試 | 16 項，0 失敗 |
+| 完整 Maven 回歸 | 1,394 項，0 失敗，3 略過（`SyntheticCpsatBenchmarkTest` 1、`IntegratedCohortScaleTest` 2，需另外的基準設定） |
+| 前端測試與建置 | exit 0 |
+
+`IntegratedDemoRestartTest` 8 項（含真實 Python 求解後重啟）、`OraclePlanStoreH2Test` 23 項、`InMemoryPlanStoreTest` 10 項全部通過。Oracle 實機驗收仍為 NOT RUN。
