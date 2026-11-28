@@ -3,6 +3,7 @@ package com.healthcheck.staff.integrated
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -90,7 +91,7 @@ private fun LoginForm(state: StaffIntegratedState, vm: StaffIntegratedViewModel)
 }
 
 @Composable
-private fun StationPanel(state: StaffIntegratedState, vm: StaffIntegratedViewModel) {
+private fun ColumnScope.StationPanel(state: StaffIntegratedState, vm: StaffIntegratedViewModel) {
     var stationInput by rememberSaveable { mutableStateOf(state.stationId ?: "S001") }
     var patientInput by rememberSaveable { mutableStateOf(state.patientId) }
     LaunchedEffect(state.stationId) { state.stationId?.let { stationInput = it } }
@@ -144,7 +145,8 @@ private fun StationPanel(state: StaffIntegratedState, vm: StaffIntegratedViewMod
         Text("站點安排：${station.station?.name}（已完成 ${station.completedHere} 項）", fontWeight = FontWeight.Bold)
         val rows = if (g.showSchedule) station.assignments.orEmpty() else emptyList()
         if (rows.isEmpty()) Text(if (g.showSchedule) "此站點目前沒有待檢查的安排" else g.message, style = MaterialTheme.typography.bodySmall)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // The list takes only the remaining height so the disconnect button below always stays on screen.
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f, fill = false)) {
             items(rows, key = { it.taskId ?: "" }) { row ->
                 TextButton(onClick = { vm.setPatient(row.patientId ?: "") }) {
                     Text("${row.patientId} · ${row.examName} · ${clock(station.epochAt, row.startSec)}–${clock(station.epochAt, row.endSec)}")
