@@ -89,6 +89,89 @@ final class OraclePlanStoreItGuard {
         return problems;
     }
 
+    // ------------------------------------------------------------------ continuation after the first Oracle run (R1)
+
+    /**
+     * Second switch for {@code OraclePlanStoreContinuationOracleIT}. Its value names the exact history it continues:
+     * the first run on 904400503 completed tasks 711 and 712 and nothing else.
+     */
+    static final String CONTINUE_PROPERTY = "hc.planstore.oracle-it.continue";
+    static final String CONTINUE_TOKEN = "R1-904400503-711-712";
+    static final long ROLLBACK_TASK = 904400713L;   // #8: started, then a completion that fails inside its transaction
+    static final long RACE_TASK = 904400714L;       // #9: four writers on the same task
+    static final long INDEX_TASK = 904400715L;      // #10: the open execution X_EX_ACTIVE must protect
+    static final long COMPLETED_TASK = 904400711L;  // #10: the completed execution X_EX_SUCCESS must protect (from R1)
+    static final long SPARE_TASK = 904400716L;      // unused; kept for a reviewed retry of a single case
+    /** Writes stop this long before the window ends; the window is never extended. */
+    static final int WRITE_MARGIN_MIN = 2;
+    /** The continuation refuses to begin with less than this left. */
+    static final int START_MARGIN_MIN = 30;
+
+    record ExecRow(long task, String status, String source, int attempt, boolean ordered, boolean completedAtIsEnd) {}
+    record EventRow(long task, String type, String source, boolean bound, boolean atExecutionTime, boolean recordedAfter) {}
+    record PlanRow(String version, String status, String parent, int slots) {}
+
+    /** What the writer sees of 904400503 before the continuation writes anything. */
+    record ContinuationFacts(long dbid, String conName, String sessionUser, String currentSchema, String sessionCode,
+                             String mode, String status, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime now,
+                             long stateRev, Map<Long, String> taskStatus, Map<Long, String> visitStatus,
+                             Map<Long, Boolean> offeringMatches, List<ExecRow> executions, List<EventRow> events,
+                             List<PlanRow> plans) {}
+
+    static List<String> continuationSettingsProblems(Settings s, String token) {
+        var problems = settingsProblems(s);
+        if (!CONTINUE_TOKEN.equals(token)) problems.add(CONTINUE_PROPERTY + " must be " + CONTINUE_TOKEN);
+        return problems;
+    }
+
+    /** The R1 history must be exactly what the first run left: anything else stops the continuation before a write. */
+    static List<String> continuationProblems(ContinuationFacts f) {
+        var problems = new ArrayList<String>();
+        if (f.dbid() != DBID) problems.add("DBID " + f.dbid() + " is not " + DBID);
+        if (!CON_NAME.equalsIgnoreCase(f.conName())) problems.add("CON_NAME " + f.conName() + " is not " + CON_NAME);
+        if (!WRITER.equals(f.sessionUser())) problems.add("SESSION_USER " + f.sessionUser() + " is not " + WRITER);
+        if (f.currentSchema() == null || f.currentSchema().startsWith("HEALTH_CHECK"))
+            problems.add("CURRENT_SCHEMA must not be a HEALTH_CHECK owner");
+        if (!SESSION_CODE.equals(f.sessionCode()) || !"LIVE".equals(f.mode()) || !"OPEN".equals(f.status()))
+            problems.add("session " + SESSION_ID + " is missing or not LIVE/OPEN " + SESSION_CODE);
+        if (f.startsAt() == null || f.endsAt() == null || f.now() == null) {
+            problems.add("session window or database clock missing");
+        } else {
+            if (f.startsAt().plusSeconds(MIN_PAST_SEC + 60).isAfter(f.now())) problems.add("session has not started by the database clock");
+            if (!f.now().plusMinutes(START_MARGIN_MIN).isBefore(f.endsAt()))
+                problems.add("less than " + START_MARGIN_MIN + " minutes left before the window ends; it is never extended");
+        }
+        if (f.stateRev() != 5) problems.add("STATE_REV " + f.stateRev() + " is not 5 (the R1 end state)");
+        var expectedTasks = new java.util.TreeMap<Long, String>();
+        for (long id = FIRST_TASK; id <= LAST_TASK; id++) expectedTasks.put(id, id <= 904400712L ? "COMPLETED" : "PENDING");
+        if (!expectedTasks.equals(new java.util.TreeMap<>(f.taskStatus())))
+            problems.add("tasks must be 711-712 COMPLETED and 713-719 PENDING, found " + new java.util.TreeMap<>(f.taskStatus()));
+        for (long id = FIRST_TASK; id <= LAST_TASK; id++) {
+            var want = id <= 904400716L ? "CHECKED_IN" : "PLANNED";
+            if (!want.equals(f.visitStatus().get(id))) problems.add("visit of task " + id + " must be " + want);
+            if (!Boolean.TRUE.equals(f.offeringMatches().get(id))) problems.add("task " + id + " has no offering for its exam");
+        }
+        var execTasks = f.executions().stream().map(ExecRow::task).sorted().toList();
+        if (!List.of(904400711L, 904400712L).equals(execTasks)) problems.add("executions must be exactly tasks 711 and 712, found " + execTasks);
+        for (var e : f.executions())
+            if (!"COMPLETED".equals(e.status()) || !"LIVE".equals(e.source()) || e.attempt() != 1 || !e.ordered() || !e.completedAtIsEnd())
+                problems.add("execution of task " + e.task() + " is not a lawful LIVE completion");
+        var eventKeys = f.events().stream().map(e -> e.task() + "/" + e.type()).sorted().toList();
+        if (!List.of("904400711/STARTED", "904400711/TASK_COMPLETED", "904400712/STARTED", "904400712/TASK_COMPLETED").equals(eventKeys))
+            problems.add("events must be exactly STARTED and TASK_COMPLETED for 711 and 712, found " + eventKeys);
+        for (var e : f.events())
+            if (!"V2".equals(e.source()) || !e.bound() || !e.atExecutionTime() || !e.recordedAfter())
+                problems.add("event " + e.task() + "/" + e.type() + " is not a lawful V2 event");
+        if (!List.of(new PlanRow("IT-V1", "ACTIVE", null, 9)).equals(f.plans()))
+            problems.add("plans must be exactly IT-V1 ACTIVE with 9 slots, found " + f.plans());
+        return problems;
+    }
+
+    /** Before each write: the window must still be open, with a margin; otherwise nothing is written. */
+    static boolean writeAllowed(OffsetDateTime dbNow, OffsetDateTime endsAt) {
+        return dbNow != null && endsAt != null && dbNow.plusMinutes(WRITE_MARGIN_MIN).isBefore(endsAt);
+    }
+
     /**
      * An actual time for the store: whole seconds from the session epoch, {@code back} seconds behind the database
      * clock. It is derived from the clock at the moment of the write, never assumed, and never in the future.
