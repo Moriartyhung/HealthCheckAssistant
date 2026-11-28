@@ -392,7 +392,8 @@ final class IntegratedDemoService {
                     if (next != null) {
                         try {
                             this.revision = store.activate(scope, stored(next, baseline.version()), this.revision);
-                        } catch (PlanStore.Stale | IllegalArgumentException rejected) {
+                        } catch (RuntimeException rejected) {
+                            // Any store failure (stale revision, invalid plan, I/O) must not skip worker.finish().
                             next = null;
                             failure = "PERSISTENCE_CONFLICT";
                         }
