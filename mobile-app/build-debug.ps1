@@ -151,3 +151,7 @@ if ((Test-Path $adb) -and -not $adbWasRunning) { & $adb kill-server 2>$null | Ou
 Log "==== RESULT ===="
 $results | ForEach-Object { Log $_ }
 "DONE $(Get-Date -Format s)" | Out-File (Join-Path $logDir "done.txt") -Encoding utf8
+# Exit code for callers: 0 only when both APKs were built.
+$failed = @($results | Where-Object { $_ -notmatch ' : SUCCESS -> ' }).Count
+Log "EXIT_CODE=$(if ($failed -eq 0) { 0 } else { 1 })"
+if ($failed -eq 0) { exit 0 } else { exit 1 }
