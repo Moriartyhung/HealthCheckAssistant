@@ -1,7 +1,6 @@
 package com.healthcheckassistant.v2.scheduling.oracle;
 
 import com.healthcheckassistant.v2.scheduling.persistence.PlanStore;
-import com.healthcheckassistant.v2.security.V2TestEnvironmentInitializer;
 import com.healthcheckassistant.v2.security.V2TestIdentity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,8 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Stage 07B W1, full application context, offline, API enabled with a mocked service (no Oracle connection): the existing
- * V2 chain admits only authenticated GETs, so the write commands stay closed until a write authorization rule is approved.
+ * Stage 07B, full application context, offline, API enabled with a mocked service (no Oracle connection): reads need the
+ * read role; the read-only account is refused the write commands (W2 write chain: authenticated, then 403).
  */
 @SpringBootTest(properties = {"spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration",
         "HC_PLANSTORE_ORACLE_ENABLED=true", "SCHEDULER_ORACLE_SCHEMA=HEALTH_CHECK_TEST",
@@ -41,10 +40,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "SCHEDULER_ORACLE_WRITER_USERNAME=SYNTHETIC_WRITER", "SCHEDULER_ORACLE_WRITER_PASSWORD=synthetic-placeholder"})
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @ActiveProfiles({"v2-local-dev", "scheduler-oracle-test"})
-@ContextConfiguration(initializers = V2TestEnvironmentInitializer.class)
+@ContextConfiguration(initializers = PlanStoreTestIdentities.class)
 class OraclePlanStoreApiEnabledSecurityTest {
-static final String USER = V2TestIdentity.USERNAME;
-static final String PASSWORD = V2TestIdentity.PASSWORD;
+    static final String USER = PlanStoreTestIdentities.READER;
+    static final String PASSWORD = PlanStoreTestIdentities.READER_PASSWORD;
     @DynamicPropertySource static void identity(DynamicPropertyRegistry registry) { V2TestIdentity.register(registry); }
     @Autowired MockMvc mvc;
     @Autowired ApplicationContext context;

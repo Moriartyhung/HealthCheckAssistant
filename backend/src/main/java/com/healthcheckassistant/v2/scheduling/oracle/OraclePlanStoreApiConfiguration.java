@@ -1,5 +1,8 @@
 package com.healthcheckassistant.v2.scheduling.oracle;
 
+import com.healthcheckassistant.v2.security.V2DraftSessionSettings;
+import org.springframework.beans.factory.ListableBeanFactory;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,7 +11,12 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.AbstractDataSource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLNonTransientConnectionException;
 
 import java.util.Locale;
 import java.util.Set;
@@ -21,9 +29,15 @@ import java.util.Set;
  * profile is active, or when the writer settings are missing, not Thin JDBC, a privileged/owner/reader account, or the
  * same account as the reader.</p>
  *
- * <p>The writer {@link DriverManagerDataSource} and its transaction manager are private to the store and are not beans,
- * so the application's V1 {@code spring.datasource} and its transactions are unchanged. Creating them opens no
- * connection. The only bean is {@link OraclePlanStoreApiService}, which is not a {@code PlanStore}.</p>
+ * <p>The writer {@link DriverManagerDataSource} and its transaction manager are private to the store and are not beans;
+ * creating them opens no connection. The only store-related bean is {@link OraclePlanStoreApiService}, which is not a
+ * {@code PlanStore}.</p>
+ *
+ * <p>W2 isolation from {@code HEALTH_CHECK}: in this mode the application {@link DataSource} (V1 and every V2
+ * {@code JdbcTemplate}, including the draft-session writer) is replaced by one that refuses every connection, so no other
+ * code in the process can reach {@code HEALTH_CHECK} whatever {@code spring.datasource} says. After startup the context
+ * is checked: exactly that DataSource, no synthetic demo service, draft-session writes disabled; otherwise startup
+ * fails. Startup also requires a literal loopback bind with forwarded headers disabled.</p>
  */
 @Configuration(proxyBeanMethods = false)
 @Profile(OraclePlanStoreApiConfiguration.PROFILE)
@@ -37,8 +51,42 @@ class OraclePlanStoreApiConfiguration {
     /** Accounts that must never write through this API: SYS, owners and the Stage 06 reader. */
     private static final Set<String> FORBIDDEN_WRITERS = Set.of("SYS", "SYSTEM", "HEALTH_CHECK", "HEALTH_CHECK_TEST",
             "HC_SCHED_TEST_RO");
-    /** Synthetic demo switches; their in-memory state must never share a process with the Oracle store. */
-    private static final Set<String> DEMO_SWITCHES = Set.of("V2_SCHEDULER_INTEGRATED_ENABLED", "V2_SCHEDULER_DEMO_ENABLED");
+    /** Switches of other features that hold state or write; none may share a process with the Oracle store. */
+    private static final Set<String> DEMO_SWITCHES = Set.of("V2_SCHEDULER_INTEGRATED_ENABLED", "V2_SCHEDULER_DEMO_ENABLED",
+            "V2_DRAFT_SESSION_WRITE_ENABLED");
+    private static final Set<String> LOOPBACK = Set.of("127.0.0.1", "::1", "[::1]");
+
+    /** Replaces the application DataSource in this mode: V1 and every V2 JdbcTemplate can no longer reach any schema. */
+    @Bean
+    DataSource planStoreIsolatedDataSource() {
+        return new IsolatedDataSource();
+    }
+
+    static final class IsolatedDataSource extends AbstractDataSource {
+        @Override public Connection getConnection() throws SQLNonTransientConnectionException {
+            throw new SQLNonTransientConnectionException("The application DataSource is disabled in the plan-store test mode");
+        }
+        @Override public Connection getConnection(String username, String password) throws SQLNonTransientConnectionException {
+            return getConnection();
+        }
+    }
+
+    /** Fails startup unless the process provably cannot write HEALTH_CHECK through any other path. */
+    @Bean
+    static SmartInitializingSingleton planStoreIsolationCheck(ListableBeanFactory beans) {
+        return () -> {
+            var dataSources = beans.getBeansOfType(DataSource.class);
+            if (dataSources.size() != 1 || !(dataSources.values().iterator().next() instanceof IsolatedDataSource)) {
+                throw new IllegalStateException("The plan-store test mode requires the isolated application DataSource only");
+            }
+            if (beans.containsBeanDefinition("integratedDemoService") || beans.containsBeanDefinition("integratedDemoDataSource")) {
+                throw new IllegalStateException("The plan-store API cannot run with the synthetic scheduling demo");
+            }
+            for (var draft : beans.getBeansOfType(V2DraftSessionSettings.class).values()) {
+                if (draft.enabled()) throw new IllegalStateException("The plan-store API cannot run with draft-session writes");
+            }
+        };
+    }
 
     @Bean
     OraclePlanStoreApiService oraclePlanStoreApiService(Environment environment) {
@@ -59,14 +107,18 @@ class OraclePlanStoreApiConfiguration {
         return new OraclePlanStoreApiService(store, new PlanStoreDirectory.Oracle(new JdbcTemplate(dataSource), schema));
     }
 
-    /** Mutual exclusion with the synthetic demos and with the production scheduling profile. */
+    /** Mutual exclusion with the synthetic demos, draft-session writes and the production profile; loopback bind only. */
     static void requireIsolated(Environment environment) {
         if (environment.acceptsProfiles(Profiles.of("scheduler-oracle-production"))) {
             throw new IllegalStateException("The plan-store API is limited to the isolated test environment");
         }
+        if (!LOOPBACK.contains(environment.getProperty("server.address", ""))
+                || !"none".equalsIgnoreCase(environment.getProperty("server.forward-headers-strategy", ""))) {
+            throw new IllegalStateException("The plan-store API requires a literal loopback bind with forwarded headers disabled");
+        }
         for (var key : DEMO_SWITCHES) {
             if ("true".equalsIgnoreCase(environment.getProperty(key, "false").strip())) {
-                throw new IllegalStateException("The plan-store API cannot run with the synthetic scheduling demo");
+                throw new IllegalStateException("The plan-store API cannot run with the synthetic demos or draft-session writes");
             }
         }
     }

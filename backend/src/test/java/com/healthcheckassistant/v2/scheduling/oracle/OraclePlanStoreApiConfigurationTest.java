@@ -9,6 +9,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Stage 07B W1 bean activation. Offline: the writer URL points at a closed local port and must never be dialled,
@@ -18,7 +19,7 @@ class OraclePlanStoreApiConfigurationTest {
     private static final String[] WRITER = {"SCHEDULER_ORACLE_SCHEMA=HEALTH_CHECK_TEST",
             "SCHEDULER_ORACLE_WRITER_URL=jdbc:oracle:thin:@//127.0.0.1:1/OFFLINE",
             "SCHEDULER_ORACLE_WRITER_USERNAME=SYNTHETIC_WRITER", "SCHEDULER_ORACLE_WRITER_PASSWORD=synthetic-placeholder",
-            "SCHEDULER_ORACLE_USERNAME=SYNTHETIC_READER"};
+            "SCHEDULER_ORACLE_USERNAME=SYNTHETIC_READER", "server.address=127.0.0.1", "server.forward-headers-strategy=none"};
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(OraclePlanStoreApiConfiguration.class, OraclePlanStoreApiController.class);
@@ -57,12 +58,15 @@ class OraclePlanStoreApiConfigurationTest {
             assertThat(context).hasNotFailed();
             assertThat(context).hasSingleBean(OraclePlanStoreApiService.class);
             assertThat(context).hasSingleBean(OraclePlanStoreApiController.class);
-            // The store, its DataSource and its transaction manager stay private: nothing else can inject them.
+            // The store, its writer DataSource and its transaction manager stay private: nothing else can inject them.
             assertThat(context).doesNotHaveBean(PlanStore.class);
             assertThat(context).doesNotHaveBean(OraclePlanStore.class);
-            assertThat(context).doesNotHaveBean(DataSource.class);
             assertThat(context).doesNotHaveBean(PlatformTransactionManager.class);
             assertThat(context).doesNotHaveBean(DataSourceTransactionManager.class);
+            // The only DataSource bean is the isolated one: the application (V1, V2 JdbcTemplate) cannot reach any schema.
+            assertThat(context).hasSingleBean(DataSource.class);
+            assertThat(context.getBean(DataSource.class)).isInstanceOf(OraclePlanStoreApiConfiguration.IsolatedDataSource.class);
+            assertThatThrownBy(() -> context.getBean(DataSource.class).getConnection()).isInstanceOf(java.sql.SQLException.class);
         });
     }
 
@@ -72,8 +76,25 @@ class OraclePlanStoreApiConfigurationTest {
         enabled("V2_SCHEDULER_DEMO_ENABLED=TRUE ").run(context -> assertThat(context).hasFailed());
         enabled("spring.profiles.active=scheduler-oracle-test,scheduler-oracle-production")
                 .run(context -> assertThat(context).hasFailed());
+        enabled("V2_DRAFT_SESSION_WRITE_ENABLED=true").run(context -> assertThat(context).hasFailed());
         enabled("V2_SCHEDULER_INTEGRATED_ENABLED=false", "V2_SCHEDULER_DEMO_ENABLED=false")
                 .run(context -> assertThat(context).hasNotFailed().hasSingleBean(OraclePlanStoreApiService.class));
+    }
+
+    @Test void onlyALiteralLoopbackBindWithoutForwardedHeadersIsAccepted() {
+        for (var address : new String[] {"", "0.0.0.0", "192.168.1.10", "localhost"}) {
+            enabled("server.address=" + address).run(context -> assertThat(context).as(address).hasFailed());
+        }
+        enabled("server.forward-headers-strategy=native").run(context -> assertThat(context).hasFailed());
+        enabled("server.forward-headers-strategy=").run(context -> assertThat(context).hasFailed());
+        enabled("server.address=::1").run(context -> assertThat(context).hasNotFailed());
+    }
+
+    @Test void anotherDataSourceOrTheDemoInTheSameContextFailsStartup() {
+        enabled().withBean("integratedDemoDataSource", DataSource.class, OraclePlanStoreApiConfiguration.IsolatedDataSource::new)
+                .run(context -> assertThat(context).hasFailed());
+        enabled().withBean("otherDataSource", DataSource.class, () -> new org.springframework.jdbc.datasource.SimpleDriverDataSource())
+                .run(context -> assertThat(context).hasFailed());
     }
 
     @Test void writerSettingsAreRequiredAndRestricted() {

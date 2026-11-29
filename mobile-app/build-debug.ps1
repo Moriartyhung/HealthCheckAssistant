@@ -113,6 +113,9 @@ Log "SDK build-tools: $((Get-ChildItem "$sdk\build-tools" -ErrorAction SilentlyC
 Log "SDK system-images: $((Get-ChildItem "$sdk\system-images" -Recurse -Depth 2 -Directory -ErrorAction SilentlyContinue | ForEach-Object FullName) -join ' ; ')"
 Log "SDK licenses: $((Get-ChildItem "$sdk\licenses" -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', ')"
 $adb = Join-Path $sdk "platform-tools\adb.exe"
+# Remember whether an adb server was already running: one started here is stopped at the end, so no background
+# process keeps this script's output handles open after the builds finish.
+$adbWasRunning = @(Get-Process adb -ErrorAction SilentlyContinue).Count -gt 0
 if (Test-Path $adb) { Log "adb: $((& $adb version | Select-Object -First 1))"; Log "adb devices: $((& $adb devices) -join ' | ')" } else { Log "adb: NOT FOUND" }
 $emu = Join-Path $sdk "emulator\emulator.exe"
 if (Test-Path $emu) { Log "AVDs: $((& $emu -list-avds) -join ', ')" } else { Log "emulator: NOT FOUND" }
@@ -133,7 +136,8 @@ foreach ($app in @("HealthCheckPatientAndroid", "HealthCheckStaffAndroid")) {
   $log = Join-Path $logDir "$app.log"
   Log "---- Building $app (log: $log) ----"
   Push-Location $proj
-  & .\gradlew.bat assembleDebug --no-daemon --stacktrace --console=plain *> $log
+  # --no-daemon plus an in-process Kotlin compiler: no Gradle or Kotlin daemon outlives the build.
+  & .\gradlew.bat assembleDebug --no-daemon "-Pkotlin.compiler.execution.strategy=in-process" --stacktrace --console=plain *> $log
   $code = $LASTEXITCODE
   Pop-Location
   $apk = Join-Path $root "$app\app\build\outputs\apk\debug\app-debug.apk"
@@ -143,6 +147,7 @@ foreach ($app in @("HealthCheckPatientAndroid", "HealthCheckStaffAndroid")) {
 }
 
 if ($drive) { subst $drive /D 2>$null }
+if ((Test-Path $adb) -and -not $adbWasRunning) { & $adb kill-server 2>$null | Out-Null; Log "adb server started by this script: stopped" }
 Log "==== RESULT ===="
 $results | ForEach-Object { Log $_ }
 "DONE $(Get-Date -Format s)" | Out-File (Join-Path $logDir "done.txt") -Encoding utf8
