@@ -2,7 +2,7 @@
 
 > **SYNTHETIC_TEST_ONLY。** 本文件的來源、政策與結果只用於 `HEALTH_CHECK_TEST` 合成場次 904400501 的離線測試，結果一律 `SYNTHETIC / NOT_PUBLISHED`。不是正式醫療政策、不是正式資料來源，也不能代替老師或業務責任人的核定。
 
-狀態：`OFFLINE_IMPLEMENTED / WINDOWS_RUN_PENDING`（2026-12-01，Asia/Taipei）。分支 `review/5d2-r2-path2`，不在 PR #18。**06D-2、06B 維持 BLOCKED**；本輪沒有連線 Oracle，沒有 DML、DDL、GRANT、Data Pump，沒有新增 Oracle 證據版本表，也沒有啟用正式 OraclePlanStore。真實 JDBC 完整快照驗收留待下一輪授權。
+狀態：`OFFLINE_PASSED_ON_WINDOWS`（2026-12-01 15:08，Asia/Taipei；見 §9）。分支 `review/5d2-r2-path2`，不在 PR #18。**06D-2、06B 維持 BLOCKED**；本輪沒有連線 Oracle，沒有 DML、DDL、GRANT、Data Pump，沒有新增 Oracle 證據版本表，也沒有啟用正式 OraclePlanStore。真實 JDBC 完整快照驗收留待下一輪授權。
 
 ## 1. 範圍與 Commit
 
@@ -122,7 +122,7 @@
 
 **結論：在離線、合成範圍內，Option 1 可以支撐 06D-2 的契約。但還不能解除 06D-2，原因如下：**
 
-1. 測試結果還在等 Windows 實際執行（VM 無法編譯 Java 17）。
+1. 離線回歸已在 Windows 全部通過（§9），但這仍只是離線、合成的證明。
 2. 正向完整草稿用的是**待核定**的觀測效期 R2。依已核定的 R1，08:22 的擷取會被正確拒絕。
 3. 真實 JDBC 完整快照驗收（§8）還沒做。
 4. 一致性只到「跨來源兩輪讀取＋Oracle 單一唯讀交易」，沒有同一 SCN。若契約要求同一 Oracle 讀視圖，就需要 Option 2。
@@ -147,3 +147,19 @@
    - 確認 HEALTH_CHECK_TEST catalog 前後相同。
 5. 重跑拒絕情況：缺件、FORMAL、換版、撤銷、ABA、過期。
 6. 結果只證明測試環境，06B 不因此解除；06D-2 是否解除仍須人工核准。
+
+## 9. Windows 離線回歸結果（2026-12-01 14:58–15:08，`adb70ae`）
+
+腳本為 `backend/target/06d2-offline/run-06d2-offline.ps1`（不進版本庫）。執行時清除 Oracle 相關環境變數，沒有連線 Oracle。
+
+| 項目 | 結果 |
+| --- | --- |
+| 06D-2 定向測試 | 10 個測試類別全部通過；`SyntheticSnapshot501IntegrationTest` 12／12、`SyntheticSourceRegistryTest` 6／6、`OracleStage05DraftProjectionTest` 12／12 |
+| 完整草稿 | `SYN501_FULL_DRAFT|PASS`；snapshotHash `c229940b…`、inputHash `bcb12676…`、baselineResultHash `6d387a0a…` |
+| 送解與 Java 驗算 | `CANDIDATE_READY / OPTIMAL / PASSED / NOT_PUBLISHED / PROVEN_OPTIMAL`（702 保留 ACTUAL [1200,1800)） |
+| Python | fixtures check、offline unittest、probe-replan、prototype pytest、stage03 全部 exit 0 |
+| 完整 Java 回歸 | 1,489 項，失敗 0、錯誤 0、跳過 3；所有 Oracle IT 都跳過（`ORACLE_IT_EXECUTED=NO`） |
+| Stage 05 的 12 個動態情境 | `Stage05fDynamicBenchmarkTest` 通過（12 個情境皆 `CANDIDATE_READY`） |
+| Web | `npm test`、`npm run build` exit 0 |
+
+第一次執行（`f1e5451`）時，送解測試曾因 `revocationRef` 含 `#` 被 Python 契約判為 `INPUT_INVALID`；`adb70ae` 已修正。本表為修正後的結果。
