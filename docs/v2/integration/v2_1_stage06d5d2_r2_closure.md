@@ -1,6 +1,6 @@
 # V2.1 Stage 06D-5D-2 R2｜904400501 七筆合成 DML 寫入與驗收結案（2026-12-01）
 
-判定：**5D-2 R2 寫入、交易內逐筆驗收、提交後檢查與 Reader 唯讀驗收全部 PASS**（`5D2R2=PASS`）；5D-3 第六項 **Java JDBC 唯讀驗收 PASS**（`JDBC_READER_IT=PASS`，2026-12-01 13:54）。5D-3 六項條件均已完成；5D-2 是否解除 BLOCKED 由人工確認（第 10 節）。
+判定：**5D-2 R2 寫入、交易內逐筆驗收、提交後檢查與 Reader 唯讀驗收全部 PASS**（`5D2R2=PASS`）；5D-3 第六項 **Java JDBC 唯讀驗收 PASS**（`JDBC_READER_IT=PASS`，2026-12-01 13:54）。5D-3 六項條件均已完成，使用者於 2026-12-01 14:03（Asia/Taipei）正式核准解除 5D-2 BLOCKED：**5D-2＝PASS／CLOSED**（第 10 節；保留兩項驗收限制）。
 
 範圍：只有 Oracle 測試 Schema `HEALTH_CHECK_TEST` 的合成場次 904400501；只執行一次，沒有重跑。本文件只是結案摘要，不含密碼、憑證、資料庫識別碼、本機路徑或原始日誌；原始證據保留在本機的驗收資料夾，不提交 GitHub。
 
@@ -121,6 +121,11 @@
 | 5 | 單一交易、逐筆驗收後才提交 | 完成 |
 | 6 | `scheduler-oracle-test`＋Reader 的 JDBC 非零列驗收與 `ACTUAL` 固定占用 | 完成：`JDBC_READER_IT=PASS`（第 9 節）；完整 Stage 05 草稿因資料缺口被拒，列入 06D-2 |
 
-**建議**：六項條件均已滿足，建議人工確認後解除 5D-2 的 BLOCKED，並在紀錄註明兩項限制：隔離只到 Schema／場次層級（路徑 2）；完整 Stage 05 草稿仍因 02F4C 資料缺口被拒（屬 06D-2）。解除前維持 BLOCKED。
+**人工核准**：使用者於 2026-12-01 14:03（Asia/Taipei）正式核准解除 5D-2 BLOCKED，標記為 **PASS／CLOSED**。保留的驗收限制：
+
+1. 只完成 Schema／場次層級隔離（路徑 2），未完成獨立環境（專用 PDB 或獨立 Instance）驗收。
+2. 完整 Stage 05 草稿仍有資料與政策缺口（已完成 Task 701 無時間窗、動線為範圍），轉由 06D-2 處理。
+
+5D-2 結案後不再重跑任何 5D-2 實機測試；七筆合成紀錄保留在 904400501。同日授權進入 06D-2 開發（離線實作與驗證）。
 
 06D-2、06B 維持 BLOCKED；正式 OraclePlanStore 未啟用；合成結果維持 `SYNTHETIC / NOT_PUBLISHED`。

@@ -1,6 +1,6 @@
 # Stage 06D-5D-2 R2｜路徑 2 候選 SQL（Session 範圍前置檢查）審核資料
 
-**`STAGE_06D5D2_R2_CANDIDATE_PENDING_REVIEW`**。2026-12-01（Asia/Taipei）。5D-2 維持 **BLOCKED**；本文件只是待審核的候選版本，**未執行**。本輪沒有連線 Oracle，沒有 DML、DDL、GRANT、Data Pump、備份或還原。
+**`STAGE_06D5D2_R2_CANDIDATE_PENDING_REVIEW`**（2026-12-01 更新：已核准並執行，5D-2＝PASS／CLOSED，見 `v2_1_stage06d5d2_r2_closure.md`）。2026-12-01（Asia/Taipei）。5D-2 維持 **BLOCKED**；本文件只是待審核的候選版本，**未執行**。本輪沒有連線 Oracle，沒有 DML、DDL、GRANT、Data Pump、備份或還原。
 
 - 原已審核 SQL：`v2_1_stage06d5d2_synthetic_write_validation.md` 內的程式碼區塊，SHA-256 `60f6f013393accf1a3170b7fd026f07e224d6cb7c16b0ef4db8ff68b593eaaa5`（原文保留，不覆蓋、不修改）。
 - R2 候選 SQL：`docs/v2/phase-02b/health-check-test/stage06d5d2/5D2_R2_scoped_seed_CANDIDATE_DRAFT.sql`，SHA-256 **`afccbd1dc1e3650dd5729c348295c969897557a16057b1256fe5c8ef1ca83d27`**（檔案位元組：UTF-8、LF、含結尾 `/` 與最後換行；計算方式與原 SQL 相同）。

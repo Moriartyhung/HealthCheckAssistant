@@ -22,7 +22,7 @@ git switch -c feature/cohort-100
 | `frontend/` | React、TypeScript、Vite、MSW。`/admin`、`/patient`、`/staff` 共用一個合成場次（預設 10 人，啟動腳本 `-Cohort 30／50／100` 可切換）。管理端進階工具連到 `/admin/v2/scheduler-demo`，獨立分析策略、甘特圖、求解與驗算指標。V2 規則、場次及受檢者作業可由 `/admin/v2`、`/admin/v2/sessions`、`/admin/v2/visits` 直接開啟。 |
 | `mobile-app/` | `HealthCheckPatientAndroid`（`com.healthcheck.patient`）及 `HealthCheckStaffAndroid`（`com.healthcheck.staff`）。各自獨立 Gradle／Kotlin／Compose 專案，Retrofit API 在 `app/src/main/java/` 各自套件內的 `data/api` 與 `v2/data/remote`。 |
 
-10 人功能提交為 `a3c6921`，側欄與管理端入口整理為 `0404a3b`。100 人整合動態排程在 `feature/cohort-100`（見 A 節）。Stage 06 已有合成端到端四情境及 Java 可信來源唯讀轉接層，正式 Oracle 權威資料接線與受控驗收仍受限。`06D-2`、`06B`、`5D-2` 均為 **BLOCKED**。
+10 人功能提交為 `a3c6921`，側欄與管理端入口整理為 `0404a3b`。100 人整合動態排程在 `feature/cohort-100`（見 A 節）。Stage 06 已有合成端到端四情境及 Java 可信來源唯讀轉接層，正式 Oracle 權威資料接線與受控驗收仍受限。`06D-2`、`06B` 均為 **BLOCKED**；`5D-2` 已於 2026-12-01 人工核准 **PASS／CLOSED**（見 `docs/v2/integration/v2_1_stage06d5d2_r2_closure.md`）。
 
 ## Windows 安裝及 10 人展示
 

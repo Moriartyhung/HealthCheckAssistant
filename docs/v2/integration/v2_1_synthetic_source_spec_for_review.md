@@ -2,7 +2,7 @@
 
 > **SYNTHETIC_TEST_ONLY。** 本文件所有參數只用於 `HEALTH_CHECK_TEST` 合成場次 904400501 的離線與開發環境測試，結果一律 `SYNTHETIC / NOT_PUBLISHED`。**不是正式醫療政策、不是正式排程規則、不是正式資料來源**，不得用於真實受檢者或正式環境，也不能代替老師或業務責任人的核定。
 
-狀態：**`PROPOSED / REQUIRES_APPROVAL`**（2026-12-01，Asia/Taipei）。只整理與提案，沒有修改程式、沒有連線 Oracle。06D-2、06B、5D-2 維持 BLOCKED。
+狀態：**`APPROVED_SYNTHETIC_TEST_ONLY`**（2026-12-01 13:23 由使用者核定 C1–C6，只作為 SYNTHETIC_TEST_ONLY 規格，不提升為正式醫療政策或正式資料來源；§7「需老師／業務」各項仍未核定）。原狀態：`PROPOSED / REQUIRES_APPROVAL`（2026-12-01，Asia/Taipei）。只整理與提案，沒有修改程式、沒有連線 Oracle。06D-2、06B、5D-2 維持 BLOCKED。
 
 標記說明：
 - **【開發者核定】**：只影響合成測試，可由專題開發者核定；核定後記錄版本與核定人。

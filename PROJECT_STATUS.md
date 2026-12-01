@@ -5,14 +5,14 @@
 ## 目前進度：V2.1 Stage 06D-5D-2 R2（904400501 合成執行事實）
 
 - 5D-2 R2（路徑 2：沿用 `HEALTH_CHECK_TEST`，場次範圍前置檢查）：R7 備份與還原演練 PASS；七筆合成 DML 寫入、交易內逐筆驗收、提交後檢查、Reader 唯讀驗收 PASS；5D-3 第六項 Java JDBC 唯讀驗收 PASS（Task 904400702 `ACTUAL [1200,1800)`，估計過期正確拒絕）。 [結案](docs/v2/integration/v2_1_stage06d5d2_r2_closure.md)
-- 5D-3 六項條件已滿足，**5D-2 是否解除 BLOCKED 待人工確認**；完整 Stage 05 草稿因 02F4C 資料缺口被拒（Task 701 無時間窗、動線為範圍），列入 06D-2。06D-2、06B 維持 BLOCKED。
+- 5D-3 六項條件已滿足，使用者於 2026-12-01 14:03（Asia/Taipei）正式核准解除 5D-2 BLOCKED：**5D-2＝PASS／CLOSED**。保留限制：只有 Schema／場次層級隔離；完整 Stage 05 草稿的資料與政策缺口（Task 701 無時間窗、動線為範圍）轉由 06D-2 處理。06D-2（已授權開發）、06B 維持 BLOCKED。
 
 ## 目前進度：V2.1 Stage 07B Plan-Store API（開發環境 Oracle 實機整合）
 
 - W1 離線 PASS；W2 開發環境 MockMvc＋Oracle 實機整合 PASS（合成場次 904400504）。 [W2 結案](docs/v2/integration/v2_1_stage07b_w2_closure.md)
 - **W3-HTTP 開發環境 Oracle 真實 HTTP/TCP 實機整合 PASS**（這個 W3 是 HTTP/TCP 實機整合驗收；設計審查原規劃的 P5／P6 重排 API 尚未開始）：內嵌 Tomcat 在 `127.0.0.1` 實際監聽，真實 HTTP 用戶端經網路堆疊呼叫，寫入 Oracle `HEALTH_CHECK_TEST` 合成場次 904400506；6 項全部通過，寫入範圍外差異 0，V1、其他場次、Writer 權限、備份都不變。 [W3 結案](docs/v2/integration/v2_1_stage07b_w3_closure.md)
 - 驗收邊界：伺服器內嵌於測試 JVM（非獨立 jar 程序）；只用本機 loopback HTTP、未使用 TLS；實際範圍只限 904400506；Plan `W3B-V1` 由測試以 Writer 直接啟用，不經 HTTP。
-- 正式 OraclePlanStore Spring Bean 未啟用；Stage 07A 正式驗收（獨立 Instance／PDB）未完成；06D-2、06B、5D-2 維持 BLOCKED；PR #18 維持 Open、不 Merge。 [設計審查與進度](docs/v2/integration/v2_1_stage07b_api_wiring_design_review.md)
+- 正式 OraclePlanStore Spring Bean 未啟用；Stage 07A 正式驗收（獨立 Instance／PDB）未完成；06D-2、06B 維持 BLOCKED（5D-2 已 PASS／CLOSED）；PR #18 維持 Open、不 Merge。 [設計審查與進度](docs/v2/integration/v2_1_stage07b_api_wiring_design_review.md)
 
 更新：2026-11-20（Asia/Taipei）
 

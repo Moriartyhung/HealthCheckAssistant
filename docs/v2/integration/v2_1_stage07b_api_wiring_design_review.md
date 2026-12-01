@@ -221,7 +221,7 @@
   - 不合法的時間：HTTP 422（`INVALID_TIME`）。
 - 授權進入 W1（離線實作）；重新排程、QUEUED、取消、略過、報到不在 W1 範圍。
 
-06D-2、06B、5D-2 維持 BLOCKED。
+06D-2、06B、5D-2 維持 BLOCKED。（2026-12-01 更新：5D-2＝PASS／CLOSED，見 `v2_1_stage06d5d2_r2_closure.md`；06D-2、06B 維持 BLOCKED。）
 
 ## 12. 執行進度（2026-12-01 更新）
 
@@ -238,4 +238,4 @@
 
 說明：名稱區分見第 8 節表後的「名稱說明」。W3-HTTP 已完成；重排 API 階段尚未進行，不因 W3-HTTP 通過而視為完成。
 
-W3-HTTP 的驗收邊界：伺服器內嵌於測試 JVM（不是獨立 jar 程序）；只用本機 loopback HTTP、未使用 TLS；實際寫入只限 904400506；Plan `W3B-V1` 由測試以 Writer 直接啟用，不經 HTTP。正式 OraclePlanStore Spring Bean 仍未啟用。06D-2、06B、5D-2 維持 BLOCKED；PR #18 維持 Open、不 Merge。
+W3-HTTP 的驗收邊界：伺服器內嵌於測試 JVM（不是獨立 jar 程序）；只用本機 loopback HTTP、未使用 TLS；實際寫入只限 904400506；Plan `W3B-V1` 由測試以 Writer 直接啟用，不經 HTTP。正式 OraclePlanStore Spring Bean 仍未啟用。06D-2、06B 維持 BLOCKED（5D-2 已於 2026-12-01 PASS／CLOSED）；PR #18 維持 Open、不 Merge。
