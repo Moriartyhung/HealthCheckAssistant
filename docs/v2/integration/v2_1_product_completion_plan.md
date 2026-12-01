@@ -45,7 +45,7 @@ D1 12/16 展示排練（只依賴 G1，可與 A1–M2 平行）
 | ID | 交付成果 | 依賴 | 成本 | 驗收標準 |
 | --- | --- | --- | --- | --- |
 | **G1** Git 整合 | 依 §0 方案 A，把 5D-2／06D-2 合入 PR #18，更新 PR 描述，提出 merge-check 結果 | — | 0.5 | merge-check：Java 全回歸 0 失敗、Oracle IT 全跳過、Python／Web／兩個 APK 通過；負責人 Merge |
-| **A1** API 清單對齊 | Web `plannedEndpoints.ts`、Android `StaffV2Api`／`PatientV2Api`、iOS 路徑表、`mobile-app/openapi.json` 改成實際狀態：P1–P4 使用實際路徑；D05／D07 改指向 P2／P3；C01／C03／M4／D04／D08 明確標示「V2.1 不實作」 | G1 | 1 | 三個用戶端單元測試通過；沒有任何用戶端呼叫後端不存在的路徑（除非標示 `backendImplemented=false` 且介面上停用） |
+| **A1** API 清單對齊 | Web `plannedEndpoints.ts`、Android `StaffV2Api`／`PatientV2Api`、iOS `StaffV2Repository`／`PatientV2Repository`、`mobile-app/openapi.json` 改成實際狀態：P1–P4 使用實際路徑；D05／D07 改指向 P2／P3；C01／C03／M4／D04／D08／#8／#11 標示「待完成（後端未實作）」，對應操作停用（2026-12-01 16:25 決定：屬 V2.1 待完成，可依展示時間延後，不是取消）。詳細清單見 [`v2_1_a1_api_alignment_list.md`](v2_1_a1_api_alignment_list.md) | G1 | 1 | 三個用戶端單元測試通過；沒有任何用戶端呼叫後端不存在的路徑（除非標示 `backendImplemented=false` 且介面上停用） |
 | **A2** P1–P4 進入本機展示 profile | 在 `v2-local-dev` 新增設定：讓既有 `OraclePlanStoreApiService` 使用整合展示的同一個 `InMemoryPlanStore`，並提供展示用 `PlanStoreDirectory`（場次、Task 取自展示測試資料，時間取自展示時鐘）；沿用既有 CSRF 與本機合成身分。Oracle profile 不變 | A1 | 2 | MockMvc：P1 狀態等於整合展示狀態；P2／P3 冪等、版本衝突、錯誤對應與 W1 相同；經 WS1／WS2 或 P2／P3 寫入的結果一致；預設與 Oracle profile 的 Bean 清單不變；全回歸 0 失敗 |
 | **A3** P5／P6（展示 profile） | P5 `POST …/replans`：呼叫整合展示既有的重排與 Java 驗算，回傳候選（版本、驗算結果、`NOT_PUBLISHED`）。P6 `POST …/plans/{version}/activate`：只接受伺服器產生的候選與相符的 revision，透過既有 `store.activate` 套用 | A2 | 3 | MockMvc／HTTP：候選 `CANDIDATE_READY / PASSED`；用戶端上傳時段、過期 revision、未知版本都被拒絕；已完成與進行中的時段保留；10 人自動化測試、100 人人工測一次；Oracle 環境的 P5／P6 仍受凍結條件限制 |
 | **W1** Web 改用 V2 API | 工作人員頁：開始／完成改用 P2／P3，狀態取自 P1；管理頁：重排改用 P5，套用改用 P6；開放 Visit／Task 列表（C02／C04）。以 `main` 的 PR #17 介面為基礎 | A3 | 3 | `npm test`、`npm run build` 通過；整合頁測試改用 V2 路徑；Chrome 人工走完 10 人與 100 人的初排 → 開始／完成 → 重排 → 套用 |
@@ -62,8 +62,9 @@ D1 12/16 展示排練（只依賴 G1，可與 A1–M2 平行）
 - **時程允許再做：** A2、A3、W1、M1、M2。建議 12 月 10 日決定是否納入展示；沒有完成的項目以 `main` 現況展示，不在展示前一週合入未經回歸的功能。
 - **不屬於展示：** iOS、Oracle 實機操作（以 5D-2／06D-2／W3-HTTP 驗收文件呈現）。
 
-## 3. 展示後至正式部署前（可延後）
+## 3. V2.1 待完成、可依展示時間延後（未取消）
 
-- C01 登記、C03 Visit 詳情、M4 報到、D04 排入、D08 中止、#8 結束受檢、#11 名冊。
-- iOS 串接；100 人 HTTP 自動化測試與記憶體量測；最少變動目標。
+- C01 登記、C03 Visit 詳情、M4 報到、D04 排入、D08 中止、#8 結束受檢、#11 受檢者名冊：**V2.1 範圍內的待完成功能**，排在 A1–M2 之後，依 12 月 16 日展示時程延後，不取消。
+- 100 人 HTTP 自動化測試與記憶體量測。
+- 低優先：iOS 串接、重排最少變動目標。
 - 凍結項目解凍後：06B 正式來源、Stage 07A、正式 OraclePlanStore 切換、Oracle 環境的 P5／P6、正式身分與授權、TLS、Release 部署。
