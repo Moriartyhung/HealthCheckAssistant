@@ -2,6 +2,11 @@
 
 更新：2026-12-01（Asia/Taipei）
 
+## 目前進度：V2.1 Stage 06D-5D-2 R2（904400501 合成執行事實）
+
+- 5D-2 R2（路徑 2：沿用 `HEALTH_CHECK_TEST`，場次範圍前置檢查）：R7 備份與還原演練 PASS；七筆合成 DML 寫入、交易內逐筆驗收、提交後檢查、Reader 唯讀驗收 PASS；5D-3 第六項 Java JDBC 唯讀驗收 PASS（Task 904400702 `ACTUAL [1200,1800)`，估計過期正確拒絕）。 [結案](docs/v2/integration/v2_1_stage06d5d2_r2_closure.md)
+- 5D-3 六項條件已滿足，**5D-2 是否解除 BLOCKED 待人工確認**；完整 Stage 05 草稿因 02F4C 資料缺口被拒（Task 701 無時間窗、動線為範圍），列入 06D-2。06D-2、06B 維持 BLOCKED。
+
 ## 目前進度：V2.1 Stage 07B Plan-Store API（開發環境 Oracle 實機整合）
 
 - W1 離線 PASS；W2 開發環境 MockMvc＋Oracle 實機整合 PASS（合成場次 904400504）。 [W2 結案](docs/v2/integration/v2_1_stage07b_w2_closure.md)

@@ -1,6 +1,6 @@
 # V2.1 Stage 06D-5D-2 R2｜904400501 七筆合成 DML 寫入與驗收結案（2026-12-01）
 
-判定：**5D-2 R2 寫入、交易內逐筆驗收、提交後檢查與 Reader 唯讀驗收全部 PASS**（`5D2R2=PASS`）。5D-2 仍維持 **BLOCKED**，解除與否依第 8 節由人工判斷。
+判定：**5D-2 R2 寫入、交易內逐筆驗收、提交後檢查與 Reader 唯讀驗收全部 PASS**（`5D2R2=PASS`）；5D-3 第六項 **Java JDBC 唯讀驗收 PASS**（`JDBC_READER_IT=PASS`，2026-12-01 13:54）。5D-3 六項條件均已完成；5D-2 是否解除 BLOCKED 由人工確認（第 10 節）。
 
 範圍：只有 Oracle 測試 Schema `HEALTH_CHECK_TEST` 的合成場次 904400501；只執行一次，沒有重跑。本文件只是結案摘要，不含密碼、憑證、資料庫識別碼、本機路徑或原始日誌；原始證據保留在本機的驗收資料夾，不提交 GitHub。
 
@@ -91,7 +91,24 @@
 
 ## 9. 5D-3 第六項：Java JDBC 唯讀驗收
 
-（待執行；見下方更新）
+測試：`OracleExecutionReaderOracleIT`（預設不執行，`-Dhc.execution-reader-it=R2-904400501`），commit `fd9c4c8`；只執行這一個 Oracle IT，執行一次。
+
+**路徑**：Reader `HC_SCHED_TEST_RO` → 產品的唯讀交易（`SET TRANSACTION READ ONLY`）→ `OracleSchedulingReadRepository` 的 Execution 讀取 → `OracleExecutionSnapshotService`（含 06D-6B 需求核對閘門）→ `OracleExecutionProjection`。授權、範圍、需求清單、選擇決定與估計 `EST-SYN-501-R1` 都是 SYNTHETIC_TEST_ONLY 的測試權威（`v2_1_synthetic_source_spec_for_review.md`）；時間是固定的合成時鐘（2035-01-15，+08:00）。範圍：904400501 的受檢者 P01（Visit 904400601、Task 904400701／904400702）。
+
+| # | 測試 | 結果 |
+| ---: | --- | --- |
+| 1 | Reader 身分與唯讀：資料庫、服務、帳號、非 DBA、非代理；權限只有 CREATE SESSION、無角色；16 項 READ（14 張表＋2 個 View，不可轉授）；交易為唯讀 | PASS |
+| 2 | 產品讀取：Execution 2 筆、Event 3 筆、Task 2 筆，版本 8／10；逐欄比對 attempt、Offering、狀態、時間、列版本；Event 類型、時間、綁定、payload 雜湊；Visit 以別名呈現、不含病人代碼 | PASS |
+| 3 | 需求閘門＋投影：合成時鐘 08:22 與 08:23:59 都產生 **Task 904400702、Offering 904400313、`ACTUAL [1200,1800)`**；歷史：701 為 [660,960)，702 觀測 1320、預計結束 1800 | PASS |
+| 4 | 效期：08:24（估計效期結束，半開區間）回 `STALE_SNAPSHOT / EXECUTION_ESTIMATE_INACTIVE`；FORMAL 模式回 `ACCESS_DENIED` | PASS |
+| 5 | 完整 Stage 05 草稿投影（`OracleStage05DraftProjection.project`）結果照實記錄：**`REFUSED / DATA_INCOMPLETE / TASK_EVIDENCE_MISSING`**（見下方說明） | PASS（記錄） |
+| 6 | Reader 可見的 904400501 列（場次、5 個 Task、2 筆 Execution、3 筆 Event，共 11 列）指紋前後相同 | PASS |
+
+合計 6 項：PASS 6、FAIL 0、ERROR 0、SKIP 0；SYSDBA 目錄前後雜湊相同（`5749B0F8…`），V1 與 R7 備份不變；輸出檔沒有密碼。執行前的離線測試（OracleExecution 系列、Stage 05 草稿投影、需求核對、動態投影等 8 個類別）0 失敗，新 IT 在離線時全部略過；IT 原始碼沒有寫入語句。
+
+**固定占用的驗證層級**：`ACTUAL [1200,1800)` 由產品的 `OracleExecutionProjection` 從真實 JDBC 資料與合成估計算出，並由產品的 `applyTo` 寫入 Stage 05 草稿（與 `project()` 最後一步相同）；草稿外框是測試提供的最小合成外框，標示 `SYNTHETIC`，沒有走任何發布路徑。
+
+**完整 Stage 05 草稿被拒的原因（資料缺口，不是讀取路徑問題）**：`project(Facts…)` 要求每個 Task 都有 `EARLIEST_START_AT`／`LATEST_END_AT`，而 02F4C 的 Task 904400701（已完成）沒有時間窗；此外動線是 30–60 秒的範圍，若繼續執行也會因取值政策未核定而停止。這兩項屬於 06D-2 的範圍：需要修改投影規則（例如已完成的 Task 不要求時間窗）或實作經核定的動線取值政策，都需另行授權。
 
 ## 10. 5D-3 六項解除條件
 
@@ -102,6 +119,8 @@
 | 3 | 904400501 範圍重驗 | 完成：前置檢查 PASS |
 | 4 | 人工核准與 SHA-256 核對 | 完成 |
 | 5 | 單一交易、逐筆驗收後才提交 | 完成 |
-| 6 | `scheduler-oracle-test`＋Reader 的 JDBC 非零列驗收與 `ACTUAL` 固定占用 | 待執行（第 9 節） |
+| 6 | `scheduler-oracle-test`＋Reader 的 JDBC 非零列驗收與 `ACTUAL` 固定占用 | 完成：`JDBC_READER_IT=PASS`（第 9 節）；完整 Stage 05 草稿因資料缺口被拒，列入 06D-2 |
+
+**建議**：六項條件均已滿足，建議人工確認後解除 5D-2 的 BLOCKED，並在紀錄註明兩項限制：隔離只到 Schema／場次層級（路徑 2）；完整 Stage 05 草稿仍因 02F4C 資料缺口被拒（屬 06D-2）。解除前維持 BLOCKED。
 
 06D-2、06B 維持 BLOCKED；正式 OraclePlanStore 未啟用；合成結果維持 `SYNTHETIC / NOT_PUBLISHED`。
