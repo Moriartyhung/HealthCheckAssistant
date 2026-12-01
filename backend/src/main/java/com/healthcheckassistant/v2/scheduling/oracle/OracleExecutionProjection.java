@@ -74,6 +74,24 @@ public final class OracleExecutionProjection {
     /** The Facts of the same read-only transaction this projection was verified against. */
     OracleSchedulingReadRepository.Facts facts() { return facts; }
 
+    /**
+     * COMPLETED task ID to its verified actual [start, end] in session seconds: only tasks whose attempt, STARTED and
+     * TASK_COMPLETED events and COMPLETED_AT were all corroborated by {@link #project}.
+     */
+    Map<String, int[]> completedWindows() {
+        var completed = new HashSet<String>();
+        for (var task : tasks) if ("COMPLETED".equals(task.status())) completed.add(task.id());
+        var result = new LinkedHashMap<String, int[]>();
+        for (var row : history) {
+            String id = row.path("taskId").textValue();
+            if (completed.contains(id) && row.path("actualStartSec").isInt() && row.path("actualEndSec").isInt()
+                    && row.path("reason").isNull()) {
+                result.put(id, new int[]{row.path("actualStartSec").intValue(), row.path("actualEndSec").intValue()});
+            }
+        }
+        return result;
+    }
+
     /** Returns a copy of an existing synthetic draft, with execution observations and ACTUAL occupancies replaced. */
     public ObjectNode applyTo(ObjectNode draft) {
         var payload = draft.at("/payload");

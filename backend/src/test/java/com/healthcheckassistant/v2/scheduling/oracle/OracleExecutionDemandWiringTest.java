@@ -264,10 +264,10 @@ class OracleExecutionDemandWiringTest {
         final List<Map<String, Object>> tasks = new ArrayList<>();
         final List<Map<String, Object>> attempts = new ArrayList<>();
         final List<Map<String, Object>> events = new ArrayList<>();
-        final List<ExamRequirement> checklist = List.of(
+        final List<ExamRequirement> checklist = new ArrayList<>(List.of(
                 new ExamRequirement("SYN-A", "1", "GENERAL", true, time(2), time(60)),
                 new ExamRequirement("SYN-B", "1", "GENERAL", false, time(42), time(175)),
-                new ExamRequirement("SYN-B", "2", "GENERAL", false, time(42), time(175)));
+                new ExamRequirement("SYN-B", "2", "GENERAL", false, time(42), time(175))));
         final List<Decision> decisions = new ArrayList<>();
         final Map<String, OracleExecutionSnapshotService.Estimate> estimates = new HashMap<>();
         final OracleSchedulingReadRepository repository;
@@ -357,6 +357,23 @@ class OracleExecutionDemandWiringTest {
                 return attempts;
             }
             return List.of();
+        }
+
+        /**
+         * Sets one task's Oracle window (null clears it) and keeps the synthetic checklist and decision for that
+         * occurrence consistent, as a re-approved synthetic demand would. Call {@link #pin()} afterwards.
+         */
+        void window(int index, String earliest, String latest) {
+            var task = tasks.get(index);
+            task.put("EARLIEST_START_AT", earliest);
+            task.put("LATEST_END_AT", latest);
+            var old = checklist.get(index);
+            var replaced = new ExamRequirement(old.examCode(), old.occurrenceNo(), old.variantCode(), old.required(),
+                    earliest, latest);
+            checklist.set(index, replaced);
+            var decision = decisions.get(index);
+            decisions.set(index, new Decision(replaced, decision.taskId(), decision.decision(), decision.evidenceRef(),
+                    decision.revision()));
         }
 
         /** Pins both commitments from the current synthetic rows, as the trusted test authority would. */
