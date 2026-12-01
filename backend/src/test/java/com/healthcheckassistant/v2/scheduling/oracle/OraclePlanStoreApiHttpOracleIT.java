@@ -33,10 +33,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Stage 07B W3 — PREPARED, NOT RUN. The plan-store API over a <b>real TCP listener</b> on {@code 127.0.0.1} (embedded
  * Tomcat, OS-chosen port) and a real HTTP client socket, against Oracle {@code HEALTH_CHECK_TEST}. Not MockMvc.
  *
- * <p>Runs only with {@code -Dhc.planstore.http-it=W3-904400505}. Writes only through {@code HC_SCHED_TEST_RW} and only
+ * <p>Runs only with {@code -Dhc.planstore.http-it=W3-904400506}. Writes only through {@code HC_SCHED_TEST_RW} and only
  * into synthetic session {@value #SESSION}, which must be created (separately authorised) before the run: code
- * {@value #SESSION_CODE}, LIVE/OPEN, STATE_REV 0, visits 631/632 CHECKED_IN and 633 PLANNED, tasks 731-739 PENDING, no
- * plan and no execution. Sessions 904400503 and 904400504 are only read, to prove they are unchanged.</p>
+ * {@value #SESSION_CODE}, LIVE/OPEN, STATE_REV 0, visits 641/642 CHECKED_IN and 643 PLANNED, tasks 741-749 PENDING, no
+ * plan and no execution. Sessions 904400503, 904400504 and 904400505 (created 2026-11-29, window ended unused) are only
+ * read, to prove they are unchanged.</p>
  *
  * <p>Same gates as W2, before the first write: switch, plan-store mode, schema allow-list and writer account name; then on
  * the writer connection the database id ({@value #DBID}; it identifies the isolated test database and is not
@@ -49,24 +50,24 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class OraclePlanStoreApiHttpOracleIT {
     static final String SWITCH = "hc.planstore.http-it";
-    static final String TOKEN = "W3-904400505";
-    static final String SESSION = "904400505";
-    static final String SESSION_CODE = "SYN-07B-W3-HTTP";
+    static final String TOKEN = "W3-904400506";
+    static final String SESSION = "904400506";
+    static final String SESSION_CODE = "SYN-07B-W3B-HTTP";
     static final long DBID = 1755570891L;
     static final String WRITER = "HC_SCHED_TEST_RW";
     static final String T = "HEALTH_CHECK_TEST.";
-    /** Tasks 731-739: visits 631 / 632 (CHECKED_IN) and 633 (PLANNED) x exams 301 / 302 / 303. */
-    static final long FIRST = 904400731L;
+    /** Tasks 741-749: visits 641 / 642 (CHECKED_IN) and 643 (PLANNED) x exams 301 / 302 / 303. */
+    static final long FIRST = 904400741L;
     static final List<String> OFFERINGS = List.of("904400311", "904400313", "904400314");
     /** Earlier sessions, as their own runs left them: (STATE_REV, executions). */
-    static final Map<String, List<Integer>> EARLIER = Map.of("904400503", List.of(12, 5), "904400504", List.of(5, 2));
+    static final Map<String, List<Integer>> EARLIER = Map.of("904400503", List.of(12, 5), "904400504", List.of(5, 2), "904400505", List.of(0, 0));
 
     private JdbcTemplate jdbc;
     private String readUser, readPassword, writeUser, writePassword;
     private PlanStoreHttpServer server;
     private PlanStoreHttpClient client;
     private int passed;
-    private int startedSec731;
+    private int startedSec741;
 
     private static String env(String key) {
         var value = System.getenv(key);
@@ -150,7 +151,7 @@ class OraclePlanStoreApiHttpOracleIT {
         var slots = new ArrayList<PlanStore.Slot>();
         for (int i = 0; i < 9; i++) slots.add(new PlanStore.Slot(task(i), OFFERINGS.get(i % 3), 600 + i * 700, 600 + i * 700 + 600));
         var store = OraclePlanStore.forTestOwner(ds, new DataSourceTransactionManager(ds), "scheduler-oracle-test", "HEALTH_CHECK_TEST");
-        assertEquals(1, store.activate(SESSION, new PlanStore.Plan("W3-V1", null, "W3-RUN-1", "FEASIBLE", "PASSED", slots), 0));
+        assertEquals(1, store.activate(SESSION, new PlanStore.Plan("W3B-V1", null, "W3B-RUN-1", "FEASIBLE", "PASSED", slots), 0));
 
         launch();
     }
@@ -175,7 +176,7 @@ class OraclePlanStoreApiHttpOracleIT {
         org.junit.jupiter.api.Assumptions.assumeTrue(passed == order - 1, () -> "#" + (order - 1) + " did not pass: #" + order + " stopped");
     }
 
-    /** Commands go only to 904400505, or to a pair the directory proves mismatched (404 before any write). */
+    /** Commands go only to 904400506, or to a pair the directory proves mismatched (404 before any write). */
     private PlanStoreHttpClient.Reply post(String session, String taskId, String action, Map<String, String> headers) {
         if (!SESSION.equals(session)) {
             assertEquals(0, count("SELECT COUNT(*) FROM " + T + "HC_VISIT_EXAM WHERE SESSION_ID = ? AND TASK_ID = ?", session, taskId),
@@ -202,7 +203,7 @@ class OraclePlanStoreApiHttpOracleIT {
         assertFalse(PlanStoreHttpServer.accepts(InetAddress.getByName("::1"), server.port()));
         var state = client.get("/api/v2/sessions/" + SESSION + "/plan-state", readUser, readPassword);
         status(200, state);
-        assertEquals("W3-V1", state.json().at("/active/version").asText());
+        assertEquals("W3B-V1", state.json().at("/active/version").asText());
         assertEquals(1, rev());
         passed = 1;
     }
@@ -217,15 +218,15 @@ class OraclePlanStoreApiHttpOracleIT {
         var attributes = List.of(csrf.setCookie().split(";")).stream().map(String::strip).toList();
         assertTrue(attributes.containsAll(List.of("Path=/api/v2", "HttpOnly", "SameSite=Strict")), attributes::toString);
         status(401, client.get("/api/v2/sessions/" + SESSION + "/plan-state", null, null));
-        status(401, post(SESSION, task(0), "start", command(null, null, csrf, csrf, "w3-h1", before)));
-        status(401, post(SESSION, task(0), "start", command(writeUser, "wrong-" + writePassword, csrf, csrf, "w3-h2", before)));
-        status(403, post(SESSION, task(0), "start", command(readUser, readPassword, csrf, csrf, "w3-h3", before)));
+        status(401, post(SESSION, task(0), "start", command(null, null, csrf, csrf, "w3b-h1", before)));
+        status(401, post(SESSION, task(0), "start", command(writeUser, "wrong-" + writePassword, csrf, csrf, "w3b-h2", before)));
+        status(403, post(SESSION, task(0), "start", command(readUser, readPassword, csrf, csrf, "w3b-h3", before)));
         status(403, client.get(PlanStoreHttpClient.CSRF_PATH, readUser, readPassword));
-        status(403, post(SESSION, task(0), "start", command(writeUser, writePassword, null, null, "w3-h4", before)));
-        status(403, post(SESSION, task(0), "start", command(writeUser, writePassword, csrf, null, "w3-h4b", before)));
-        status(403, post(SESSION, task(0), "start", command(writeUser, writePassword, null, csrf, "w3-h4c", before)));
+        status(403, post(SESSION, task(0), "start", command(writeUser, writePassword, null, null, "w3b-h4", before)));
+        status(403, post(SESSION, task(0), "start", command(writeUser, writePassword, csrf, null, "w3b-h4b", before)));
+        status(403, post(SESSION, task(0), "start", command(writeUser, writePassword, null, csrf, "w3b-h4c", before)));
         var forged = new PlanStoreHttpClient.Csrf(csrf.setCookie(), csrf.cookie(), "forged-" + csrf.token(), csrf.headerName());
-        status(403, post(SESSION, task(0), "start", command(writeUser, writePassword, csrf, forged, "w3-h4d", before)));
+        status(403, post(SESSION, task(0), "start", command(writeUser, writePassword, csrf, forged, "w3b-h4d", before)));
         assertEquals(before, rev(), "nothing written");
         assertEquals(0, count("SELECT COUNT(*) FROM " + T + "HC_EXECUTION WHERE SESSION_ID = ?", SESSION));
         passed = 2;
@@ -238,20 +239,20 @@ class OraclePlanStoreApiHttpOracleIT {
         begin(3);
         long before = rev();
         var csrf = client.csrf(writeUser, writePassword);
-        status(404, post(SESSION, "904400721", "start", asWriter(csrf, "w3-h6a", before)));     // task of 904400504
-        status(404, post("904400504", task(0), "start", asWriter(csrf, "w3-h6b", before)));    // session 504, task of 505
-        status(404, post("904400599", task(0), "start", asWriter(csrf, "w3-h6c", before)));    // no such session
-        status(400, post(SESSION, "abc", "start", asWriter(csrf, "w3-h7a", before)));
+        status(404, post(SESSION, "904400721", "start", asWriter(csrf, "w3b-h6a", before)));     // task of 904400504 (505 is never addressed)
+        status(404, post("904400504", task(0), "start", asWriter(csrf, "w3b-h6b", before)));    // session 504, task of 506
+        status(404, post("904400599", task(0), "start", asWriter(csrf, "w3b-h6c", before)));    // no such session
+        status(400, post(SESSION, "abc", "start", asWriter(csrf, "w3b-h7a", before)));
         status(400, post(SESSION, task(0), "start", asWriter(csrf, null, before)));
-        status(400, post(SESSION, task(0), "start", asWriter(csrf, "w3-h7c", null)));
-        var withBody = new LinkedHashMap<>(asWriter(csrf, "w3-h7d", before));
+        status(400, post(SESSION, task(0), "start", asWriter(csrf, "w3b-h7c", null)));
+        var withBody = new LinkedHashMap<>(asWriter(csrf, "w3b-h7d", before));
         withBody.put("Content-Type", "application/json");
         status(400, client.send("POST", commandPath(SESSION, task(0), "start"), withBody, "{\"startedSec\":1}"));
-        var stale = post(SESSION, task(0), "start", asWriter(csrf, "w3-h8", before - 1));
+        var stale = post(SESSION, task(0), "start", asWriter(csrf, "w3b-h8", before - 1));
         status(409, stale);
         assertEquals("STALE_PLAN", stale.code());
-        status(409, post(SESSION, task(6), "start", asWriter(csrf, "w3-h8b", before)));         // visit 633 PLANNED
-        status(409, post(SESSION, task(1), "complete", asWriter(csrf, "w3-h8c", before)));      // not started
+        status(409, post(SESSION, task(6), "start", asWriter(csrf, "w3b-h8b", before)));         // visit 643 PLANNED
+        status(409, post(SESSION, task(1), "complete", asWriter(csrf, "w3b-h8c", before)));      // not started
         assertEquals(before, rev());
         assertEquals(0, count("SELECT COUNT(*) FROM " + T + "HC_EXECUTION WHERE SESSION_ID = ?", SESSION));
         earlierSessionsUnchanged();
@@ -266,29 +267,29 @@ class OraclePlanStoreApiHttpOracleIT {
         long r1 = rev();
         var csrf = client.csrf(writeUser, writePassword);
         var dbBefore = jdbc.queryForObject("SELECT SYSTIMESTAMP FROM DUAL", OffsetDateTime.class);
-        var started = post(SESSION, task(0), "start", asWriter(csrf, "w3-start-731", r1));
+        var started = post(SESSION, task(0), "start", asWriter(csrf, "w3b-start-741", r1));
         var dbAfter = jdbc.queryForObject("SELECT SYSTIMESTAMP FROM DUAL", OffsetDateTime.class);
         status(200, started);
         assertEquals("APPLIED", started.json().get("outcome").asText());
         assertEquals(Long.toString(r1 + 1), started.header("X-HC-State-Rev"));
-        startedSec731 = started.json().get("actualSec").asInt();
+        startedSec741 = started.json().get("actualSec").asInt();
         assertEquals(1, count("SELECT COUNT(*) FROM " + T + "HC_EXECUTION WHERE TASK_ID = ? AND STATUS = 'IN_PROGRESS'"
                 + " AND STARTED_AT BETWEEN CAST(? AS TIMESTAMP WITH TIME ZONE) - INTERVAL '1' SECOND AND ?", FIRST, dbBefore, dbAfter));
 
-        var replay = post(SESSION, task(0), "start", asWriter(csrf, "w3-start-731", r1));
+        var replay = post(SESSION, task(0), "start", asWriter(csrf, "w3b-start-741", r1));
         status(200, replay);
         assertEquals("REPLAYED", replay.json().get("outcome").asText());
-        assertEquals(startedSec731, replay.json().get("actualSec").asInt());
-        var reused = post(SESSION, task(0), "start", asWriter(csrf, "w3-start-731", r1 + 1));
+        assertEquals(startedSec741, replay.json().get("actualSec").asInt());
+        var reused = post(SESSION, task(0), "start", asWriter(csrf, "w3b-start-741", r1 + 1));
         status(409, reused);
         assertEquals("IDEMPOTENCY_KEY_REUSED", reused.code());
         assertEquals(r1 + 1, rev());
 
         Thread.sleep(2_000);
-        var done = post(SESSION, task(0), "complete", asWriter(csrf, "w3-complete-731", r1 + 1));
+        var done = post(SESSION, task(0), "complete", asWriter(csrf, "w3b-complete-741", r1 + 1));
         status(200, done);
-        assertTrue(done.json().get("actualSec").asInt() > startedSec731);
-        var again = post(SESSION, task(0), "complete", asWriter(csrf, "w3-complete-731b", r1 + 2));
+        assertTrue(done.json().get("actualSec").asInt() > startedSec741);
+        var again = post(SESSION, task(0), "complete", asWriter(csrf, "w3b-complete-741b", r1 + 2));
         status(409, again);
         assertEquals("ALREADY_COMPLETED", again.code());
         assertEquals(2, count("SELECT COUNT(*) FROM " + T + "HC_EXEC_EVENT WHERE TASK_ID = ? AND SOURCE_KIND = 'V2' AND ACTOR_REF = ?",
@@ -315,7 +316,7 @@ class OraclePlanStoreApiHttpOracleIT {
                     var own = new PlanStoreHttpClient(server.port());
                     ready.countDown();
                     gate.await();
-                    return own.send("POST", commandPath(SESSION, task(2), "start"), asWriter(csrf, "w3-race-733-" + n, r), null).status();
+                    return own.send("POST", commandPath(SESSION, task(2), "start"), asWriter(csrf, "w3b-race-743-" + n, r), null).status();
                 }));
             }
             assertTrue(ready.await(30, TimeUnit.SECONDS));
@@ -328,7 +329,7 @@ class OraclePlanStoreApiHttpOracleIT {
         assertEquals(3, codes.stream().filter(c -> c == 409).count(), codes::toString);
         assertEquals(r + 1, rev());
         Thread.sleep(2_000);
-        var done = post(SESSION, task(2), "complete", asWriter(csrf, "w3-complete-733", r + 1));
+        var done = post(SESSION, task(2), "complete", asWriter(csrf, "w3b-complete-743", r + 1));
         status(200, done);
         assertEquals("APPLIED", done.json().get("outcome").asText());
         passed = 5;
@@ -353,10 +354,10 @@ class OraclePlanStoreApiHttpOracleIT {
         assertEquals("COMPLETED", client.get("/api/v2/tasks/" + task(0) + "/executions", readUser, readPassword).json().get("status").asText());
 
         var csrf = client.csrf(writeUser, writePassword);
-        var replay = post(SESSION, task(0), "start", asWriter(csrf, "w3-start-731", 1));
+        var replay = post(SESSION, task(0), "start", asWriter(csrf, "w3b-start-741", 1));
         status(200, replay);
         assertEquals("REPLAYED", replay.json().get("outcome").asText());
-        assertEquals(startedSec731, replay.json().get("actualSec").asInt(), "the original time, after restart");
+        assertEquals(startedSec741, replay.json().get("actualSec").asInt(), "the original time, after restart");
 
         assertEquals(Map.of("plans", 1, "slots", 9, "executions", 2, "events", 4), Map.of(
                 "plans", count("SELECT COUNT(*) FROM " + T + "HC_PLAN_VERSION WHERE SESSION_ID = ?", SESSION),
