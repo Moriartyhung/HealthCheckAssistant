@@ -9,6 +9,7 @@
 - 06D-2 Option 1（離線，`review/5d2-r2-path2`）：B 投影缺口（C2 動線取最大值、已完成 Task 以已驗證歷史作時間窗，皆限 SYNTHETIC_TEST_ONLY）、C 版本化合成來源提供者（11 項 token、撤銷、效期、ABA、重播）、D 兩輪讀取共同讀視圖（不宣稱同一 SCN）、E 904400501 離線整合測試。Windows 離線回歸通過（Java 1,489 項 0 失敗、12 個動態情境、Python、Web；501 送解 `CANDIDATE_READY / PASSED / NOT_PUBLISHED`）；正向完整草稿使用待核定的觀測效期 R2。06D-2 仍 BLOCKED。 [說明](docs/v2/integration/v2_1_stage06d2_option1_offline.md)
 - 06D-2 真實 JDBC 驗收（2026-12-01 15:29，`ce854e0`）：Reader 唯讀 IT 7／7 PASS；清冊對帳、單一唯讀交易（非同一 SCN）、完整 Stage 05 草稿、三種 hash、P01 範圍送解 `CANDIDATE_READY / PASSED / NOT_PUBLISHED`；catalog 前後相同。剩餘差距：同地點動線政策未核定（P01＋P02 無法以已核定來源送解）、真實讀取上的跨範圍／撤權／容量與鎖衝突拒絕尚未重現。**不建議解除 06D-2**；06B 維持 BLOCKED。 [驗收](docs/v2/integration/v2_1_stage06d2_jdbc_acceptance.md)
 - 06D-2 第二輪（2026-12-01 16:00，`cd6ba54`）：`TRAVEL-SYN-501-R2` 核定後，P01＋P02 只用已核定來源送解 `CANDIDATE_READY / PASSED / NOT_PUBLISHED`；跨範圍、讀取期間 scope 撤回、鎖與容量衝突都已在真實讀取上重現；Reader IT 10／10 PASS，catalog 前後相同。剩餘一項強制差距：11 項完整 proof 的依賴邊與覆蓋尚未經既有完整 manifest 驗證器驗證。06D-2 維持 BLOCKED，待使用者決定。 [結案判定](docs/v2/integration/v2_1_stage06d2_closure.md)
+- 06D-2 條件 3 補完（2026-12-01 16:12，`d6b85e8`）：11 項完整 proof（10 條必要依賴、各來源覆蓋）通過既有 `OfflineEvidenceSnapshotValidator` 的 validate 與 integrate（`CANDIDATE_READY / PASSED / NOT_PUBLISHED`）；依賴不符、覆蓋未確認都被拒絕；Reader IT 11／11 PASS，catalog 前後相同。原始四項條件全部滿足，**建議解除 06D-2**（六項限制），待使用者最終核准；06B 維持 BLOCKED。 [結案](docs/v2/integration/v2_1_stage06d2_closure.md)
 
 ## 目前進度：V2.1 Stage 07B Plan-Store API（開發環境 Oracle 實機整合）
 
