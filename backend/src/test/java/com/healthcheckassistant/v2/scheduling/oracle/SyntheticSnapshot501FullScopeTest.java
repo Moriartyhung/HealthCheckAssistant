@@ -25,14 +25,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * OBS-SYN-501-R2 (1800 s), completed-task history range, TERM-SYN-501-R1 for SKIPPED task 704 and the re-plan
  * precondition of POLICY-SYN-501-R2. Offline: the Oracle side is the in-memory copy in {@link Synthetic501World}.
  *
- * <p>The Oracle rows have no same-location travel row (L1-L1, L2-L2), which the Stage 05 route model needs for P02.
- * TRAVEL-SYN-501-R2-PROPOSED (0 s) is <b>not approved</b>: it is refused by default and used only where a test opts in
- * and says so.</p>
+ * <p>The Oracle rows have no same-location travel row (L1-L1, L2-L2), which the Stage 05 route model needs for P02;
+ * TRAVEL-SYN-501-R2 (0 s, approved 2026-12-01 15:40, SYNTHETIC_TEST_ONLY) supplies it. TRAVEL-SYN-501-R1 alone is kept
+ * as a regression case that cannot be solved.</p>
  */
 class SyntheticSnapshot501FullScopeTest {
 
     @Test void fullScopeDraftKeepsHistoryActualTerminationAndOnlyReplansTask703() throws Exception {
-        var w = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
         var snapshot = w.assembler().assemble(w.principal, Mode.SYNTHETIC);
         var request = JSON.readTree(snapshot.prepared());
         var facts = request.at("/payload/facts");
@@ -65,7 +65,8 @@ class SyntheticSnapshot501FullScopeTest {
         assertEquals(Set.of(P02_BASE), candidateTasks);
         assertEquals(2, facts.at("/observations/visits").size());
         assertEquals(1, facts.path("constraints").size(), "P02 has no FOLLOW task, so no edge");
-        assertEquals(2, facts.path("travelEdges").size(), "no same-location edge without the proposed policy");
+        assertEquals(4, facts.path("travelEdges").size(), "2 Oracle edges + 2 approved same-location edges");
+        assertEquals("2", facts.at("/revisionVector/travel").textValue());
 
         // Three hashes; eleven bound sources; nothing out of scope; no proposed source used.
         assertEquals(SchedulerContractHashes.hash(request.at("/payload/baseline/assignments")), snapshot.baselineResultHash());
@@ -82,41 +83,44 @@ class SyntheticSnapshot501FullScopeTest {
                 + snapshot.inputHash() + "|baselineResultHash=" + snapshot.baselineResultHash());
     }
 
-    @Test void theProposedSameLocationTravelIsRefusedUnlessExplicitlyAllowed() throws Exception {
+    @Test void sameLocationTravelIsAddedOnlyByTheApprovedVersionAndNeverOverOracleRows() throws Exception {
         var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
-        assertRefused("POLICY_UNRESOLVED", "SOURCE_UNAPPROVED", () -> w.assembler().assemble(w.principal, Mode.SYNTHETIC));
-        var snapshot = w.assembler(true).assemble(w.principal, Mode.SYNTHETIC);
-        assertEquals(List.of("travel"), snapshot.proposedKinds());
-        var edges = JSON.readTree(snapshot.prepared()).at("/payload/facts/travelEdges");
-        assertEquals(4, edges.size());
+        var snapshot = w.assembler().assemble(w.principal, Mode.SYNTHETIC);
+        assertTrue(snapshot.proposedKinds().isEmpty());
         int self = 0;
-        for (var edge : edges) {
+        for (var edge : JSON.readTree(snapshot.prepared()).at("/payload/facts/travelEdges")) {
             if (edge.path("fromLocationId").equals(edge.path("toLocationId"))) {
                 self++;
                 assertEquals(0, edge.path("selectedSec").intValue());
+            } else {
+                int expected = "904400201".equals(edge.path("fromLocationId").textValue()) ? 60 : 70;
+                assertEquals(expected, edge.path("selectedSec").intValue(), "Oracle edges keep the C2 maximum");
             }
         }
         assertEquals(2, self);
+
+        var r1 = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var only = r1.assembler().assemble(r1.principal, Mode.SYNTHETIC);
+        assertEquals(2, JSON.readTree(only.prepared()).at("/payload/facts/travelEdges").size());
+    }
+
+    @Test void aProposedContentIsStillRefusedUnlessExplicitlyAllowed() {
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        w.publish("policy", "3", w.policy().put("specRef", "POLICY-SYN-501-R3-PROPOSED")
+                .put("status", SyntheticSnapshotAssembler.PROPOSED));
+        assertRefused("POLICY_UNRESOLVED", "SOURCE_UNAPPROVED", () -> w.assembler().assemble(w.principal, Mode.SYNTHETIC));
+        assertEquals(List.of("policy"), w.assembler(true).assemble(w.principal, Mode.SYNTHETIC).proposedKinds());
     }
 
     @Test
     @EnabledIfSystemProperty(named = "scheduler.dynamic.python", matches = ".+")
-    void solveWithApprovedSourcesOnlyAndWithTheProposedSameLocationTravel() {
-        var approved = Synthetic501World.offline(Profile.FULL_R2, true, false);
-        var a = approved.assembler();
-        var only = a.assemble(approved.principal, Mode.SYNTHETIC);
-        var refused = new DynamicReplanFlow(python()).solve(only.prepared(), a.live(only), Duration.ofSeconds(12));
-        System.out.println("SYN501_FULL_SOLVE_APPROVED_ONLY|" + refused.outcome() + "|" + refused.solverStatus() + "|"
-                + refused.javaValidation() + "|" + refused.publicationStatus() + "|" + refused.terminationReason());
-        // Without a same-location edge the route model has no L2->L2 travel for P02: no candidate plan is produced.
-        assertNotEquals("CANDIDATE_READY", refused.outcome());
-        assertEquals("NOT_PUBLISHED", refused.publicationStatus());
-
-        var proposed = Synthetic501World.offline(Profile.FULL_R2, true, true);
-        var p = proposed.assembler(true);
-        var snapshot = p.assemble(proposed.principal, Mode.SYNTHETIC);
-        var result = new DynamicReplanFlow(python()).solve(snapshot.prepared(), p.live(snapshot), Duration.ofSeconds(12));
-        System.out.println("SYN501_FULL_SOLVE_WITH_PROPOSED_TRAVEL|" + result.outcome() + "|" + result.solverStatus() + "|"
+    void approvedSourcesOnlySolveP01AndP02WithJavaVerification() {
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        var a = w.assembler();
+        var snapshot = a.assemble(w.principal, Mode.SYNTHETIC);
+        assertTrue(snapshot.proposedKinds().isEmpty());
+        var result = new DynamicReplanFlow(python()).solve(snapshot.prepared(), a.live(snapshot), Duration.ofSeconds(12));
+        System.out.println("SYN501_FULL_SOLVE_APPROVED|" + result.outcome() + "|" + result.solverStatus() + "|"
                 + result.javaValidation() + "|" + result.publicationStatus() + "|" + result.terminationReason());
         assertEquals("CANDIDATE_READY", result.outcome());
         assertEquals("PASSED", result.javaValidation());
@@ -133,18 +137,96 @@ class SyntheticSnapshot501FullScopeTest {
                 assertTrue(row.startSec() >= 1320, "nothing is planned before the 08:22 capture");
             }
         }
+
+        // Regression: TRAVEL-SYN-501-R1 alone has no same-location edge and is still refused by the solver contract.
+        var r1 = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var b = r1.assembler();
+        var only = b.assemble(r1.principal, Mode.SYNTHETIC);
+        var refused = new DynamicReplanFlow(python()).solve(only.prepared(), b.live(only), Duration.ofSeconds(12));
+        assertEquals("DATA_INCOMPLETE", refused.outcome());
+        assertEquals("NOT_PUBLISHED", refused.publicationStatus());
+    }
+
+    /** Refusal-test fixtures: a lock that is not the baseline slot, and a lock that over-fills checkpoint CP2. */
+    @Test
+    @EnabledIfSystemProperty(named = "scheduler.dynamic.python", matches = ".+")
+    void lockAndCapacityConflictsAreRefusedByTheContract() {
+        var lock = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        lock.publish("locks", "9", lock.manualLock("LOCK-SYN-501-TEST-BASELINE-MISMATCH", P02_BASE, "904400311", 1320, 1620));
+        var la = lock.assembler();
+        var locked = la.assemble(lock.principal, Mode.SYNTHETIC);
+        var lockResult = new DynamicReplanFlow(python()).solve(locked.prepared(), la.live(locked), Duration.ofSeconds(12));
+        System.out.println("SYN501_LOCK_CONFLICT|" + lockResult.outcome() + "|" + lockResult.capacityConflict());
+        assertEquals("FIXED_ASSIGNMENT_CONFLICT", lockResult.outcome());
+        assertNull(lockResult.capacityConflict(), "CP1 has room; the conflict is the lock against the baseline slot");
+        assertEquals("NOT_PUBLISHED", lockResult.publicationStatus());
+
+        var capacity = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        var baseline = capacity.baseline().put("specRef", "BASELINE-SYN-501-TEST-CAPACITY");
+        ((ObjectNode) baseline.path("assignments").get(2)).put("offeringId", "904400312").put("startSec", 1320).put("endSec", 1740);
+        capacity.publish("baseline", "9", baseline);
+        capacity.publish("locks", "9", capacity.manualLock("LOCK-SYN-501-TEST-CAPACITY", P02_BASE, "904400312", 1320, 1740));
+        var ca = capacity.assembler();
+        var full = ca.assemble(capacity.principal, Mode.SYNTHETIC);
+        var capResult = new DynamicReplanFlow(python()).solve(full.prepared(), ca.live(full), Duration.ofSeconds(12));
+        System.out.println("SYN501_CAPACITY_CONFLICT|" + capResult.outcome() + "|" + capResult.capacityConflict());
+        assertEquals("FIXED_ASSIGNMENT_CONFLICT", capResult.outcome());
+        assertNotNull(capResult.capacityConflict());
+        assertEquals("904400212", capResult.capacityConflict().checkpointId());
+        assertEquals("NOT_PUBLISHED", capResult.publicationStatus());
+    }
+
+    @Test void crossScopeAccessIsRefusedBeforeAnyOracleRead() {
+        // The registry scope names P01 and P02; the server-side boundary allows P01 only.
+        var narrow = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE",
+                () -> narrow.assembler(narrow.resolver(Set.of(P01)), SESSION, false).assemble(narrow.principal, Mode.SYNTHETIC));
+        assertEquals(0, narrow.transactions);
+        // A scope token issued for another scopeRef.
+        var other = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        other.registry.publish("scope", "SYN-SCOPE-AUTHORITY", "SYN-scope-502", "SYN-SCOPE-502", "3", other.scope(),
+                at("08:00:00"), at("10:00:00"));
+        assertRefused("ACCESS_DENIED", "SOURCE_SCOPE_MISMATCH", () -> other.assembler().assemble(other.principal, Mode.SYNTHETIC));
+        assertEquals(0, other.transactions);
+        // Another session with 904400501 evidence.
+        var session = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE",
+                () -> session.assembler(session.resolver(Set.of(P01, P02)), "904400502", false).assemble(session.principal, Mode.SYNTHETIC));
+        assertEquals(0, session.transactions);
+    }
+
+    @Test void scopeWithdrawnDuringTheReadIsRefused() {
+        var revoked = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        revoked.onExecutionRead = () -> revoked.registry.revoke("scope", "SYN-SCOPE-WITHDRAWN");
+        assertRefused("STALE_SNAPSHOT", "SOURCE_EVIDENCE_REVOKED", () -> revoked.assembler().assemble(revoked.principal, Mode.SYNTHETIC));
+
+        var narrowed = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        narrowed.onExecutionRead = () -> {
+            var p01 = narrowed.content("SCOPE-SYN-501-R3").put("principal", PRINCIPAL);
+            p01.putObject("subjects").put(P01, ALIAS1);
+            narrowed.publish("scope", "3", p01);
+        };
+        assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_CHANGED", () -> narrowed.assembler().assemble(narrowed.principal, Mode.SYNTHETIC));
+
+        var server = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        var allowed = new boolean[]{true};
+        com.healthcheckassistant.v2.visit.VisitScopeResolver withdrawable = caller -> allowed[0]
+                ? server.resolver(Set.of(P01, P02)).resolve(caller) : java.util.Optional.empty();
+        server.onExecutionRead = () -> allowed[0] = false;
+        assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_CHANGED",
+                () -> server.assembler(withdrawable, SESSION, false).assemble(server.principal, Mode.SYNTHETIC));
     }
 
     // ------------------------------------------------------------------ refusals for the approved policies
 
     @Test void a704WithoutTerminationEvidenceIsRefused() {
-        var w = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
         w.publish("executions", "3", w.executions(JSON.createObjectNode()), at("08:00:00"), ESTIMATE_END);
         assertRefused("DATA_INCOMPLETE", "EXECUTION_HISTORY_MISSING", () -> w.assembler().assemble(w.principal, Mode.SYNTHETIC));
     }
 
     @Test void skippedIsNeverTreatedAsCompleted() {
-        var w = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
         var completed = w.terminations();
         ((ObjectNode) completed.path(P02_AUX)).put("state", "COMPLETED");
         w.publish("executions", "3", w.executions(completed), at("08:00:00"), ESTIMATE_END);
@@ -152,20 +234,20 @@ class SyntheticSnapshot501FullScopeTest {
     }
 
     @Test void withoutTheTerminationWindowPolicy704StaysRefused() {
-        var w = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
         w.publish("policy", "3", w.policy().put("terminatedTaskWindow", "REQUIRED"));
         assertRefused("DATA_INCOMPLETE", "TASK_EVIDENCE_MISSING", () -> w.assembler().assemble(w.principal, Mode.SYNTHETIC));
     }
 
     @Test void task703ReplansOnlyWhenThePreconditionPolicyAllowsAndHolds() {
-        var noPolicy = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var noPolicy = Synthetic501World.offline(Profile.FULL_R2, true, true);
         var policy = noPolicy.policy();
         policy.remove("replanPrecondition");
         noPolicy.publish("policy", "3", policy);
         assertRefused("POLICY_UNRESOLVED", "REPLAN_PRECONDITION_UNRESOLVED",
                 () -> noPolicy.assembler().assemble(noPolicy.principal, Mode.SYNTHETIC));
 
-        var notArrived = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var notArrived = Synthetic501World.offline(Profile.FULL_R2, true, true);
         notArrived.p02Arrived = false;
         assertRefused("DATA_INCOMPLETE", "REPLAN_PRECONDITION_UNMET",
                 () -> notArrived.assembler().assemble(notArrived.principal, Mode.SYNTHETIC));
@@ -173,14 +255,14 @@ class SyntheticSnapshot501FullScopeTest {
 
     @Test void observationVersionsAreSeparateAndTheEstimateValidityIsUnchanged() {
         // OBS-SYN-501-R1 (900 s) is not overwritten: still refuses the 08:22 capture.
-        var first = Synthetic501World.offline(Profile.FULL_R2, false, false);
+        var first = Synthetic501World.offline(Profile.FULL_R2, false, true);
         assertRefused("DATA_INCOMPLETE", "OBSERVATION_EVIDENCE_EXPIRED",
                 () -> first.assembler().assemble(first.principal, Mode.SYNTHETIC));
         // OBS-SYN-501-R2 (1800 s) at the last second the EST-SYN-501-R1 estimate (08:24, unchanged) still allows.
-        var last = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var last = Synthetic501World.offline(Profile.FULL_R2, true, true);
         last.clock.set(ESTIMATE_END.minusSeconds(1));
         assertNotNull(last.assembler().assemble(last.principal, Mode.SYNTHETIC));
-        var after = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var after = Synthetic501World.offline(Profile.FULL_R2, true, true);
         after.clock.set(ESTIMATE_END);
         assertRefused("STALE_SNAPSHOT", "SOURCE_EVIDENCE_INACTIVE", () -> after.assembler().assemble(after.principal, Mode.SYNTHETIC));
     }
@@ -202,15 +284,15 @@ class SyntheticSnapshot501FullScopeTest {
     }
 
     @Test void versionChangeRevocationAbaMissingAndFormalAreRefusedInTheFullScope() {
-        var changed = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var changed = Synthetic501World.offline(Profile.FULL_R2, true, true);
         changed.onExecutionRead = () -> changed.publish("observations", "3", changed.content("OBS-SYN-501-R3").put("validitySec", 1800));
         assertRefused("STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED", () -> changed.assembler().assemble(changed.principal, Mode.SYNTHETIC));
 
-        var revoked = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var revoked = Synthetic501World.offline(Profile.FULL_R2, true, true);
         revoked.onExecutionRead = () -> revoked.registry.revoke("scope", "SYN-REVOKED-FOR-TEST");
         assertRefused("STALE_SNAPSHOT", "SOURCE_EVIDENCE_REVOKED", () -> revoked.assembler().assemble(revoked.principal, Mode.SYNTHETIC));
 
-        var aba = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var aba = Synthetic501World.offline(Profile.FULL_R2, true, true);
         aba.onExecutionRead = () -> {
             var original = (ObjectNode) aba.registry.content(aba.registry.current("policy"));
             aba.publish("policy", "3", aba.policy().put("specRef", "POLICY-SYN-501-R3"));
@@ -218,10 +300,10 @@ class SyntheticSnapshot501FullScopeTest {
         };
         assertRefused("STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED", () -> aba.assembler().assemble(aba.principal, Mode.SYNTHETIC));
 
-        var missing = Synthetic501World.offline(Profile.FULL_R2, true, false, "demands");
+        var missing = Synthetic501World.offline(Profile.FULL_R2, true, true, "demands");
         assertRefused("DATA_INCOMPLETE", "SOURCE_EVIDENCE_MISSING", () -> missing.assembler().assemble(missing.principal, Mode.SYNTHETIC));
 
-        var formal = Synthetic501World.offline(Profile.FULL_R2, true, false);
+        var formal = Synthetic501World.offline(Profile.FULL_R2, true, true);
         assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE", () -> formal.assembler(true).assemble(formal.principal, Mode.FORMAL));
         assertEquals(0, formal.transactions);
     }

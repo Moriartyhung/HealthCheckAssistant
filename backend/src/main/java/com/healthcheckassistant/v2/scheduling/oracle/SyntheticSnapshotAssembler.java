@@ -511,9 +511,13 @@ public final class SyntheticSnapshotAssembler {
                                 ZoneId zone, int horizon, Instant captured, int capturedSec) {
         var policy = contents.get("policy");
         var baseline = contents.get("baseline");
-        var locks = contents.get("locks").path("locks");
+        var lockContent = contents.get("locks");
+        var locks = lockContent.path("locks");
         check(locks.isArray(), "DATA_INCOMPLETE", "LOCK_EVIDENCE_MISSING");
-        check(locks.isEmpty(), "POLICY_UNRESOLVED", "LOCK_POLICY_UNRESOLVED");
+        // LOCK-SYN-501-R1 is an explicit empty set. A non-empty lock set is projected only when its content names the
+        // SYNTHETIC_MANUAL_LOCK form; the Stage 05 contract then judges it (baseline match, capacity, windows).
+        check(locks.isEmpty() || "SYNTHETIC_MANUAL_LOCK".equals(lockContent.path("lockPolicy").textValue()),
+                "POLICY_UNRESOLVED", "LOCK_POLICY_UNRESOLVED");
 
         var root = JSON.createObjectNode();
         root.put("contractVersion", text(policy, "contractVersion")).put("hashProfile", text(policy, "hashProfile"))
@@ -525,8 +529,22 @@ public final class SyntheticSnapshotAssembler {
         var facts = payload.putObject("facts").put("dataClass", "SYNTHETIC")
                 .put("capturedAt", captured.atZone(zone).toOffsetDateTime().format(WIRE)).put("replanAtSec", capturedSec);
         facts.putObject("observations").putArray("visits");
-        facts.putArray("fixedOccupancies");
-        facts.set("locks", locks.deepCopy());
+        var fixed = facts.putArray("fixedOccupancies");
+        var lockRows = facts.putArray("locks");
+        var lockToken = tokens.get("locks");
+        int lockFrom = Math.max(0, Math.min(horizon, seconds(epoch.toInstant(), lockToken.validFrom())));
+        int lockUntil = Math.min(horizon + 1, seconds(epoch.toInstant(), lockToken.validUntil()));
+        for (var lock : locks) {
+            check(lock.path("taskId").isTextual() && lock.path("offeringId").isTextual() && lock.path("startSec").isInt()
+                    && lock.path("endSec").isInt(), "DATA_INCOMPLETE", "LOCK_EVIDENCE_MISSING");
+            lockRows.addObject().put("taskId", lock.path("taskId").textValue()).put("baselineRunId", text(baseline, "runId"))
+                    .put("offeringId", lock.path("offeringId").textValue()).put("startSec", lock.path("startSec").intValue())
+                    .put("endSec", lock.path("endSec").intValue()).put("lockRevision", lockToken.revision())
+                    .put("validFromSec", lockFrom).put("validUntilSec", lockUntil);
+            fixed.addObject().put("taskId", lock.path("taskId").textValue())
+                    .put("offeringId", lock.path("offeringId").textValue()).put("startSec", lock.path("startSec").intValue())
+                    .put("endSec", lock.path("endSec").intValue()).put("lockKind", "MANUAL");
+        }
         var vector = facts.putObject("revisionVector");
         var sources = facts.putArray("sources");
         String executionsDigest = text(contents.get("executions"), "factsDigest");

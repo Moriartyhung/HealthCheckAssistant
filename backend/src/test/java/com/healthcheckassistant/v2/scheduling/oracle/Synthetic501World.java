@@ -6,6 +6,7 @@ import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotVa
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Mode;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Scope;
 import com.healthcheckassistant.v2.visit.VisitReadScope;
+import com.healthcheckassistant.v2.visit.VisitScopeResolver;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -33,8 +34,11 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Profiles: {@link Profile#P01_R1} = patient P01 only (first-round versions); {@link Profile#FULL_R2} = P01 and P02
  * with the policies approved 2026-12-01 15:14 (observation validity 1800 s as OBS-SYN-501-R2, completed-task history
- * range, SKIPPED termination evidence TERM-SYN-501-R1 for task 704, re-plan precondition). The 0-second same-location
- * travel edge is <b>proposed, not approved</b> (TRAVEL-SYN-501-R2-PROPOSED) and is published only when asked.</p>
+ * range, SKIPPED termination evidence TERM-SYN-501-R1 for task 704, re-plan precondition) and, approved 2026-12-01
+ * 15:40, TRAVEL-SYN-501-R2 (L1-L1 and L2-L2 travel 0 s; the Oracle travel rows are unchanged).</p>
+ *
+ * <p>Contents whose specRef contains {@code TEST-} (for example {@code LOCK-SYN-501-TEST-CAPACITY}) are refusal-test
+ * fixtures: they exist only to prove that the existing contract refuses them and are never approved values.</p>
  */
 final class Synthetic501World {
     static final ObjectMapper JSON = new ObjectMapper();
@@ -77,14 +81,14 @@ final class Synthetic501World {
     int transactions;
 
     /** Offline: the in-memory 904400501 rows. */
-    static Synthetic501World offline(Profile profile, boolean observation1800, boolean proposedSameLocation,
+    static Synthetic501World offline(Profile profile, boolean observation1800, boolean sameLocation,
                                      String... missing) {
         return new Synthetic501World(profile, Synthetic501World::offlineRepository, observation1800,
-                proposedSameLocation, missing);
+                sameLocation, missing);
     }
 
     Synthetic501World(Profile profile, Function<Synthetic501World, OracleSchedulingReadRepository> repositories,
-                      boolean observation1800, boolean proposedSameLocation, String... missing) {
+                      boolean observation1800, boolean sameLocation, String... missing) {
         this.profile = profile;
         this.repository = repositories.apply(this);
         var skip = Set.of(missing);
@@ -107,10 +111,7 @@ final class Synthetic501World {
         }
         if (!skip.contains("travel")) {
             publish("travel", "1", travel("SYNTHETIC_MAX"));
-            if (proposedSameLocation) {
-                publish("travel", "2", travel("SYNTHETIC_MAX").put("specRef", "TRAVEL-SYN-501-R2-PROPOSED")
-                        .put("sameLocation", "ZERO").put("status", SyntheticSnapshotAssembler.PROPOSED));
-            }
+            if (sameLocation) publish("travel", "2", sameLocationTravel());
         }
         if (!skip.contains("policy")) publish("policy", full ? "2" : "1", policy());
         transactions = 0;
@@ -126,11 +127,18 @@ final class Synthetic501World {
     SyntheticSnapshotAssembler assembler() { return assembler(false); }
 
     SyntheticSnapshotAssembler assembler(boolean allowProposed) {
-        var patients = aliases().keySet();
-        return new SyntheticSnapshotAssembler(registry, repository,
-                caller -> caller == principal ? Optional.of(new VisitReadScope(PRINCIPAL, Map.of(SESSION, Set.copyOf(patients))))
-                        : Optional.empty(),
-                new SyntheticSnapshotAssembler.Config(SESSION, SCOPE, AUTHORITIES, allowProposed));
+        return assembler(resolver(aliases().keySet()), SESSION, allowProposed);
+    }
+
+    /** Server-side identity boundary: this principal may read exactly {@code patients} of session 904400501. */
+    VisitScopeResolver resolver(Set<String> patients) {
+        return caller -> caller == principal
+                ? Optional.of(new VisitReadScope(PRINCIPAL, Map.of(SESSION, Set.copyOf(patients)))) : Optional.empty();
+    }
+
+    SyntheticSnapshotAssembler assembler(VisitScopeResolver resolver, String sessionId, boolean allowProposed) {
+        return new SyntheticSnapshotAssembler(registry, repository, resolver,
+                new SyntheticSnapshotAssembler.Config(sessionId, SCOPE, AUTHORITIES, allowProposed));
     }
 
     SyntheticSourceRegistry.Token publish(String kind, String revision, ObjectNode content) {
@@ -223,6 +231,19 @@ final class Synthetic501World {
             root.putObject(P02_AUX).put("state", "SKIPPED").put("occurredAt", text("08:08:00"))
                     .put("reason", "SYN-AUX-NOT-SELECTED").put("sourceRef", "SYN-SITE-TERMINATION:TERM-SYN-501-R1");
         }
+        return root;
+    }
+
+    /** TRAVEL-SYN-501-R2, approved 2026-12-01 15:40: C2 maximum plus 0-second same-location travel. */
+    ObjectNode sameLocationTravel() {
+        return travel("SYNTHETIC_MAX").put("specRef", "TRAVEL-SYN-501-R2").put("sameLocation", "ZERO");
+    }
+
+    /** A SYNTHETIC_MANUAL_LOCK set (refusal-test fixture when its specRef contains TEST-). */
+    ObjectNode manualLock(String spec, String task, String offering, int start, int end) {
+        var root = content(spec).put("lockPolicy", "SYNTHETIC_MANUAL_LOCK");
+        root.putArray("locks").addObject().put("taskId", task).put("offeringId", offering).put("startSec", start)
+                .put("endSec", end);
         return root;
     }
 

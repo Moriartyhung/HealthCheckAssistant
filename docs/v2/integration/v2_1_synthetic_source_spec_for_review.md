@@ -143,4 +143,6 @@
 
 歷史範圍與終止時點只是為了滿足 Stage 05 契約「每個 Task 都要有整數時間窗」的格式要求，**不是原始允許檢查時間窗**。Snapshot 的 `derivedWindows` 會逐 Task 標明來源。已完成、進行中、略過的 Task 都不會產生 candidate；未完成 Task 的時間窗要求沒有放寬。
 
-**待核定（本輪新發現）：** 02F4C 的 `HC_TRAVEL_TIME` 沒有同地點（L1→L1、L2→L2）的列，但 Stage 05 路徑模型需要 P02 從 L2 出發到 L2 的移動時間。`TRAVEL-SYN-501-R2-PROPOSED`（同地點 0 秒）標記為 `PROPOSED_PENDING_APPROVAL`：預設回 `POLICY_UNRESOLVED / SOURCE_UNAPPROVED`，只有測試明確選用時才使用，結果也會標示為 PROPOSED。
+**同地點動線（2026-12-01 15:40 核定）：** 02F4C 的 `HC_TRAVEL_TIME` 沒有同地點（L1→L1、L2→L2）的列，但 Stage 05 路徑模型需要。核定版本為 `TRAVEL-SYN-501-R2`：L1→L1 0 秒、L2→L2 0 秒，加上 C2 取最大值；只限 SYNTHETIC_TEST_ONLY，不適用 FORMAL，不修改 Oracle 的動線資料，也不覆蓋 Oracle 既有的邊。原本的提案識別 `TRAVEL-SYN-501-R2-PROPOSED` 停用；`TRAVEL-SYN-501-R1`（沒有同地點邊）保留作為回歸情境。
+
+**拒絕測試用的內容（不是核定值）：** specRef 含 `TEST-` 的內容，例如 `LOCK-SYN-501-TEST-BASELINE-MISMATCH`、`LOCK-SYN-501-TEST-CAPACITY`、`BASELINE-SYN-501-TEST-CAPACITY`，只用來證明既有契約會拒絕它們。核定的人工鎖仍是 `LOCK-SYN-501-R1` 空集合。

@@ -36,7 +36,8 @@ import static com.healthcheckassistant.v2.scheduling.oracle.Synthetic501World.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 06D-2 real JDBC acceptance (authorised 2026-12-01 15:14): the Option 1 synthetic registry bundle of
+ * 06D-2 real JDBC acceptance (authorised 2026-12-01 15:14; remaining refusals and TRAVEL-SYN-501-R2 authorised
+ * 15:40): the Option 1 synthetic registry bundle of
  * {@link Synthetic501World} assembled with the <b>real</b> 904400501 facts read by the approved Reader
  * {@code HC_SCHED_TEST_RO} through the product path: {@link OracleSchedulingReadRepository} over a
  * {@link NamedParameterJdbcTemplate} and {@link OracleSchedulingReadRepository#readOnlyTransaction} (SET TRANSACTION
@@ -100,7 +101,7 @@ class SyntheticSnapshot501OracleIT {
     @Test @Order(2)
     void realJdbcFactsAreTheApprovedRows() {
         require();
-        var w = world(Profile.FULL_R2, true, false);
+        var w = world(Profile.FULL_R2, true, true);
         var read = w.repository.readExecution(SESSION, VERSION, w.aliases());
         var facts = read.base().facts().orElseThrow(() -> new AssertionError("no facts: " + read.base().issues()));
         assertEquals(VERSION, facts.version());
@@ -126,7 +127,7 @@ class SyntheticSnapshot501OracleIT {
     @Test @Order(3)
     void fullScopeSnapshotWithApprovedSourcesOnly() throws Exception {
         require();
-        var w = world(Profile.FULL_R2, true, false);
+        var w = world(Profile.FULL_R2, true, true);
         var assembler = w.assembler();
         transactions.clear();
         statements = 0;
@@ -158,10 +159,23 @@ class SyntheticSnapshot501OracleIT {
 
         var result = new DynamicReplanFlow(SyntheticSnapshot501FullScopeTest.python())
                 .solve(snapshot.prepared(), assembler.live(snapshot), Duration.ofSeconds(12));
-        System.out.println("SYN501_JDBC_SOLVE_APPROVED_ONLY|" + result.outcome() + "|" + result.solverStatus() + "|"
+        System.out.println("SYN501_JDBC_SOLVE_APPROVED|" + result.outcome() + "|" + result.solverStatus() + "|"
                 + result.javaValidation() + "|" + result.publicationStatus() + "|" + result.terminationReason());
-        assertNotEquals("CANDIDATE_READY", result.outcome(), "no same-location travel is approved");
+        assertEquals("CANDIDATE_READY", result.outcome(), "approved sources only, incl. TRAVEL-SYN-501-R2");
+        assertEquals("PASSED", result.javaValidation());
         assertEquals("NOT_PUBLISHED", result.publicationStatus());
+        assertEquals(2, result.assignments().size());
+        for (var row : result.assignments()) {
+            System.out.println("SYN501_JDBC_APPROVED_ASSIGNMENT|" + row.taskId() + "|" + row.offeringId() + "|"
+                    + row.startSec() + "|" + row.endSec() + "|" + row.lockKind());
+            if (FOLLOW_TASK.equals(row.taskId())) {
+                assertEquals(List.of("904400313", "ACTUAL", "1200", "1800"), List.of(row.offeringId(), row.lockKind(),
+                        String.valueOf(row.startSec()), String.valueOf(row.endSec())));
+            } else {
+                assertEquals(P02_BASE, row.taskId());
+                assertTrue(row.startSec() >= 1320);
+            }
+        }
         passed = true;
     }
 
@@ -191,25 +205,19 @@ class SyntheticSnapshot501OracleIT {
         passed = true;
     }
 
-    /** Labelled PROPOSED: TRAVEL-SYN-501-R2-PROPOSED (0-second same-location travel) is not approved. */
+    /** Regression: TRAVEL-SYN-501-R1 alone (no same-location travel) still cannot be solved. */
     @Test @Order(5)
-    void fullScopeWithTheProposedSameLocationTravel_PROPOSED() throws Exception {
+    void travelR1WithoutSameLocationIsStillRefusedBySolverContract() throws Exception {
         assertNotNull(fingerprintBefore);
-        var w = world(Profile.FULL_R2, true, true);
-        assertRefused("POLICY_UNRESOLVED", "SOURCE_UNAPPROVED", () -> w.assembler().assemble(w.principal, Mode.SYNTHETIC));
-        var assembler = w.assembler(true);
+        var w = world(Profile.FULL_R2, true, false);
+        var assembler = w.assembler();
         var snapshot = assembler.assemble(w.principal, Mode.SYNTHETIC);
-        assertEquals(List.of("travel"), snapshot.proposedKinds());
+        assertEquals(2, JSON.readTree(snapshot.prepared()).at("/payload/facts/travelEdges").size());
         var result = new DynamicReplanFlow(SyntheticSnapshot501FullScopeTest.python())
                 .solve(snapshot.prepared(), assembler.live(snapshot), Duration.ofSeconds(12));
-        System.out.println("SYN501_JDBC_SOLVE_FULL_PROPOSED_TRAVEL|" + result.outcome() + "|" + result.solverStatus() + "|"
+        System.out.println("SYN501_JDBC_SOLVE_TRAVEL_R1_ONLY|" + result.outcome() + "|" + result.solverStatus() + "|"
                 + result.javaValidation() + "|" + result.publicationStatus() + "|" + result.terminationReason());
-        for (var row : result.assignments()) {
-            System.out.println("SYN501_JDBC_PROPOSED_ASSIGNMENT|" + row.taskId() + "|" + row.offeringId() + "|"
-                    + row.startSec() + "|" + row.endSec() + "|" + row.lockKind());
-        }
-        assertEquals("CANDIDATE_READY", result.outcome());
-        assertEquals("PASSED", result.javaValidation());
+        assertEquals("DATA_INCOMPLETE", result.outcome());
         assertEquals("NOT_PUBLISHED", result.publicationStatus());
     }
 
@@ -218,27 +226,27 @@ class SyntheticSnapshot501OracleIT {
     @Test @Order(6)
     void refusalsOnTheRealRead() {
         require();
-        var formal = world(Profile.FULL_R2, true, false);
+        var formal = world(Profile.FULL_R2, true, true);
         assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE", () -> formal.assembler(true).assemble(formal.principal, Mode.FORMAL));
 
         for (String kind : List.of("demands", "executions", "travel", "policy", "scope")) {
-            var missing = world(Profile.FULL_R2, true, false, kind);
+            var missing = world(Profile.FULL_R2, true, true, kind);
             assertRefused("DATA_INCOMPLETE", "SOURCE_EVIDENCE_MISSING", () -> missing.assembler().assemble(missing.principal, Mode.SYNTHETIC));
         }
 
-        var changed = world(Profile.FULL_R2, true, false);
+        var changed = world(Profile.FULL_R2, true, true);
         changed.onExecutionRead = () -> changed.publish("travel", "3", changed.travel("SYNTHETIC_MAX").put("specRef", "TRAVEL-SYN-501-R3"));
         assertRefused("STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED", () -> changed.assembler().assemble(changed.principal, Mode.SYNTHETIC));
 
-        var demand = world(Profile.FULL_R2, true, false);
+        var demand = world(Profile.FULL_R2, true, true);
         demand.onExecutionRead = () -> demand.publish("demands", "3", demand.demands());
         assertRefused("STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED", () -> demand.assembler().assemble(demand.principal, Mode.SYNTHETIC));
 
-        var revoked = world(Profile.FULL_R2, true, false);
+        var revoked = world(Profile.FULL_R2, true, true);
         revoked.onExecutionRead = () -> revoked.registry.revoke("executions", "SYN-REVOKED-FOR-TEST");
         assertRefused("STALE_SNAPSHOT", "SOURCE_EVIDENCE_REVOKED", () -> revoked.assembler().assemble(revoked.principal, Mode.SYNTHETIC));
 
-        var aba = world(Profile.FULL_R2, true, false);
+        var aba = world(Profile.FULL_R2, true, true);
         aba.onExecutionRead = () -> {
             var original = (ObjectNode) aba.registry.content(aba.registry.current("policy"));
             aba.publish("policy", "3", aba.policy().put("specRef", "POLICY-SYN-501-R3"));
@@ -246,33 +254,33 @@ class SyntheticSnapshot501OracleIT {
         };
         assertRefused("STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED", () -> aba.assembler().assemble(aba.principal, Mode.SYNTHETIC));
 
-        var expired = world(Profile.FULL_R2, true, false);
+        var expired = world(Profile.FULL_R2, true, true);
         expired.clock.set(ESTIMATE_END);
         assertRefused("STALE_SNAPSHOT", "SOURCE_EVIDENCE_INACTIVE", () -> expired.assembler().assemble(expired.principal, Mode.SYNTHETIC));
 
-        var observation900 = world(Profile.FULL_R2, false, false);
+        var observation900 = world(Profile.FULL_R2, false, true);
         assertRefused("DATA_INCOMPLETE", "OBSERVATION_EVIDENCE_EXPIRED",
                 () -> observation900.assembler().assemble(observation900.principal, Mode.SYNTHETIC));
 
-        var version = world(Profile.FULL_R2, true, false);
+        var version = world(Profile.FULL_R2, true, true);
         var session = version.session();
         ((ObjectNode) session.path("oracleVersion")).put("sessionRowVersion", "9");
         version.publish("session", "9", session);
         assertRefused("STALE_SNAPSHOT", "SOURCE_VERSION_CHANGED", () -> version.assembler().assemble(version.principal, Mode.SYNTHETIC));
 
-        var noTermination = world(Profile.FULL_R2, true, false);
+        var noTermination = world(Profile.FULL_R2, true, true);
         noTermination.publish("executions", "3", noTermination.executions(JSON.createObjectNode()), at("08:00:00"), ESTIMATE_END);
         assertRefused("DATA_INCOMPLETE", "EXECUTION_HISTORY_MISSING",
                 () -> noTermination.assembler().assemble(noTermination.principal, Mode.SYNTHETIC));
 
-        var asCompleted = world(Profile.FULL_R2, true, false);
+        var asCompleted = world(Profile.FULL_R2, true, true);
         var terminations = asCompleted.terminations();
         ((ObjectNode) terminations.path(P02_AUX)).put("state", "COMPLETED");
         asCompleted.publish("executions", "3", asCompleted.executions(terminations), at("08:00:00"), ESTIMATE_END);
         assertRefused("DATA_INCOMPLETE", "EXECUTION_HISTORY_MISSING",
                 () -> asCompleted.assembler().assemble(asCompleted.principal, Mode.SYNTHETIC));
 
-        var noPrecondition = world(Profile.FULL_R2, true, false);
+        var noPrecondition = world(Profile.FULL_R2, true, true);
         var policy = noPrecondition.policy();
         policy.remove("replanPrecondition");
         noPrecondition.publish("policy", "3", policy);
@@ -283,9 +291,104 @@ class SyntheticSnapshot501OracleIT {
         passed = true;
     }
 
+    // ------------------------------------------------------------------ B (15:40): remaining refusals
+
+    /**
+     * Cross-scope access. Real JDBC: the product SQL itself only returns the authorised patients' rows. Synthetic
+     * triggers: a registry scope wider than the server-side boundary, a scope token of another scopeRef, and a read of
+     * another session with 904400501 evidence; all three are refused before any Oracle row is read.
+     */
+    @Test @Order(7)
+    void crossScopeAccessIsRefused() {
+        require();
+        var p01 = world(Profile.P01_R1, true, false);
+        var read = p01.repository.readExecution(SESSION, VERSION, p01.aliases());
+        var facts = read.base().facts().orElseThrow();
+        assertEquals(1, facts.rows().get(OracleSchedulingReadRepository.Relation.VISITS).size(), "real JDBC: P01 visit only");
+        assertEquals(2, facts.rows().get(OracleSchedulingReadRepository.Relation.TASKS).size(), "real JDBC: P01 tasks only");
+        assertEquals(2, read.attempts().size());
+        System.out.println("REAL_JDBC_SCOPED|P01|visits=1|tasks=2 (session inventory: visits=3, tasks=5)");
+
+        var narrow = world(Profile.FULL_R2, true, true);
+        assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE",
+                () -> narrow.assembler(narrow.resolver(Set.of(P01)), SESSION, false).assemble(narrow.principal, Mode.SYNTHETIC));
+        var other = world(Profile.FULL_R2, true, true);
+        other.registry.publish("scope", "SYN-SCOPE-AUTHORITY", "SYN-scope-502", "SYN-SCOPE-502", "3", other.scope(),
+                at("08:00:00"), at("10:00:00"));
+        assertRefused("ACCESS_DENIED", "SOURCE_SCOPE_MISMATCH", () -> other.assembler().assemble(other.principal, Mode.SYNTHETIC));
+        var session = world(Profile.FULL_R2, true, true);
+        assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_UNAVAILABLE", () -> session.assembler(session.resolver(Set.of(P01, P02)),
+                "904400502", false).assemble(session.principal, Mode.SYNTHETIC));
+        System.out.println("PASS: cross-scope refused (scope wider than the server boundary, other scopeRef, other session)");
+        passed = true;
+    }
+
+    /** Scope withdrawn while the real read-only transaction is open: synthetic revoke, narrowed scope, server boundary. */
+    @Test @Order(8)
+    void scopeWithdrawnDuringTheRealReadIsRefused() {
+        require();
+        var revoked = world(Profile.FULL_R2, true, true);
+        revoked.onExecutionRead = () -> revoked.registry.revoke("scope", "SYN-SCOPE-WITHDRAWN");
+        assertRefused("STALE_SNAPSHOT", "SOURCE_EVIDENCE_REVOKED", () -> revoked.assembler().assemble(revoked.principal, Mode.SYNTHETIC));
+
+        var narrowed = world(Profile.FULL_R2, true, true);
+        narrowed.onExecutionRead = () -> {
+            var p01 = narrowed.content("SCOPE-SYN-501-R3").put("principal", PRINCIPAL);
+            p01.putObject("subjects").put(P01, ALIAS1);
+            narrowed.publish("scope", "3", p01);
+        };
+        assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_CHANGED", () -> narrowed.assembler().assemble(narrowed.principal, Mode.SYNTHETIC));
+
+        var server = world(Profile.FULL_R2, true, true);
+        var allowed = new boolean[]{true};
+        com.healthcheckassistant.v2.visit.VisitScopeResolver withdrawable = caller -> allowed[0]
+                ? server.resolver(Set.of(P01, P02)).resolve(caller) : java.util.Optional.empty();
+        server.onExecutionRead = () -> allowed[0] = false;
+        assertRefused("ACCESS_DENIED", "FORMAL_SCOPE_CHANGED",
+                () -> server.assembler(withdrawable, SESSION, false).assemble(server.principal, Mode.SYNTHETIC));
+        System.out.println("PASS: scope withdrawn during the real read refused (revoked, narrowed, server boundary)");
+        passed = true;
+    }
+
+    /**
+     * Lock and capacity conflicts. Real JDBC: 702 ACTUAL on CP2 (capacity 1) and the calendar rev 2 capacities.
+     * Synthetic triggers (refusal-test fixtures, never approved values): a MANUAL lock that is not the baseline slot,
+     * and a baseline + lock that put 703 on CP2 next to 702.
+     */
+    @Test @Order(9)
+    void lockAndCapacityConflictsOnTheRealFactsAreRefused() {
+        require();
+        var lock = world(Profile.FULL_R2, true, true);
+        lock.publish("locks", "9", lock.manualLock("LOCK-SYN-501-TEST-BASELINE-MISMATCH", P02_BASE, "904400311", 1320, 1620));
+        var la = lock.assembler();
+        var locked = la.assemble(lock.principal, Mode.SYNTHETIC);
+        var lockResult = new DynamicReplanFlow(SyntheticSnapshot501FullScopeTest.python())
+                .solve(locked.prepared(), la.live(locked), Duration.ofSeconds(12));
+        System.out.println("SYN501_JDBC_LOCK_CONFLICT|" + lockResult.outcome() + "|" + lockResult.capacityConflict());
+        assertEquals("FIXED_ASSIGNMENT_CONFLICT", lockResult.outcome());
+        assertNull(lockResult.capacityConflict());
+        assertEquals("NOT_PUBLISHED", lockResult.publicationStatus());
+
+        var capacity = world(Profile.FULL_R2, true, true);
+        var baseline = capacity.baseline().put("specRef", "BASELINE-SYN-501-TEST-CAPACITY");
+        ((ObjectNode) baseline.path("assignments").get(2)).put("offeringId", "904400312").put("startSec", 1320).put("endSec", 1740);
+        capacity.publish("baseline", "9", baseline);
+        capacity.publish("locks", "9", capacity.manualLock("LOCK-SYN-501-TEST-CAPACITY", P02_BASE, "904400312", 1320, 1740));
+        var ca = capacity.assembler();
+        var full = ca.assemble(capacity.principal, Mode.SYNTHETIC);
+        var capResult = new DynamicReplanFlow(SyntheticSnapshot501FullScopeTest.python())
+                .solve(full.prepared(), ca.live(full), Duration.ofSeconds(12));
+        System.out.println("SYN501_JDBC_CAPACITY_CONFLICT|" + capResult.outcome() + "|" + capResult.capacityConflict());
+        assertEquals("FIXED_ASSIGNMENT_CONFLICT", capResult.outcome());
+        assertNotNull(capResult.capacityConflict());
+        assertEquals("904400212", capResult.capacityConflict().checkpointId());
+        assertEquals("NOT_PUBLISHED", capResult.publicationStatus());
+        passed = true;
+    }
+
     // ------------------------------------------------------------------ 9: nothing changed
 
-    @Test @Order(7)
+    @Test @Order(10)
     void oracleRowsAreUnchanged() {
         assertNotNull(fingerprintBefore);
         var jdbc = template.getJdbcOperations();
