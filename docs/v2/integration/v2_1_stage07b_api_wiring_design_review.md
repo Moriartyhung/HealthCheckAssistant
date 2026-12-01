@@ -221,7 +221,7 @@
   - 不合法的時間：HTTP 422（`INVALID_TIME`）。
 - 授權進入 W1（離線實作）；重新排程、QUEUED、取消、略過、報到不在 W1 範圍。
 
-06D-2、06B、5D-2 維持 BLOCKED。（2026-12-01 更新：5D-2＝PASS／CLOSED，見 `v2_1_stage06d5d2_r2_closure.md`；06D-2、06B 維持 BLOCKED。）
+06D-2、06B、5D-2 維持 BLOCKED。（2026-12-01 更新：5D-2＝PASS／CLOSED，見 `v2_1_stage06d5d2_r2_closure.md`；06D-2＝PASS／CLOSED（16:15），見 `v2_1_stage06d2_closure.md`；06B 維持 BLOCKED。）
 
 ## 12. 執行進度（2026-12-01 更新）
 

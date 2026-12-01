@@ -22,7 +22,7 @@ git switch -c feature/cohort-100
 | `frontend/` | React、TypeScript、Vite、MSW。`/admin`、`/patient`、`/staff` 共用一個合成場次（預設 10 人，啟動腳本 `-Cohort 30／50／100` 可切換）。管理端進階工具連到 `/admin/v2/scheduler-demo`，獨立分析策略、甘特圖、求解與驗算指標。V2 規則、場次及受檢者作業可由 `/admin/v2`、`/admin/v2/sessions`、`/admin/v2/visits` 直接開啟。 |
 | `mobile-app/` | `HealthCheckPatientAndroid`（`com.healthcheck.patient`）及 `HealthCheckStaffAndroid`（`com.healthcheck.staff`）。各自獨立 Gradle／Kotlin／Compose 專案，Retrofit API 在 `app/src/main/java/` 各自套件內的 `data/api` 與 `v2/data/remote`。 |
 
-10 人功能提交為 `a3c6921`，側欄與管理端入口整理為 `0404a3b`。100 人整合動態排程在 `feature/cohort-100`（見 A 節）。Stage 06 已有合成端到端四情境及 Java 可信來源唯讀轉接層，正式 Oracle 權威資料接線與受控驗收仍受限。`06D-2`、`06B` 均為 **BLOCKED**；`5D-2` 已於 2026-12-01 人工核准 **PASS／CLOSED**（見 `docs/v2/integration/v2_1_stage06d5d2_r2_closure.md`）。
+10 人功能提交為 `a3c6921`，側欄與管理端入口整理為 `0404a3b`。100 人整合動態排程在 `feature/cohort-100`（見 A 節）。Stage 06 已有合成端到端四情境及 Java 可信來源唯讀轉接層，正式 Oracle 權威資料接線與受控驗收仍受限。`06B` 為 **BLOCKED**（暫時凍結）；`5D-2`（2026-12-01 14:03）與 `06D-2`（2026-12-01 16:15）已人工核准 **PASS／CLOSED**（見 `docs/v2/integration/v2_1_stage06d5d2_r2_closure.md`、`docs/v2/integration/v2_1_stage06d2_closure.md`）。
 
 ## Windows 安裝及 10 人展示
 
@@ -204,4 +204,4 @@ APK 在各 App 的 `app/build/outputs/apk/debug/app-debug.apk`。預設 Debug �
 - USB 真機需 Platform Tools、USB 偵錯和裝置授權。針對已核准的本機測試服務，可用 `adb devices` 確認連線，再執行 `adb reverse tcp:8080 tcp:8080`，在 Debug App 使用 `http://127.0.0.1:8080/`，測後執行 `adb reverse --remove tcp:8080`。 [Android USB 轉接](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server)
 - LAN 真機需要同一可達的測試網、核准的測試服務 LAN 位址或 DNS、允許該服務埠的 Windows 防火牆規則。現有整合展示維持 loopback，正式 App 使用核定 HTTPS 位址，勿將本機展示對外開放。
 
-`backend/target`、`node_modules`、`dist`、Android SDK／Gradle 快取、APK、測試日誌和本機密碼均由各機重建。`database/` 的 SQL 與已追蹤技術文件供查閱。交接不需要連 Oracle、執行 DDL／DML 或解除 `06D-2`／`06B`／`5D-2`。
+`backend/target`、`node_modules`、`dist`、Android SDK／Gradle 快取、APK、測試日誌和本機密碼均由各機重建。`database/` 的 SQL 與已追蹤技術文件供查閱。交接不需要連 Oracle、執行 DDL／DML 或解除 `06B`。

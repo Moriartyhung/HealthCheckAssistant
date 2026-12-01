@@ -2,7 +2,7 @@
 
 > **SYNTHETIC_TEST_ONLY。** 結果只證明 `HEALTH_CHECK_TEST` 合成場次 904400501 的測試環境，一律 `SYNTHETIC / NOT_PUBLISHED`。不代表正式醫療來源、正式政策或老師／業務責任人已核定。06B 不受影響，維持 BLOCKED。
 
-狀態：`ALL_CONDITIONS_MET / RECOMMEND_UNBLOCK / AWAITING_FINAL_APPROVAL`（2026-12-01 16:12，Asia/Taipei）。**06D-2 在使用者最終核准前仍維持 BLOCKED。** 第一輪判定（16:00）找到的強制差距，已在 §6 補完。
+狀態：**`PASS／CLOSED`**。使用者於 2026-12-01 16:15（Asia/Taipei）正式核准解除 06D-2 BLOCKED，保留 §8 的六項限制；沒有重跑任何實機測試。結案判定時的狀態為 `ALL_CONDITIONS_MET / RECOMMEND_UNBLOCK`（16:12）。 第一輪判定（16:00）找到的強制差距，已在 §6 補完。
 
 ## 1. 本輪執行紀錄
 
@@ -120,4 +120,4 @@ Option 1 符合雙讀定義，不宣稱同一 SCN；這一點不構成差距。
 5. 只有 Schema／Session 層級隔離（沿用 5D-2 結案）。
 6. 不代表正式醫療來源、正式政策或老師／業務責任人已核定；所有合成政策（OBS-R2、歷史範圍、TERM、TRAVEL-R2、前置條件）只限 SYNTHETIC_TEST_ONLY，FORMAL 一律拒絕。
 
-解除 06D-2 不影響：06B 維持 BLOCKED；正式 OraclePlanStore 維持停用；P5／P6 仍未開始；不得 Push 或 Merge，直到另行指示。**本文件只提出建議，06D-2 是否解除以使用者的最終核准為準。**
+解除 06D-2 不影響：06B 維持 BLOCKED；正式 OraclePlanStore 維持停用；P5／P6 仍未開始；不得 Push 或 Merge，直到另行指示。**2026-12-01 16:15 使用者核准：06D-2＝PASS／CLOSED，六項限制保留。** 06B、Stage 07A 正式驗收、正式 OraclePlanStore 切換、TLS 與正式部署暫時凍結，原有的正式驗收條件不取消。
