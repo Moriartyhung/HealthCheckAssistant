@@ -26,6 +26,7 @@ import com.healthcheckassistant.v2.scheduling.oracle.OracleExecutionSnapshotServ
 import com.healthcheckassistant.v2.scheduling.oracle.OracleExecutionSnapshotService.ReadEvidence;
 import com.healthcheckassistant.v2.scheduling.oracle.OracleExecutionSnapshotService.Termination;
 import com.healthcheckassistant.v2.scheduling.oracle.OracleStage05DraftProjection.EndedTaskWindow;
+import com.healthcheckassistant.v2.scheduling.oracle.OracleStage05DraftProjection.TerminatedTaskWindow;
 import com.healthcheckassistant.v2.scheduling.oracle.OracleStage05DraftProjection.TravelSelection;
 import com.healthcheckassistant.v2.scheduling.oracle.SyntheticSourceRegistry.Token;
 import com.healthcheckassistant.v2.visit.VisitScopeResolver;
@@ -73,21 +74,34 @@ public final class SyntheticSnapshotAssembler {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final DateTimeFormatter WIRE = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx");
     private static final String PATH = "sources";
+    /** Content marker of a synthetic value that is proposed but not yet approved by the developer. */
+    public static final String PROPOSED = "PROPOSED_PENDING_APPROVAL";
 
-    /** Fixed configuration of one synthetic scope; authorities verify the scope, demand and execution tokens. */
-    public record Config(String sessionId, Scope scope, Map<String, Authority> authorities) {
+    /**
+     * Fixed configuration of one synthetic scope; authorities verify the scope, demand and execution tokens.
+     * {@code allowProposed} admits contents marked {@value #PROPOSED}; off by default, so an unapproved synthetic value
+     * refuses {@code POLICY_UNRESOLVED / SOURCE_UNAPPROVED} unless a test explicitly opts in and labels its result.
+     */
+    public record Config(String sessionId, Scope scope, Map<String, Authority> authorities, boolean allowProposed) {
         public Config {
             Objects.requireNonNull(sessionId);
             Objects.requireNonNull(scope);
             authorities = Map.copyOf(authorities);
         }
+
+        public Config(String sessionId, Scope scope, Map<String, Authority> authorities) {
+            this(sessionId, scope, authorities, false);
+        }
     }
 
     public record Snapshot(Map<String, Token> tokens, ObjectNode draft, byte[] prepared, String snapshotHash,
                            String inputHash, String baselineResultHash, String revisionHash, Instant capturedAt,
-                           int capturedSec, String epochAt, int baselineOutOfScope, String consistency) {
+                           int capturedSec, String epochAt, int baselineOutOfScope, Map<String, String> derivedWindows,
+                           List<String> proposedKinds, String consistency) {
         public Snapshot {
             tokens = Map.copyOf(tokens);
+            derivedWindows = Map.copyOf(derivedWindows);
+            proposedKinds = List.copyOf(proposedKinds);
             draft = draft.deepCopy();
             prepared = prepared.clone();
         }
@@ -117,6 +131,11 @@ public final class SyntheticSnapshotAssembler {
         var first = registry.currentAll();
         var contents = new LinkedHashMap<String, JsonNode>();
         first.forEach((kind, token) -> contents.put(kind, registry.content(token)));
+        var proposed = new ArrayList<String>();
+        contents.forEach((kind, content) -> {
+            if (PROPOSED.equals(content.path("status").textValue())) proposed.add(kind);
+        });
+        check(proposed.isEmpty() || config.allowProposed(), "POLICY_UNRESOLVED", "SOURCE_UNAPPROVED");
         bindOracleTokens(first, contents);
         Instant captured = registry.clock().instant();
 
@@ -170,18 +189,19 @@ public final class SyntheticSnapshotAssembler {
                 ? TravelSelection.SYNTHETIC_MAX : TravelSelection.NONE;
         var ended = "SYNTHETIC_VERIFIED_HISTORY".equals(policy.path("endedTaskWindow").textValue())
                 ? EndedTaskWindow.SYNTHETIC_VERIFIED_HISTORY : EndedTaskWindow.REQUIRED;
+        var terminated = "SYNTHETIC_VERIFIED_TERMINATION".equals(policy.path("terminatedTaskWindow").textValue())
+                ? TerminatedTaskWindow.SYNTHETIC_VERIFIED_TERMINATION : TerminatedTaskWindow.REQUIRED;
 
         var template = template(first, contents, epoch, ZoneId.of(region), horizon, captured, capturedSec);
         var supplement = new OracleStage05DraftProjection.Supplement(template, SyntheticSnapshotAssembler::expand,
-                (visitId, observedAtSec) -> observedAtSec, assignments, due, travel, ended);
+                (visitId, observedAtSec) -> observedAtSec, assignments, due, travel, ended, terminated);
         var draft = OracleStage05DraftProjection.project(execution, supplement);
 
         int validity = contents.get("observations").path("validitySec").asInt(-1);
-        check(validity > 0, "POLICY_UNRESOLVED", "OBSERVATION_POLICY_UNRESOLVED");
-        for (var observed : draft.at("/payload/facts/observations/visits")) {
-            check(observed.path("observedAtSec").intValue() + validity > capturedSec,
-                    "DATA_INCOMPLETE", "OBSERVATION_EVIDENCE_EXPIRED");
-        }
+        requireObservationsActive(draft, validity, capturedSec);
+        requireReplanPreconditions(draft, facts, policy);
+        addSameLocationTravel(draft, contents.get("travel"));
+        var derived = derivedWindows(draft, facts);
         var vector = draft.at("/payload/facts/revisionVector");
         for (var entry : first.entrySet()) {
             check(entry.getValue().revision().equals(vector.path(entry.getKey()).textValue()),
@@ -201,7 +221,7 @@ public final class SyntheticSnapshotAssembler {
         return new Snapshot(first, draft, prepared, request.path("snapshotHash").textValue(),
                 request.path("inputHash").textValue(), request.at("/payload/baseline/baselineResultHash").textValue(),
                 SchedulerContractHashes.hash(request.at("/payload/facts/revisionVector")), captured, capturedSec,
-                epoch.format(WIRE), outOfScope, CONSISTENCY);
+                epoch.format(WIRE), outOfScope, derived, proposed, CONSISTENCY);
     }
 
     /**
@@ -222,6 +242,99 @@ public final class SyntheticSnapshotAssembler {
             }
             return new DynamicReplanFlow.SnapshotEvidence(snapshot.inputHash(), revisionHash, now, true);
         };
+    }
+
+    /**
+     * OBS-SYN-501 rule (SYNTHETIC_TEST_ONLY): a location observation is usable while
+     * {@code observedAtSec + validitySec > capturedSec} (half-open). This is the position observation's validity, not
+     * an execution estimate's, which the gated execution read judges separately.
+     */
+    static void requireObservationsActive(JsonNode draft, int validitySec, int capturedSec) {
+        check(validitySec > 0, "POLICY_UNRESOLVED", "OBSERVATION_POLICY_UNRESOLVED");
+        for (var observed : draft.at("/payload/facts/observations/visits")) {
+            check(observed.path("observedAtSec").intValue() + validitySec > capturedSec,
+                    "DATA_INCOMPLETE", "OBSERVATION_EVIDENCE_EXPIRED");
+        }
+    }
+
+    /**
+     * POLICY-SYN-501-R2 precondition (SYNTHETIC_TEST_ONLY): a SELECTED PENDING task may be re-planned only when the policy
+     * names {@code CHECKED_IN_ARRIVED_VALID_OBSERVATION} and its visit is CHECKED_IN in Oracle, has an ARRIVED event and
+     * a valid location observation in the draft. Without pending work nothing is required.
+     */
+    private static void requireReplanPreconditions(JsonNode draft, OracleSchedulingReadRepository.Facts facts,
+                                                   JsonNode policy) {
+        var pendingVisits = new HashSet<String>();
+        for (var task : draft.at("/payload/facts/tasks")) {
+            if ("PENDING".equals(task.path("status").textValue())
+                    && "SELECTED".equals(task.path("selectionDecision").textValue())) {
+                pendingVisits.add(task.path("visitId").textValue());
+            }
+        }
+        if (pendingVisits.isEmpty()) return;
+        check("CHECKED_IN_ARRIVED_VALID_OBSERVATION".equals(policy.path("replanPrecondition").textValue()),
+                "POLICY_UNRESOLVED", "REPLAN_PRECONDITION_UNRESOLVED");
+        var observed = new HashSet<String>();
+        for (var row : draft.at("/payload/facts/observations/visits")) observed.add(row.path("visitId").textValue());
+        for (String visitId : pendingVisits) {
+            boolean checkedIn = facts.rows().get(OracleSchedulingReadRepository.Relation.VISITS).stream()
+                    .anyMatch(v -> visitId.equals(number(v, "VISIT_ID")) && "CHECKED_IN".equals(v.get("STATUS")));
+            boolean arrived = facts.rows().get(OracleSchedulingReadRepository.Relation.EVENTS).stream()
+                    .anyMatch(e -> visitId.equals(number(e, "VISIT_ID")) && "ARRIVED".equals(e.get("EVENT_TYPE")));
+            check(checkedIn && arrived && observed.contains(visitId), "DATA_INCOMPLETE", "REPLAN_PRECONDITION_UNMET");
+        }
+    }
+
+    /**
+     * Same-location travel. Oracle has no L-to-L rows; the Stage 05 route model needs one for every location a visit
+     * may stay at. Only {@code "sameLocation":"ZERO"} in the travel content adds 0-second self edges (never over an
+     * Oracle edge); otherwise nothing is added and the solver decides whether the facts suffice.
+     */
+    private static void addSameLocationTravel(ObjectNode draft, JsonNode travel) {
+        String mode = travel.path("sameLocation").textValue();
+        if (mode == null) return;
+        check("ZERO".equals(mode), "POLICY_UNRESOLVED", "TRAVEL_SELECTION_UNRESOLVED");
+        var facts = draft.at("/payload/facts");
+        var locations = new java.util.TreeSet<String>();
+        for (var offer : facts.path("offerings")) locations.add(offer.path("locationId").textValue());
+        for (var row : facts.at("/observations/visits")) locations.add(row.path("locationId").textValue());
+        var profiles = new java.util.TreeSet<String>();
+        for (var visit : facts.path("visits")) profiles.add(visit.path("mobilityProfile").textValue());
+        var edges = (ArrayNode) facts.path("travelEdges");
+        var existing = new HashSet<String>();
+        for (var edge : edges) {
+            existing.add(edge.path("fromLocationId").textValue() + "|" + edge.path("toLocationId").textValue() + "|"
+                    + edge.path("mobilityProfile").textValue());
+        }
+        for (String location : locations) {
+            for (String profile : profiles) {
+                if (existing.add(location + "|" + location + "|" + profile)) {
+                    edges.addObject().put("fromLocationId", location).put("toLocationId", location)
+                            .put("mobilityProfile", profile).put("selectedSec", 0);
+                }
+            }
+        }
+    }
+
+    /**
+     * Tasks whose wire window was derived by an approved synthetic policy, so no reader mistakes it for an allowed
+     * exam window: {@code VERIFIED_EXECUTION_HISTORY} (COMPLETED) or {@code VERIFIED_TERMINATION_POINT} (SKIPPED).
+     */
+    private static Map<String, String> derivedWindows(JsonNode draft, OracleSchedulingReadRepository.Facts facts) {
+        var withoutWindow = new HashSet<String>();
+        for (var task : facts.rows().get(OracleSchedulingReadRepository.Relation.TASKS)) {
+            if (task.get("EARLIEST_START_AT") == null && task.get("LATEST_END_AT") == null) {
+                withoutWindow.add(number(task, "TASK_ID"));
+            }
+        }
+        var result = new java.util.TreeMap<String, String>();
+        for (var task : draft.at("/payload/facts/tasks")) {
+            String id = task.path("taskId").textValue();
+            if (!withoutWindow.contains(id)) continue;
+            String status = task.path("status").textValue();
+            result.put(id, "COMPLETED".equals(status) ? "VERIFIED_EXECUTION_HISTORY" : "VERIFIED_TERMINATION_POINT");
+        }
+        return result;
     }
 
     /** What the synthetic execution authority commits to: the 06D-5B digest of the read and the content's estimates. */

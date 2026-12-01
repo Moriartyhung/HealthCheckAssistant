@@ -82,22 +82,41 @@ public final class OracleStage05DraftProjection {
      */
     public enum EndedTaskWindow { REQUIRED, SYNTHETIC_VERIFIED_HISTORY }
 
+    /**
+     * Where the window of a SKIPPED task comes from when Oracle has none. {@link #REQUIRED} keeps the original rule.
+     * {@link #SYNTHETIC_VERIFIED_TERMINATION} (SYNTHETIC_TEST_ONLY, approved 2026-12-01 15:14) lets a SKIPPED task that
+     * was never attempted and whose termination evidence was verified by the gated read use the zero-length range
+     * [occurredAt, occurredAt] the Stage 05 contract requires. It is a termination point, not an allowed exam window;
+     * the task stays SKIPPED (never COMPLETED) and never becomes a candidate. CANCELLED is not covered.
+     */
+    public enum TerminatedTaskWindow { REQUIRED, SYNTHETIC_VERIFIED_TERMINATION }
+
     public record Supplement(ObjectNode template, RuleExpansion rules, AvailabilityPolicy availability,
                              ArrayNode baselineAssignments, Map<String, Integer> visitDueSec,
-                             TravelSelection travelSelection, EndedTaskWindow endedTaskWindow) {
+                             TravelSelection travelSelection, EndedTaskWindow endedTaskWindow,
+                             TerminatedTaskWindow terminatedTaskWindow) {
         public Supplement {
             template = template == null ? null : template.deepCopy();
             baselineAssignments = baselineAssignments == null ? null : baselineAssignments.deepCopy();
             visitDueSec = visitDueSec == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(visitDueSec));
             travelSelection = travelSelection == null ? TravelSelection.NONE : travelSelection;
             endedTaskWindow = endedTaskWindow == null ? EndedTaskWindow.REQUIRED : endedTaskWindow;
+            terminatedTaskWindow = terminatedTaskWindow == null ? TerminatedTaskWindow.REQUIRED : terminatedTaskWindow;
+        }
+
+        /** 06D-2 B (first round): travel and completed-task policies only; SKIPPED tasks still need an Oracle window. */
+        public Supplement(ObjectNode template, RuleExpansion rules, AvailabilityPolicy availability,
+                          ArrayNode baselineAssignments, Map<String, Integer> visitDueSec,
+                          TravelSelection travelSelection, EndedTaskWindow endedTaskWindow) {
+            this(template, rules, availability, baselineAssignments, visitDueSec, travelSelection, endedTaskWindow,
+                    TerminatedTaskWindow.REQUIRED);
         }
 
         /** The original five-part supplement: no synthetic travel selection, every task needs an Oracle window. */
         public Supplement(ObjectNode template, RuleExpansion rules, AvailabilityPolicy availability,
                           ArrayNode baselineAssignments, Map<String, Integer> visitDueSec) {
             this(template, rules, availability, baselineAssignments, visitDueSec, TravelSelection.NONE,
-                    EndedTaskWindow.REQUIRED);
+                    EndedTaskWindow.REQUIRED, TerminatedTaskWindow.REQUIRED);
         }
 
         @Override public String toString() { return "Stage05DraftSupplement[redacted]"; }
@@ -110,12 +129,15 @@ public final class OracleStage05DraftProjection {
      * produced; {@link #project(OracleExecutionProjection, Supplement)} applies verified execution evidence.
      */
     public static ObjectNode project(Facts facts, OracleDemandSelectionReconciler.Result demand, Supplement supplement) {
-        return project(facts, demand, supplement, Map.of());
+        return project(facts, demand, supplement, Map.of(), Map.of());
     }
 
-    /** {@code verifiedEnded}: COMPLETED task ID to its verified actual [start, end], from the gated execution read only. */
+    /**
+     * {@code verifiedEnded}: COMPLETED task ID to its verified actual [start, end]; {@code verifiedSkipped}: never-attempted
+     * SKIPPED task ID to its verified termination second. Both come from the gated execution read only.
+     */
     private static ObjectNode project(Facts facts, OracleDemandSelectionReconciler.Result demand, Supplement supplement,
-                                      Map<String, int[]> verifiedEnded) {
+                                      Map<String, int[]> verifiedEnded, Map<String, Integer> verifiedSkipped) {
         Objects.requireNonNull(facts);
         check(demand != null, "DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
         check(supplement != null && supplement.template() != null, "DATA_INCOMPLETE", "SNAPSHOT_EVIDENCE_MISSING");
@@ -198,6 +220,7 @@ public final class OracleStage05DraftProjection {
         var tasks = target.putArray("tasks");
         var seen = new HashSet<String>();
         boolean historyWindows = supplement.endedTaskWindow() == EndedTaskWindow.SYNTHETIC_VERIFIED_HISTORY;
+        boolean terminationWindows = supplement.terminatedTaskWindow() == TerminatedTaskWindow.SYNTHETIC_VERIFIED_TERMINATION;
         for (var task : rows(facts, TASKS)) {
             String taskId = number(task, "TASK_ID");
             String flag = string(task, "REQUIRED");
@@ -212,7 +235,14 @@ public final class OracleStage05DraftProjection {
             int earliest;
             int latest;
             int[] actual = verifiedEnded.get(taskId);
-            if (historyWindows && "COMPLETED".equals(status) && actual != null
+            Integer terminated = verifiedSkipped.get(taskId);
+            boolean noOracleWindow = task.get("EARLIEST_START_AT") == null && task.get("LATEST_END_AT") == null;
+            if (terminationWindows && "SKIPPED".equals(status) && terminated != null && noOracleWindow) {
+                // SYNTHETIC_TEST_ONLY: a termination point, not an allowed window; the task stays SKIPPED.
+                check(terminated >= 0 && terminated <= clock.horizon(), "DATA_INCOMPLETE", "EXECUTION_HISTORY_INVALID");
+                earliest = terminated;
+                latest = terminated;
+            } else if (historyWindows && "COMPLETED".equals(status) && actual != null
                     && task.get("EARLIEST_START_AT") == null && task.get("LATEST_END_AT") == null) {
                 // SYNTHETIC_TEST_ONLY: the verified actual interval of a completed task; it schedules nothing.
                 check(actual[0] >= 0 && actual[0] < actual[1] && actual[1] <= clock.horizon(),
@@ -317,7 +347,8 @@ public final class OracleStage05DraftProjection {
         check(execution.demandsReconciled() && execution.facts() != null,
                 "DATA_INCOMPLETE", "SELECTION_EVIDENCE_MISSING");
         var demand = execution.demand();
-        var projected = execution.applyTo(project(execution.facts(), demand, supplement, execution.completedWindows()));
+        var projected = execution.applyTo(project(execution.facts(), demand, supplement, execution.completedWindows(),
+                execution.skippedTerminations()));
         requireSelectedOccupancy((ObjectNode) projected.at("/payload/facts"), demand);
         return projected;
     }

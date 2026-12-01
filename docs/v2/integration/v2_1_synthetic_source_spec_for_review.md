@@ -128,3 +128,19 @@
 - [ ] 動線時間的取值方式
 - [ ] 進食／空腹是否為 HARD（D05）
 - [ ] 取消、略過、排隊撤回的語意（D02）
+
+## 8. 2026-12-01 15:14 核定的新版合成來源（只限 SYNTHETIC_TEST_ONLY）
+
+使用者核准三項合成測試政策。全部以**新版本**發行，原版本保留不覆寫。不適用 FORMAL，也不代表老師或正式業務責任人已核定。
+
+| 新版本 | 內容 | 與舊版的關係 |
+| --- | --- | --- |
+| `OBS-SYN-501-R2` | 位置觀測自發生起 1800 秒有效（半開區間）；P01 08:06 的觀測可用到 08:35:59 | `OBS-SYN-501-R1`（900 秒）保留，仍會拒絕 08:22 的擷取 |
+| `EST-SYN-501-R1` | **不變**：估計至 08:24 失效 | 觀測效期與 Execution 估計效期是兩個獨立的概念 |
+| `POLICY-SYN-501-R2` | ① 已完成 Task 以已驗證的 Execution 實際起訖作為「歷史時間範圍」（`VERIFIED_EXECUTION_HISTORY`）；② SKIPPED 且沒有 attempt 的 Task，以已驗證的終止時點作為零長度範圍（`VERIFIED_TERMINATION_POINT`）；③ 重排前置條件 `CHECKED_IN_ARRIVED_VALID_OBSERVATION`：SELECTED 的 PENDING Task，只有在 Visit 為 CHECKED_IN、有 ARRIVED 事件、位置觀測仍在效期內時才可重排 | `POLICY-SYN-501-R1` 保留（只有 P01、沒有 ②、③） |
+| `TERM-SYN-501-R1`（隨 `EXEC-SYN-501-R2`） | Task 704：state `SKIPPED`、occurredAt 08:08（P02 報到）、reason `SYN-AUX-NOT-SELECTED`、來源 `SYN-SITE-TERMINATION` | 不修改 Oracle；SKIPPED 不等於 COMPLETED（state 不符即拒絕） |
+| `SCOPE-SYN-501-R2`、`DEMAND-SYN-501-R2`、`EXEC-SYN-501-R2` | 範圍加入 P02（別名 `synthetic-subject-2`）；需求：703 `SELECTED`、704 `NOT_SELECTED`；Execution 承諾涵蓋 4 個 Task | R1 版本（只有 P01）保留 |
+
+歷史範圍與終止時點只是為了滿足 Stage 05 契約「每個 Task 都要有整數時間窗」的格式要求，**不是原始允許檢查時間窗**。Snapshot 的 `derivedWindows` 會逐 Task 標明來源。已完成、進行中、略過的 Task 都不會產生 candidate；未完成 Task 的時間窗要求沒有放寬。
+
+**待核定（本輪新發現）：** 02F4C 的 `HC_TRAVEL_TIME` 沒有同地點（L1→L1、L2→L2）的列，但 Stage 05 路徑模型需要 P02 從 L2 出發到 L2 的移動時間。`TRAVEL-SYN-501-R2-PROPOSED`（同地點 0 秒）標記為 `PROPOSED_PENDING_APPROVAL`：預設回 `POLICY_UNRESOLVED / SOURCE_UNAPPROVED`，只有測試明確選用時才使用，結果也會標示為 PROPOSED。

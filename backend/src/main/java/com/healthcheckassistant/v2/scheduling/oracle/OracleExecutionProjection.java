@@ -78,6 +78,24 @@ public final class OracleExecutionProjection {
      * COMPLETED task ID to its verified actual [start, end] in session seconds: only tasks whose attempt, STARTED and
      * TASK_COMPLETED events and COMPLETED_AT were all corroborated by {@link #project}.
      */
+    /**
+     * SKIPPED task ID to its verified termination second: only tasks with no attempt whose termination evidence (state,
+     * reason, source, time) was corroborated by {@link #project}.
+     */
+    Map<String, Integer> skippedTerminations() {
+        var skipped = new HashSet<String>();
+        for (var task : tasks) if ("SKIPPED".equals(task.status())) skipped.add(task.id());
+        var result = new LinkedHashMap<String, Integer>();
+        for (var row : history) {
+            String id = row.path("taskId").textValue();
+            if (skipped.contains(id) && row.path("attemptId").isNull() && row.path("actualStartSec").isNull()
+                    && row.path("actualEndSec").isNull() && row.path("reason").isTextual() && row.path("observedAtSec").isInt()) {
+                result.put(id, row.path("observedAtSec").intValue());
+            }
+        }
+        return result;
+    }
+
     Map<String, int[]> completedWindows() {
         var completed = new HashSet<String>();
         for (var task : tasks) if ("COMPLETED".equals(task.status())) completed.add(task.id());
