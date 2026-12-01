@@ -177,6 +177,23 @@
 
 **停止與回復**：區塊內任一檢查失敗會回到 savepoint 並拋錯，客戶端 `ROLLBACK`，再以新唯讀工作階段確認基準未變。提交結果不明時停止，先判斷是「原基準」還是「七筆全生效」，不補寫、不重送。已提交但驗收失敗時不手動修補，由 R7 依已演練的程序還原（只限 `HEALTH_CHECK_TEST`），並重做目錄、權限、View 驗收。
 
+### 6.1 七筆 DML 逐筆驗收規格
+
+所有時間為合成的 2035-01-15（+08:00）；操作者 `SYNTH-06D5D-R1`。「交易內」＝區塊成功後、`COMMIT` 前在同一 Owner 工作階段查詢；「提交後」＝新的唯讀工作階段（Owner 或 SYSDBA），Reader 投影另見第 8 列。
+
+| # | DML | 執行前（必須成立） | 執行後（必須成立） | 區塊內防護 |
+| ---: | --- | --- | --- | --- |
+| 1 | UPDATE `HC_SESSION` 904400501 | `SESSION_CODE='SYN-02F4C-MAIN'`、Ruleset 904400101、`ACTIVE_CAL_REV=2`、`OPEN`、`ROW_VERSION=7`、`STATE_REV=9` | `ROW_VERSION=8`、`STATE_REV=10`、`UPDATED_AT=08:20`；其他欄位不變 | 影響筆數≠1 → -20553 |
+| 2 | UPDATE `HC_VISIT_EXAM` 904400702 | Visit 601、Exam 302、occurrence 1、`PENDING`、`LIVE`、`ROW_VERSION=0`、`COMPLETED_AT` NULL、時間窗 08:17–09:45 | `IN_PROGRESS`、`ROW_VERSION=1`、`UPDATED_AT=08:20`；`COMPLETED_AT` 仍為 NULL | 影響筆數≠1 → -20554 |
+| 3 | INSERT `HC_EXECUTION` 904450101 | 全表無此 ID（-20563）；Task 701 無任何 Execution（-20566）；Task 701 `COMPLETED`、列版 3、`COMPLETED_AT=08:16`（-20556） | Task 701、Visit 601、Exam 301、Offering 311、attempt 1、`COMPLETED`、08:11–08:16、`LIVE`、`ROW_VERSION=2` | 影響筆數≠1 → -20557 |
+| 4 | INSERT `HC_EXECUTION` 904450102 | 全表無此 ID；Task 702 無任何 Execution | Task 702、Exam 302、Offering 313、attempt 1、`IN_PROGRESS`、`STARTED_AT=08:20`、`ENDED_AT` NULL、`ROW_VERSION=1` | 影響筆數≠1 → -20558 |
+| 5 | INSERT `HC_EXEC_EVENT` 904450201 | 全表無此 ID（-20564）、無 request key `SYN-06D5D-201`（-20565） | Task 701、Execution 904450101、`TASK_COMPLETED`、發生＝記錄＝08:16、來源 `V2`、`PAYLOAD_HASH`＝SHA-256(payload) | 影響筆數≠1 → -20555 |
+| 6 | INSERT `HC_EXEC_EVENT` 904450202 | 同上（`SYN-06D5D-202`） | Task 701、Execution 904450101、`STARTED`、08:11 | 同上 |
+| 7 | INSERT `HC_EXEC_EVENT` 904450203 | 同上（`SYN-06D5D-203`） | Task 702、Execution 904450102、`STARTED`、08:20 | 同上 |
+| 合計 | 交易內 | — | 501 範圍 Execution 2、Event 3；全表 Execution＝前＋2、Event＝前＋3；`HC_SCHED_EXEC_RO` 2 列、`HC_SCHED_EXEC_EVENT_RO` 3 列（綁定一致、`RECORDED_AT=OCCURRED_AT`）；範圍外指紋相同 | -20559～-20562、-20567 |
+| 提交後 | 唯讀 | — | 同上結果仍成立；SYSDBA 目錄只在 4 張表的資料列有差異；總列數 185→190；SQ_EX／SQ_EE 不變（10／19）；V1、其他場次、權限、匯出檔不變 | 不符 → 第 6 節回復程序 |
+| Reader | 唯讀（另核） | — | `HC_SCHED_TEST_RO` 經 `scheduler-oracle-test` 讀到 2 attempts／3 events，Visit／Task／Offering、attempt／occurrence、狀態與時間、版本、跨場次隔離正確；固定占用 `ACTUAL [1200,1800)` 需合成估計（合成規格 §4） | 不符 → 5D-2 維持 BLOCKED |
+
 ## 7. Schema／Session 層級隔離的限制
 
 - 隔離邊界是「同一 Schema 內的場次」，不是獨立的資料庫或 PDB；表、序列、View、統計資料與 Owner 帳號都和 503、504、506 的開發驗證資料共用。
@@ -192,3 +209,32 @@
 - 06B 正式環境唯讀核對與任何正式資料來源。
 
 5D-2、06D-2、06B 維持 **BLOCKED**；正式 OraclePlanStore 未啟用。
+
+## 8. 一次性授權核定表（B＋C）
+
+核准時請逐項勾選，並填入核准人與日期。任何一項不核准，5D-2 不執行；核准本表**不等於**執行授權以外的事項（不解除 06D-2、06B，不啟用正式 OraclePlanStore）。
+
+**B｜5D-2 R2 寫入（由你以資料庫負責人身分核准；若團隊分工要求，另請專案負責人確認）**
+
+- [ ] B1 接受路徑 2：沿用現有 ORCL（non-CDB）／`HEALTH_CHECK_TEST`，接受 Schema／場次層級隔離及第 7 節的限制
+- [ ] B2 核准 R2 候選 SQL，SHA-256 `afccbd1dc1e3650dd5729c348295c969897557a16057b1256fe5c8ef1ca83d27`（原 SQL `60f6f013…eaaa5` 保留，不再使用）
+- [ ] B3 寫入範圍：只限第 6.1 節七筆、4 張表、904400501／904400601／904400101
+- [ ] B4 寫入前置條件第 4 節 1–10 項
+- [ ] B5 R7 匯出（`HC_TEST_PRE5D2_R7.DMP`）與還原演練（第 5 節），演練 Schema 名稱：＿＿＿＿＿
+- [ ] B6 排他寫入窗口：日期時間＿＿＿＿＿，期間停止的服務與測試：＿＿＿＿＿
+- [ ] B7 停止與回復程序（第 6 節）
+- [ ] B8 提交後 Reader 唯讀驗收範圍（第 6.1 節最後一列）
+- [ ] B9 若 R2 SQL 在 Oracle 編譯失敗：不修改就重試，修正後重新送審
+
+**C｜合成來源（`v2_1_synthetic_source_spec_for_review.md`，SYNTHETIC_TEST_ONLY）**
+
+- [ ] C1 D01 合成版本 `D01-SYN-R1`（§1）——開發者核定
+- [ ] C2 Supplement `SUPP-SYN-501-R1`（§2）——開發者核定（真實規則待老師／業務）
+- [ ] C3 合成 baseline `BASELINE-SYN-501-R1` 與空鎖集 `LOCK-SYN-501-R1`（§3）——開發者核定
+- [ ] C4 進行中 Task 估計 `EST-SYN-501-R1`：08:22 觀測、08:30 預計結束、08:24 前有效（§4）——開發者核定
+- [ ] C5 八類來源與 11 項版本對應（§5）——開發者核定
+- [ ] C6 確認 §7 中「需老師／業務」八項尚未核定，正式語意不採用本規格的合成值
+
+核准人：＿＿＿＿＿　日期：＿＿＿＿＿
+
+5D-2、06D-2、06B 維持 **BLOCKED**，直到執行與驗收完成並經人工判斷。
