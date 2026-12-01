@@ -7,6 +7,7 @@
 - 5D-2 R2（路徑 2：沿用 `HEALTH_CHECK_TEST`，場次範圍前置檢查）：R7 備份與還原演練 PASS；七筆合成 DML 寫入、交易內逐筆驗收、提交後檢查、Reader 唯讀驗收 PASS；5D-3 第六項 Java JDBC 唯讀驗收 PASS（Task 904400702 `ACTUAL [1200,1800)`，估計過期正確拒絕）。 [結案](docs/v2/integration/v2_1_stage06d5d2_r2_closure.md)
 - 5D-3 六項條件已滿足，使用者於 2026-12-01 14:03（Asia/Taipei）正式核准解除 5D-2 BLOCKED：**5D-2＝PASS／CLOSED**。保留限制：只有 Schema／場次層級隔離；完整 Stage 05 草稿的資料與政策缺口（Task 701 無時間窗、動線為範圍）轉由 06D-2 處理。06D-2（已授權開發）、06B 維持 BLOCKED。
 - 06D-2 Option 1（離線，`review/5d2-r2-path2`）：B 投影缺口（C2 動線取最大值、已完成 Task 以已驗證歷史作時間窗，皆限 SYNTHETIC_TEST_ONLY）、C 版本化合成來源提供者（11 項 token、撤銷、效期、ABA、重播）、D 兩輪讀取共同讀視圖（不宣稱同一 SCN）、E 904400501 離線整合測試。Windows 離線回歸通過（Java 1,489 項 0 失敗、12 個動態情境、Python、Web；501 送解 `CANDIDATE_READY / PASSED / NOT_PUBLISHED`）；正向完整草稿使用待核定的觀測效期 R2。06D-2 仍 BLOCKED。 [說明](docs/v2/integration/v2_1_stage06d2_option1_offline.md)
+- 06D-2 真實 JDBC 驗收（2026-12-01 15:29，`ce854e0`）：Reader 唯讀 IT 7／7 PASS；清冊對帳、單一唯讀交易（非同一 SCN）、完整 Stage 05 草稿、三種 hash、P01 範圍送解 `CANDIDATE_READY / PASSED / NOT_PUBLISHED`；catalog 前後相同。剩餘差距：同地點動線政策未核定（P01＋P02 無法以已核定來源送解）、真實讀取上的跨範圍／撤權／容量與鎖衝突拒絕尚未重現。**不建議解除 06D-2**；06B 維持 BLOCKED。 [驗收](docs/v2/integration/v2_1_stage06d2_jdbc_acceptance.md)
 
 ## 目前進度：V2.1 Stage 07B Plan-Store API（開發環境 Oracle 實機整合）
 

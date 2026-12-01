@@ -2,7 +2,7 @@
 
 > **SYNTHETIC_TEST_ONLY。** 本文件的來源、政策與結果只用於 `HEALTH_CHECK_TEST` 合成場次 904400501 的離線測試，結果一律 `SYNTHETIC / NOT_PUBLISHED`。不是正式醫療政策、不是正式資料來源，也不能代替老師或業務責任人的核定。
 
-狀態：`OFFLINE_PASSED_ON_WINDOWS`（2026-12-01 15:08，Asia/Taipei；見 §9）。分支 `review/5d2-r2-path2`，不在 PR #18。**06D-2、06B 維持 BLOCKED**；本輪沒有連線 Oracle，沒有 DML、DDL、GRANT、Data Pump，沒有新增 Oracle 證據版本表，也沒有啟用正式 OraclePlanStore。真實 JDBC 完整快照驗收留待下一輪授權。
+狀態：`OFFLINE_PASSED_ON_WINDOWS`（2026-12-01 15:08，Asia/Taipei；見 §9）。第二輪（政策核定、P02、真實 JDBC 驗收）見 [v2_1_stage06d2_jdbc_acceptance.md](v2_1_stage06d2_jdbc_acceptance.md)。分支 `review/5d2-r2-path2`，不在 PR #18。**06D-2、06B 維持 BLOCKED**；本輪沒有連線 Oracle，沒有 DML、DDL、GRANT、Data Pump，沒有新增 Oracle 證據版本表，也沒有啟用正式 OraclePlanStore。真實 JDBC 完整快照驗收留待下一輪授權。
 
 ## 1. 範圍與 Commit
 
