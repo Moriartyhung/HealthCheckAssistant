@@ -217,6 +217,86 @@ class SyntheticSnapshot501FullScopeTest {
                 () -> server.assembler(withdrawable, SESSION, false).assemble(server.principal, Mode.SYNTHETIC));
     }
 
+    // ------------------------------------------------------------------ full 11-kind proof, existing validator
+
+    /** The contract's required dependency edges (OfflineEvidenceSnapshotValidator.REQUIRED_DEPENDENCY). */
+    static final Map<String, String> REQUIRED_EDGES = Map.of("baseline", "session", "session", "scope",
+            "ruleset", "session", "calendar", "session", "demands", "ruleset", "executions", "demands",
+            "observations", "scope", "locks", "baseline", "travel", "ruleset", "policy", "ruleset");
+
+    @Test void theFullElevenKindProofPassesTheExistingValidator() {
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        var assembler = w.assembler();
+        var pinned = assembler.assemble(w.principal, Mode.SYNTHETIC);
+        var manifest = assembler.manifest(pinned);
+        assertEquals(Set.copyOf(SyntheticSourceRegistry.KINDS), manifest.sources().keySet());
+        var expectedMembers = Map.ofEntries(Map.entry("baseline", 3), Map.entry("session", 2), Map.entry("ruleset", 4),
+                Map.entry("calendar", 7), Map.entry("demands", 4), Map.entry("executions", 4), Map.entry("observations", 2),
+                Map.entry("locks", 0), Map.entry("travel", 4), Map.entry("policy", 2), Map.entry("scope", 2));
+        for (var entry : manifest.sources().entrySet()) {
+            String kind = entry.getKey();
+            var evidence = entry.getValue();
+            String edge = REQUIRED_EDGES.get(kind);
+            assertEquals(edge == null ? Set.of() : Set.of(edge), evidence.dependencies().keySet(), kind);
+            if (edge != null) {
+                assertEquals(manifest.sources().get(edge).proof().revision(), evidence.dependencies().get(edge), kind);
+            }
+            assertTrue(evidence.coverage().complete(), kind);
+            assertEquals(expectedMembers.get(kind).intValue(), evidence.coverage().memberCount(), kind);
+            assertEquals(pinned.tokens().get(kind).revision(), evidence.proof().revision(), kind);
+        }
+        var receipt = assembler.validate(w.principal, pinned);
+        assertEquals(pinned.snapshotHash(), receipt.snapshotHash());
+        assertEquals(pinned.inputHash(), receipt.inputHash());
+        assertEquals(pinned.revisionHash(), receipt.baseRevisionHash());
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "scheduler.dynamic.python", matches = ".+")
+    void theExistingValidatorIntegratesWithStage05AndJavaVerification() {
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        var assembler = w.assembler();
+        var pinned = assembler.assemble(w.principal, Mode.SYNTHETIC);
+        var result = assembler.integrate(w.principal, pinned, new DynamicReplanFlow(python()), Duration.ofSeconds(12));
+        System.out.println("SYN501_FULL_PROOF_INTEGRATE|" + result.outcome() + "|" + result.javaValidation() + "|"
+                + result.dataClass() + "|" + result.publicationStatus());
+        assertEquals("CANDIDATE_READY", result.outcome());
+        assertEquals("PASSED", result.javaValidation());
+        assertEquals("SYNTHETIC", result.dataClass());
+        assertEquals("NOT_PUBLISHED", result.publicationStatus());
+        assertEquals(pinned.snapshotHash(), result.receipt().snapshotHash());
+        assertEquals(pinned.inputHash(), result.receipt().inputHash());
+    }
+
+    @Test void aDependencyThatDoesNotMatchItsTargetRevisionIsRefused() {
+        // SCOPE-SYN-501-R3 is issued; session and observations still declare their dependency on scope revision 2.
+        var w = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        w.publish("scope", "3", w.scope().put("specRef", "SCOPE-SYN-501-R3"));
+        var assembler = w.assembler();
+        var pinned = assembler.assemble(w.principal, Mode.SYNTHETIC);
+        assertRefused("STALE_SNAPSHOT", "SOURCE_DEPENDENCY_CHANGED", () -> assembler.validate(w.principal, pinned));
+    }
+
+    @Test void aCoverageThatIsNotConfirmedIsRefused() {
+        // The travel authority declares 3 edges; the snapshot holds 4 (2 Oracle + 2 same-location).
+        var count = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        var travel = count.sameLocationTravel().put("specRef", "TRAVEL-SYN-501-TEST-COVERAGE");
+        travel.putObject("coverage").put("complete", true).put("members", 3);
+        count.publish("travel", "3", travel);
+        var a = count.assembler();
+        var pinned = a.assemble(count.principal, Mode.SYNTHETIC);
+        assertRefused("DATA_INCOMPLETE", "SOURCE_COVERAGE_UNCONFIRMED", () -> a.validate(count.principal, pinned));
+
+        // The observation authority does not confirm its coverage as complete.
+        var open = Synthetic501World.offline(Profile.FULL_R2, true, true);
+        var observations = open.content("OBS-SYN-501-TEST-COVERAGE").put("validitySec", 1800);
+        observations.putObject("coverage").put("complete", false).put("members", 2);
+        open.publish("observations", "3", observations);
+        var b = open.assembler();
+        var pinnedOpen = b.assemble(open.principal, Mode.SYNTHETIC);
+        assertRefused("DATA_INCOMPLETE", "SOURCE_COVERAGE_UNCONFIRMED", () -> b.validate(open.principal, pinnedOpen));
+    }
+
     // ------------------------------------------------------------------ refusals for the approved policies
 
     @Test void a704WithoutTerminationEvidenceIsRefused() {

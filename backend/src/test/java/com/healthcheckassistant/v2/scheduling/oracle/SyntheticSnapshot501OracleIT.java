@@ -386,9 +386,65 @@ class SyntheticSnapshot501OracleIT {
         passed = true;
     }
 
+    // ------------------------------------------------------------------ 16:03: full 11-kind proof, existing validator
+
+    /**
+     * Condition 3 (complete proof): the eleven-kind manifest, with the contract's ten required dependency edges and each
+     * source's coverage, through the existing OfflineEvidenceSnapshotValidator. Its read re-runs the real JDBC assembly,
+     * which must reproduce the pinned hashes; then the existing Stage 05 integration (OR-Tools + Java verification).
+     */
+    @Test @Order(10)
+    void fullElevenKindProofThroughTheExistingValidatorOnTheRealRead() {
+        require();
+        var w = world(Profile.FULL_R2, true, true);
+        var assembler = w.assembler();
+        var pinned = assembler.assemble(w.principal, Mode.SYNTHETIC);
+        var manifest = assembler.manifest(pinned);
+        assertEquals(Set.copyOf(SyntheticSourceRegistry.KINDS), manifest.sources().keySet());
+        for (var entry : manifest.sources().entrySet()) {
+            var evidence = entry.getValue();
+            String edge = SyntheticSnapshot501FullScopeTest.REQUIRED_EDGES.get(entry.getKey());
+            assertEquals(edge == null ? Set.of() : Set.of(edge), evidence.dependencies().keySet(), entry.getKey());
+            assertTrue(evidence.coverage().complete(), entry.getKey());
+            System.out.println("PROOF|" + entry.getKey() + "|rev=" + evidence.proof().revision() + "|deps=" + evidence.dependencies()
+                    + "|coverage=" + evidence.coverage().memberCount() + "|complete=" + evidence.coverage().complete()
+                    + "|digest=" + evidence.digest() + "|lifecycle=" + evidence.lifecycle().generation());
+        }
+        transactions.clear();
+        var receipt = assembler.validate(w.principal, pinned);
+        assertEquals(1, transactions.size(), "the validator's read is one real read-only transaction");
+        assertEquals(List.of(pinned.snapshotHash(), pinned.inputHash(), pinned.revisionHash()),
+                List.of(receipt.snapshotHash(), receipt.inputHash(), receipt.baseRevisionHash()));
+        var result = assembler.integrate(w.principal, pinned,
+                new DynamicReplanFlow(SyntheticSnapshot501FullScopeTest.python()), Duration.ofSeconds(12));
+        System.out.println("SYN501_JDBC_FULL_PROOF_INTEGRATE|" + result.outcome() + "|" + result.javaValidation() + "|"
+                + result.dataClass() + "|" + result.publicationStatus() + "|snapshotHash=" + result.receipt().snapshotHash()
+                + "|inputHash=" + result.receipt().inputHash() + "|baseRevisionHash=" + result.receipt().baseRevisionHash());
+        assertEquals("CANDIDATE_READY", result.outcome());
+        assertEquals("PASSED", result.javaValidation());
+        assertEquals("NOT_PUBLISHED", result.publicationStatus());
+        assertEquals(pinned.snapshotHash(), result.receipt().snapshotHash());
+
+        var dependency = world(Profile.FULL_R2, true, true);
+        dependency.publish("scope", "3", dependency.scope().put("specRef", "SCOPE-SYN-501-R3"));
+        var da = dependency.assembler();
+        var dependencyPinned = da.assemble(dependency.principal, Mode.SYNTHETIC);
+        assertRefused("STALE_SNAPSHOT", "SOURCE_DEPENDENCY_CHANGED", () -> da.validate(dependency.principal, dependencyPinned));
+
+        var coverage = world(Profile.FULL_R2, true, true);
+        var travel = coverage.sameLocationTravel().put("specRef", "TRAVEL-SYN-501-TEST-COVERAGE");
+        travel.putObject("coverage").put("complete", true).put("members", 3);
+        coverage.publish("travel", "3", travel);
+        var ca = coverage.assembler();
+        var coveragePinned = ca.assemble(coverage.principal, Mode.SYNTHETIC);
+        assertRefused("DATA_INCOMPLETE", "SOURCE_COVERAGE_UNCONFIRMED", () -> ca.validate(coverage.principal, coveragePinned));
+        System.out.println("PASS: full 11-kind proof validated and integrated; dependency mismatch and unconfirmed coverage refused");
+        passed = true;
+    }
+
     // ------------------------------------------------------------------ 9: nothing changed
 
-    @Test @Order(10)
+    @Test @Order(11)
     void oracleRowsAreUnchanged() {
         assertNotNull(fingerprintBefore);
         var jdbc = template.getJdbcOperations();

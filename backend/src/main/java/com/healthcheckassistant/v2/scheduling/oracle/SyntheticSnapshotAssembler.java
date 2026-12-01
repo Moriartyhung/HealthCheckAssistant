@@ -13,6 +13,7 @@ import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotVa
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Grant;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Lifecycle;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Manifest;
+import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Mode;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Scope;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.SourceEvidence;
@@ -335,6 +336,105 @@ public final class SyntheticSnapshotAssembler {
             result.put(id, "COMPLETED".equals(status) ? "VERIFIED_EXECUTION_HISTORY" : "VERIFIED_TERMINATION_POINT");
         }
         return result;
+    }
+
+    // ------------------------------------------------------------------ full 11-kind proof, existing validator
+
+    /**
+     * The existing complete validator ({@link OfflineEvidenceSnapshotValidator}) over this registry: its
+     * {@code current} is the eleven-kind manifest of {@link #manifest}; its {@code read} re-runs the whole assembly
+     * (first token read, Oracle read-only transaction, projection, second token read), whose bytes must reproduce the
+     * pinned snapshot hashes. No parallel validation: refusals are the validator's own diagnostics.
+     */
+    public OfflineEvidenceSnapshotValidator validator(Principal principal, Snapshot pinned) {
+        Objects.requireNonNull(principal);
+        Objects.requireNonNull(pinned);
+        var source = new OfflineEvidenceSnapshotValidator.Source() {
+            @Override public Manifest current(String sessionId) {
+                check(config.sessionId().equals(sessionId), "ACCESS_DENIED", "SOURCE_SCOPE_MISMATCH");
+                return manifest(pinned);
+            }
+
+            @Override public byte[] read(String sessionId, Manifest expected) {
+                check(config.sessionId().equals(sessionId), "ACCESS_DENIED", "SOURCE_SCOPE_MISMATCH");
+                return assemble(principal, Mode.SYNTHETIC).prepared();
+            }
+        };
+        return new OfflineEvidenceSnapshotValidator(registry.clock(), source, config.authorities());
+    }
+
+    public OfflineEvidenceSnapshotValidator.Receipt validate(Principal principal, Snapshot pinned) {
+        return validator(principal, pinned).validate(config.sessionId(), Mode.SYNTHETIC);
+    }
+
+    public OfflineEvidenceSnapshotValidator.IntegrationResult integrate(Principal principal, Snapshot pinned,
+                                                                       DynamicReplanFlow stage05, Duration budget) {
+        return validator(principal, pinned).integrate(config.sessionId(), Mode.SYNTHETIC, stage05, budget);
+    }
+
+    /**
+     * Eleven {@link SourceEvidence} built from the current registry tokens and their contents:
+     * <ul>
+     *   <li>proof revision, validity, lifecycle (ref + issueSeq.revocationGeneration), sourceRef: the token's;</li>
+     *   <li>digest: the same content binding as the wire source row (demands commitment, executions facts digest,
+     *       otherwise the token's JCS content digest);</li>
+     *   <li>dependencies: exactly the content's {@code dependsOn} declaration; the validator checks each against the
+     *       target's actual revision and the contract's required edges;</li>
+     *   <li>coverage: the content's {@code coverage} declaration, complete only when its member count equals what the
+     *       pinned snapshot actually holds for that source ({@link #covered}).</li>
+     * </ul>
+     */
+    Manifest manifest(Snapshot pinned) {
+        var tokens = registry.currentAll();
+        var contents = new LinkedHashMap<String, JsonNode>();
+        tokens.forEach((kind, token) -> contents.put(kind, registry.content(token)));
+        var scope = tokens.get("scope");
+        var grant = new Grant(config.scope(), contents.get("scope").path("principal").textValue(), scope.revision(), true,
+                scope.validFrom(), scope.validUntil());
+        var sources = new LinkedHashMap<String, SourceEvidence>();
+        for (String kind : SyntheticSourceRegistry.KINDS) {
+            var token = tokens.get(kind);
+            var content = contents.get(kind);
+            var authority = config.authorities().get(kind);
+            check(authority != null && authority.id().equals(token.authorityId()), "ACCESS_DENIED", "SOURCE_AUTHORITY_MISMATCH");
+            check(config.scope().scopeRef().equals(token.scopeRef()), "ACCESS_DENIED", "SOURCE_SCOPE_MISMATCH");
+            String digest = switch (kind) {
+                case "executions" -> text(content, "factsDigest");
+                case "demands" -> commitment(content, token.revision());
+                default -> token.contentDigest();
+            };
+            var dependencies = new java.util.TreeMap<String, String>();
+            content.path("dependsOn").fields().forEachRemaining(e -> dependencies.put(e.getKey(), e.getValue().textValue()));
+            int counted = covered(kind, pinned);
+            var declared = content.path("coverage");
+            boolean complete = declared.path("complete").asBoolean(false) && declared.path("members").isInt()
+                    && declared.path("members").intValue() == counted;
+            sources.put(kind, new SourceEvidence(new FormalSchedulingSource.Evidence(token.revision(),
+                    FormalSchedulingSource.Approval.SYNTHETIC_TEST_ONLY, token.validFrom(), token.validUntil()),
+                    authority, true, config.scope(), digest, dependencies,
+                    new Coverage(token.sourceRef() + ":coverage", token.revision() + "@" + token.issueSeq(), complete, counted),
+                    new Lifecycle(lifecycleRef(token), token.issueSeq() + "." + token.revocationGeneration(), null),
+                    token.sourceRef(), token.sourceRef() + ":approval"));
+        }
+        return new Manifest(grant, pinned.snapshotHash(), pinned.inputHash(), sources);
+    }
+
+    /** Members of each source actually present in the pinned snapshot (the coverage the declaration must match). */
+    static int covered(String kind, Snapshot pinned) {
+        var payload = pinned.draft().path("payload");
+        var facts = payload.path("facts");
+        return switch (kind) {
+            case "baseline" -> payload.at("/baseline/assignments").size() + pinned.baselineOutOfScope();
+            case "session", "scope" -> facts.path("visits").size();
+            case "ruleset" -> facts.path("offerings").size();
+            case "calendar" -> facts.path("capacityWindows").size() + facts.path("offerWindows").size();
+            case "demands", "executions" -> facts.path("tasks").size();
+            case "observations" -> facts.at("/observations/visits").size();
+            case "locks" -> facts.path("locks").size();
+            case "travel" -> facts.path("travelEdges").size();
+            case "policy" -> payload.at("/objectivePolicy/visitDueSec").size();
+            default -> throw new SchedulerContractException("INPUT_INVALID", "SOURCE_KIND_UNSUPPORTED", PATH);
+        };
     }
 
     /** What the synthetic execution authority commits to: the 06D-5B digest of the read and the content's estimates. */

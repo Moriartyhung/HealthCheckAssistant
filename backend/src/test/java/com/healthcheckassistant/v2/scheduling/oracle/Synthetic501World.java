@@ -60,10 +60,19 @@ final class Synthetic501World {
     static final Scope SCOPE = new Scope(SESSION, RULESET, "SYN-SCOPE-501");
     static final OracleSchedulingReadRepository.Version VERSION =
             new OracleSchedulingReadRepository.Version(RULESET, "8", "10", "2", "2", "3");
-    static final Map<String, Authority> AUTHORITIES = Map.of(
-            "scope", new Authority("SYN-SCOPE-AUTHORITY", "SYN-ISSUER"),
-            "demands", new Authority("SYN-DEMAND-AUTHORITY", "SYN-APPROVER"),
-            "executions", new Authority("SYN-EXECUTION-AUTHORITY", "SYN-OPERATIONS"));
+    /** One synthetic authority per revision kind (the complete validator checks every proof's authority). */
+    static final Map<String, Authority> AUTHORITIES = Map.ofEntries(
+            Map.entry("baseline", new Authority("SYN-BASELINE-AUTHORITY", "SYN-DISPATCH")),
+            Map.entry("session", new Authority("SYN-ORACLE-SESSION-MIRROR", "SYN-READER")),
+            Map.entry("ruleset", new Authority("SYN-ORACLE-RULESET-MIRROR", "SYN-READER")),
+            Map.entry("calendar", new Authority("SYN-ORACLE-CALENDAR-MIRROR", "SYN-READER")),
+            Map.entry("demands", new Authority("SYN-DEMAND-AUTHORITY", "SYN-APPROVER")),
+            Map.entry("executions", new Authority("SYN-EXECUTION-AUTHORITY", "SYN-OPERATIONS")),
+            Map.entry("observations", new Authority("SYN-OBSERVATION-AUTHORITY", "SYN-SITE")),
+            Map.entry("locks", new Authority("SYN-LOCK-AUTHORITY", "SYN-DISPATCH")),
+            Map.entry("travel", new Authority("SYN-TRAVEL-AUTHORITY", "SYN-APPROVER")),
+            Map.entry("policy", new Authority("SYN-POLICY-AUTHORITY", "SYN-APPROVER")),
+            Map.entry("scope", new Authority("SYN-SCOPE-AUTHORITY", "SYN-ISSUER")));
     static final Instant CAPTURE = at("08:22:00");
     static final Instant ESTIMATE_END = at("08:24:00");
 
@@ -146,9 +155,45 @@ final class Synthetic501World {
     }
 
     SyntheticSourceRegistry.Token publish(String kind, String revision, ObjectNode content, Instant from, Instant until) {
-        var authority = AUTHORITIES.get(kind);
-        return registry.publish(kind, authority == null ? "SYN-DISPATCH" : authority.id(), "SYN-" + kind + "-501",
-                SCOPE.scopeRef(), revision, content, from, until);
+        return registry.publish(kind, AUTHORITIES.get(kind).id(), "SYN-" + kind + "-501", SCOPE.scopeRef(), revision,
+                declared(kind, content), from, until);
+    }
+
+    /**
+     * The authority's own declarations, part of the content and therefore of its digest: {@code dependsOn} (the
+     * contract's required edge, at the revision this bundle publishes for the target) and {@code coverage} (how many
+     * members of the snapshot this source accounts for in this profile). A content that already carries either is left
+     * as the test wrote it, so wrong declarations stay wrong.
+     */
+    ObjectNode declared(String kind, ObjectNode content) {
+        boolean full = profile == Profile.FULL_R2;
+        String scopeRev = full ? "2" : "1";
+        if (!content.has("dependsOn")) {
+            var deps = content.putObject("dependsOn");
+            switch (kind) {
+                case "baseline", "ruleset", "calendar" -> deps.put("session", "8");
+                case "session", "observations" -> deps.put("scope", scopeRev);
+                case "demands", "travel", "policy" -> deps.put("ruleset", "3");
+                case "executions" -> deps.put("demands", scopeRev);
+                case "locks" -> deps.put("baseline", "1");
+                default -> { }
+            }
+        }
+        if (!content.has("coverage")) {
+            int visits = full ? 2 : 1;
+            int members = switch (kind) {
+                case "baseline" -> 3;
+                case "session", "scope", "observations", "policy" -> visits;
+                case "ruleset" -> 4;
+                case "calendar" -> 7;
+                case "demands", "executions" -> full ? 4 : 2;
+                case "locks" -> content.path("locks").size();
+                case "travel" -> "ZERO".equals(content.path("sameLocation").textValue()) ? 4 : 2;
+                default -> -1;
+            };
+            content.putObject("coverage").put("complete", true).put("members", members);
+        }
+        return content;
     }
 
     // ------------------------------------------------------------------ bundle contents (SYNTHETIC_TEST_ONLY)
