@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | A | 5D-2 正式結案（PASS／CLOSED，保留兩項限制） | `59bc381` |
 | B | Stage 05 投影缺口：已完成 Task 的時間窗、C2 動線取值 | `8ede225` |
-| C／D | 版本化合成來源提供者、共同讀視圖（兩輪讀取） | `162c2d4` |
+| C／D | 版本化合成來源提供者、共同讀視圖（兩輪讀取） | `162c2d4`，另有修正 Commit：wire 識別字只允許 `[A-Za-z0-9_.:-]` |
 | E | 904400501 離線整合測試與本文件 | 本文件所在 Commit |
 
 ## 2. B：投影缺口的修正（只限 SYNTHETIC_TEST_ONLY）
@@ -100,7 +100,7 @@
 | Task 702 | `IN_PROGRESS`，Oracle 時間窗 [1020,6300]，`ACTUAL [1200,1800)`（Offering 313） |
 | 其餘排程輸入 | Visit release 300／deadline 7200；位置 L1 觀測 360；Offering 4；容量 2；動線 60／70（C2 最大值）；先後邊 701→702 END→START 60；鎖 0；candidates 0（P01 已沒有 PENDING Task） |
 | 三種 hash | `baselineResultHash`＝hash(assignments)，`snapshotHash`、`inputHash` 都獨立重算比對；revision hash＝hash(revisionVector) |
-| Solver（需要 `scheduler.dynamic.python`） | `NO_REMAINING_TASKS / NOT_PUBLISHED`。`DynamicReplanFlow` 只有在 Java verifier 依事實重新檢查空的 assignment 集合之後，才會接受這個結果 |
+| Solver（需要 `scheduler.dynamic.python`） | `CANDIDATE_READY / PASSED / NOT_PUBLISHED`：702 的 ACTUAL 是固定占用，所以 CP-SAT 會實際執行；唯一可行解是 702 留在 [1200,1800)，經 Java 獨立驗算後才接受 |
 
 拒絕情況（全部是自動測試）：
 
@@ -126,13 +126,13 @@
 2. 正向完整草稿用的是**待核定**的觀測效期 R2。依已核定的 R1，08:22 的擷取會被正確拒絕。
 3. 真實 JDBC 完整快照驗收（§8）還沒做。
 4. 一致性只到「跨來源兩輪讀取＋Oracle 單一唯讀交易」，沒有同一 SCN。若契約要求同一 Oracle 讀視圖，就需要 Option 2。
-5. P01 範圍內沒有剩餘 PENDING Task，所以 Solver 只能證明 `NO_REMAINING_TASKS`，無法產生 `CANDIDATE_READY / PASSED`。P02 無法納入，因為 704 是 `SKIPPED`、沒有時間窗，也沒有終止證據（規格未定義）。
+5. P01 範圍內沒有剩餘 PENDING Task，Solver 只能驗證「保留 702 的 ACTUAL」，沒有可重排的 Task。P02 無法納入，因為 704 是 `SKIPPED`、沒有時間窗，也沒有終止證據（規格未定義）。
 
 ## 7. 待核定（開發者）
 
 - [ ] `OBS-SYN-501-R2-PROPOSED`：觀測效期 1800 秒（或改用其他擷取時間）。
 - [ ] `EndedTaskWindow.SYNTHETIC_VERIFIED_HISTORY`：已完成 Task 以已驗證的實際區間作為契約要求的時間窗。
-- [ ] P02 的 704 `SKIPPED`：是否補合成終止證據（state、occurredAt、reason、sourceRef）與時間窗政策，讓 P02 703 能形成 `CANDIDATE_READY` 情境。
+- [ ] P02 的 704 `SKIPPED`：是否補合成終止證據（state、occurredAt、reason、sourceRef）與時間窗政策，讓 P02 703 成為可重排的 Task。
 - [ ] BASELINE 範圍投影：P01 範圍內略過 703 的 baseline 時段（目前會計數並回報）。
 
 ## 8. 下一輪真實 JDBC 完整快照驗收的條件

@@ -132,6 +132,10 @@ class SyntheticSnapshot501IntegrationTest {
             assertEquals(vector.path(row.path("kind").textValue()), row.path("revision"));
             assertTrue(row.path("contentHash").textValue().matches("[0-9a-f]{64}"));
             assertTrue(row.path("validFromSec").intValue() <= 1320 && 1320 < row.path("validUntilSec").intValue());
+            // The Python dynamic contract's identifier rule (dynamic_contract.py ID).
+            for (String field : List.of("sourceRef", "revocationRef", "revision")) {
+                assertTrue(row.path(field).textValue().matches("[A-Za-z0-9_.:-]{1,128}"), field + " " + row.path(field));
+            }
         }
         assertEquals(1440, source(facts, "executions").path("validUntilSec").intValue(), "proof ends with the estimate");
 
@@ -181,14 +185,27 @@ class SyntheticSnapshot501IntegrationTest {
         var adapter = PythonSubprocessSolverAdapter.isolatedScript(
                 Path.of(System.getProperty("scheduler.dynamic.python")), Path.of("../scheduler-offline"),
                 Path.of("dynamic_replan.py"), null, new PythonSubprocessSolverAdapter.Limits(512_000, 512_000, 32_000));
+        try {
+            // Diagnostic copy of the exact request bytes (SYNTHETIC only, no patient identifier) under target/.
+            var dump = Path.of("target", "06d2-offline", "syn501-request.json");
+            java.nio.file.Files.createDirectories(dump.getParent());
+            java.nio.file.Files.write(dump, snapshot.prepared());
+        } catch (java.io.IOException ignored) {
+            // diagnostics only
+        }
         var result = new DynamicReplanFlow(adapter).solve(snapshot.prepared(), assembler.live(snapshot), Duration.ofSeconds(12));
         System.out.println("SYN501_SOLVE|" + result.outcome() + "|" + result.solverStatus() + "|" + result.javaValidation()
                 + "|" + result.publicationStatus() + "|" + result.terminationReason());
-        // P01 has no PENDING task left (701 completed, 702 running): the contract answer is NO_REMAINING_TASKS, which
-        // DynamicReplanFlow accepts only after the Java verifier re-checks the empty assignment set against the facts.
-        assertEquals("NO_REMAINING_TASKS", result.outcome());
+        // P01 has no PENDING task left, but 702's ACTUAL occupancy is a fixed slot, so dynamic_replan.py runs CP-SAT
+        // (it answers NO_REMAINING_TASKS only when there are neither candidates nor fixed slots). The only feasible
+        // plan keeps 702 where it is; DynamicReplanFlow accepts it only after the Java verifier re-checks it.
+        assertEquals("CANDIDATE_READY", result.outcome());
+        assertEquals("PASSED", result.javaValidation());
         assertEquals("NOT_PUBLISHED", result.publicationStatus());
-        assertTrue(result.assignments().isEmpty());
+        assertEquals(1, result.assignments().size());
+        var kept = result.assignments().get(0);
+        assertEquals(List.of(FOLLOW_TASK, "904400313", "ACTUAL"), List.of(kept.taskId(), kept.offeringId(), kept.lockKind()));
+        assertEquals(List.of(1200, 1800), List.of(kept.startSec(), kept.endSec()));
     }
 
     // ------------------------------------------------------------------ refusals

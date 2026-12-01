@@ -268,7 +268,7 @@ public final class SyntheticSnapshotAssembler {
                 authority, true, config.scope(), digest, dependencies,
                 new Coverage(token.sourceRef(), token.revision(), true, count),
                 new Lifecycle(lifecycleRef(token), token.issueSeq() + "." + token.revocationGeneration(), null),
-                token.sourceRef(), token.sourceRef() + "#approval");
+                token.sourceRef(), token.sourceRef() + ":approval");
     }
 
     /** The 06D-6B demand gate, built only from the current demands token's content. */
@@ -478,8 +478,9 @@ public final class SyntheticSnapshotAssembler {
                 && "SELECTED".equals(task.path("selectionDecision").textValue());
     }
 
+    /** A wire identifier: the Python contract allows only {@code [A-Za-z0-9_.:-]{1,128}}. */
     private static String lifecycleRef(Token token) {
-        return token.sourceRef() + "#revocation-g" + token.revocationGeneration();
+        return token.sourceRef() + ":revocation-g" + token.revocationGeneration();
     }
 
     private static int seconds(Instant from, Instant to) {
