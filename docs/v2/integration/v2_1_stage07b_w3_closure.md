@@ -1,5 +1,7 @@
 # V2.1 Stage 07B W3｜Plan-Store API 真實 HTTP/TCP 實機整合結案（2026-12-01）
 
+> 名稱：本文件的「W3」指 **W3-HTTP**（HTTP/TCP Oracle 實機整合驗收），**不是**設計審查第 8 節原規劃的 W3（P5／P6 重排 API）；後者尚未開始。見 `v2_1_stage07b_api_wiring_design_review.md` 第 8 節表後的名稱說明。
+
 判定：**開發環境 Oracle 真實 HTTP/TCP 實機整合 PASS**。
 
 範圍：只有 Oracle 測試 Schema `HEALTH_CHECK_TEST` 的合成場次 **904400506**；W3 依授權只執行一次（2026-12-01 12:22–12:23，Asia/Taipei），沒有重跑。本文件只是結案摘要，不含密碼、憑證、Cookie、CSRF Token、私人日誌、備份檔、資料庫識別碼或本機路徑；原始日誌與驗收證據保留在本機的驗收資料夾，不提交 GitHub，也沒有覆蓋或清理。
@@ -95,5 +97,5 @@ Execution 與 Event 的操作者都是 `v2-api:<寫入測試帳號>`；Event 都
 ## 7. 尚未完成
 
 - 正式 OraclePlanStore Spring Bean 未啟用；Stage 07A 獨立環境要求仍未完成。
-- 原設計 §8 的 P5／P6 重排 API（需 D01 核定與 Supplement 來源核定）尚未開始。
+- 重排 API 階段（設計審查 §8 原規劃的 W3：P5／P6 重排 API；需 D01 核定與 Supplement 來源核定）尚未開始。
 - 06D-2、06B、5D-2 維持 BLOCKED。PR #18 維持 Open，不 Merge。

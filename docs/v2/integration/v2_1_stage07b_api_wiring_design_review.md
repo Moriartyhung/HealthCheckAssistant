@@ -166,9 +166,16 @@
 | W0 | 本設計審查 | — | — | 使用者核定決策 D-1～D-11 |
 | W1 | 實作設定類別、P1–P4 Controller、錯誤對應；Bean 條件測試；以 H2 測試 Controller；預設不啟用 | 離線 | W0 核定 | 完整回歸 0 失敗；預設與展示模式的 Bean 清單不變；100 人展示回歸通過 |
 | W2 | 以 HTTP 呼叫 P1–P4 的實機整合測試 | 隔離測試：`HEALTH_CHECK_TEST`，新的合成場次（例如 904400504），只用 Writer | W1 通過；新 fixture 與備份另行授權 | 冪等、版本衝突、並行、時間、錯誤對應、重啟讀回全部 PASS；寫入範圍外差異 0 |
-| W3 | P5／P6 重排 API | 隔離測試 | D01 核定、Supplement 來源核定 | 重排保留已執行時段，Java 驗算通過，資料標示 `SYNTHETIC／NOT_PUBLISHED` |
+| W3 | P5／P6 重排 API（**未開始**；下稱「重排 API 階段」，見表後說明） | 隔離測試 | D01 核定、Supplement 來源核定 | 重排保留已執行時段，Java 驗算通過，資料標示 `SYNTHETIC／NOT_PUBLISHED` |
 | W4 | Stage 07A 正式驗收 | 獨立 Instance／PDB | 環境核准 | 原設計 §8 的全部條件 |
 | W5 | 正式切換 | 正式環境 | 06B 解除、正式身分、正式 Owner 程式修改、DBA 核准、V1 停用計畫 | 另訂 |
+
+**名稱說明（2026-12-01 補註）**：實際執行時，W2 之後先插入一個真實 HTTP/TCP 測試階段，文件與 commit 中稱為「W3」或「W3-B」。為避免混淆，之後一律這樣稱呼：
+
+- **W3-HTTP**：Stage 07B W3 HTTP/TCP Oracle 實機整合驗收，**已完成**（2026-12-01，PASS，只限合成場次 904400506），見 `v2_1_stage07b_w3_closure.md`。
+- **重排 API 階段**：本表原本的 W3（P5／P6 重排 API），**尚未開始**，進入條件不變。W3-HTTP 通過不代表重排 API 已完成。
+
+本表不重新編號。
 
 ## 9. 需要你決定的架構選項
 
@@ -224,11 +231,11 @@
 | --- | --- | --- | --- |
 | W1 | P1–P4 API、設定、錯誤對應（預設不啟用） | 離線 PASS | commit `845c92e` |
 | W2 | 寫入授權與隔離；MockMvc＋Oracle 實機整合（904400504） | **開發環境 MockMvc＋Oracle 實機整合 PASS** | `v2_1_stage07b_w2_closure.md` |
-| W3（HTTP/TCP） | 真實 TCP 監聽（內嵌 Tomcat、`127.0.0.1`）＋Oracle 實機整合（904400506） | **開發環境 Oracle 真實 HTTP/TCP 實機整合 PASS** | `v2_1_stage07b_w3_http_tcp_design.md`、`v2_1_stage07b_w3_closure.md` |
-| 第 8 節 W3（P5／P6 重排 API） | 重排 | 未開始；進入條件不變（D01、Supplement 來源核定） | — |
+| W3-HTTP（W3 HTTP/TCP 實機整合驗收） | 真實 TCP 監聽（內嵌 Tomcat、`127.0.0.1`）＋Oracle 實機整合（904400506） | **開發環境 Oracle 真實 HTTP/TCP 實機整合 PASS** | `v2_1_stage07b_w3_http_tcp_design.md`、`v2_1_stage07b_w3_closure.md` |
+| 重排 API 階段（第 8 節原 W3：P5／P6 重排 API） | 重排 | **未開始**；進入條件不變（D01、Supplement 來源核定） | — |
 | W4 | Stage 07A 正式驗收（獨立 Instance／PDB） | 未開始 | — |
 | W5 | 正式切換 | 未開始 | — |
 
-說明：實際執行時，W2 之後先插入「真實 HTTP/TCP 測試」，沿用 W3 名稱；第 8 節原本的 W3（P5／P6 重排）尚未進行，不因此視為完成。
+說明：名稱區分見第 8 節表後的「名稱說明」。W3-HTTP 已完成；重排 API 階段尚未進行，不因 W3-HTTP 通過而視為完成。
 
-W3（HTTP/TCP）的限制：伺服器內嵌於測試 JVM（不是獨立 jar 程序）；只用本機 loopback HTTP、未使用 TLS；實際寫入只限 904400506。正式 OraclePlanStore Spring Bean 仍未啟用。06D-2、06B、5D-2 維持 BLOCKED；PR #18 維持 Open、不 Merge。
+W3-HTTP 的驗收邊界：伺服器內嵌於測試 JVM（不是獨立 jar 程序）；只用本機 loopback HTTP、未使用 TLS；實際寫入只限 904400506；Plan `W3B-V1` 由測試以 Writer 直接啟用，不經 HTTP。正式 OraclePlanStore Spring Bean 仍未啟用。06D-2、06B、5D-2 維持 BLOCKED；PR #18 維持 Open、不 Merge。

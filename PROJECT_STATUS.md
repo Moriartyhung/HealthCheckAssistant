@@ -5,8 +5,8 @@
 ## 目前進度：V2.1 Stage 07B Plan-Store API（開發環境 Oracle 實機整合）
 
 - W1 離線 PASS；W2 開發環境 MockMvc＋Oracle 實機整合 PASS（合成場次 904400504）。 [W2 結案](docs/v2/integration/v2_1_stage07b_w2_closure.md)
-- **W3 開發環境 Oracle 真實 HTTP/TCP 實機整合 PASS**：內嵌 Tomcat 在 `127.0.0.1` 實際監聽，真實 HTTP 用戶端經網路堆疊呼叫，寫入 Oracle `HEALTH_CHECK_TEST` 合成場次 904400506；6 項全部通過，寫入範圍外差異 0，V1、其他場次、Writer 權限、備份都不變。 [W3 結案](docs/v2/integration/v2_1_stage07b_w3_closure.md)
-- 限制：伺服器內嵌於測試 JVM（非獨立 jar 程序）；只用本機 loopback HTTP、未使用 TLS；實際範圍只限 904400506。
+- **W3-HTTP 開發環境 Oracle 真實 HTTP/TCP 實機整合 PASS**（這個 W3 是 HTTP/TCP 實機整合驗收；設計審查原規劃的 P5／P6 重排 API 尚未開始）：內嵌 Tomcat 在 `127.0.0.1` 實際監聽，真實 HTTP 用戶端經網路堆疊呼叫，寫入 Oracle `HEALTH_CHECK_TEST` 合成場次 904400506；6 項全部通過，寫入範圍外差異 0，V1、其他場次、Writer 權限、備份都不變。 [W3 結案](docs/v2/integration/v2_1_stage07b_w3_closure.md)
+- 驗收邊界：伺服器內嵌於測試 JVM（非獨立 jar 程序）；只用本機 loopback HTTP、未使用 TLS；實際範圍只限 904400506；Plan `W3B-V1` 由測試以 Writer 直接啟用，不經 HTTP。
 - 正式 OraclePlanStore Spring Bean 未啟用；Stage 07A 正式驗收（獨立 Instance／PDB）未完成；06D-2、06B、5D-2 維持 BLOCKED；PR #18 維持 Open、不 Merge。 [設計審查與進度](docs/v2/integration/v2_1_stage07b_api_wiring_design_review.md)
 
 更新：2026-11-20（Asia/Taipei）

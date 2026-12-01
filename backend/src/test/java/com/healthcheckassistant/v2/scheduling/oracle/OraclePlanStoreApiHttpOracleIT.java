@@ -30,8 +30,17 @@ import static com.healthcheckassistant.v2.scheduling.oracle.PlanStoreHttpClient.
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Stage 07B W3 — PREPARED, NOT RUN. The plan-store API over a <b>real TCP listener</b> on {@code 127.0.0.1} (embedded
- * Tomcat, OS-chosen port) and a real HTTP client socket, against Oracle {@code HEALTH_CHECK_TEST}. Not MockMvc.
+ * Stage 07B W3 (real HTTP/TCP Oracle integration acceptance) — RUN ONCE, PASSED. The plan-store API over a <b>real TCP
+ * listener</b> on {@code 127.0.0.1} (embedded Tomcat, OS-chosen port) and a real HTTP client socket, against Oracle
+ * {@code HEALTH_CHECK_TEST}. Not MockMvc.
+ *
+ * <p>Status: run once on 2026-12-01 (Asia/Taipei) at commit {@code 42d6211} against session {@value #SESSION}: 6 tests,
+ * 6 passed, 0 skipped; nothing outside the write set changed. Do not rerun on 904400506: its state is now STATE_REV 5 and
+ * the preflight requires STATE_REV 0, so a rerun needs a new synthetic session and a new authorisation. Results and
+ * acceptance limits (server embedded in this test JVM, not a separate jar process; loopback HTTP without TLS; scope
+ * limited to 904400506; plan {@code W3B-V1} activated directly through the writer, not over HTTP):
+ * {@code docs/v2/integration/v2_1_stage07b_w3_closure.md}. This W3 is not the P5/P6 re-plan API of the Stage 07B design
+ * review section 8, which has not started.</p>
  *
  * <p>Runs only with {@code -Dhc.planstore.http-it=W3-904400506}. Writes only through {@code HC_SCHED_TEST_RW} and only
  * into synthetic session {@value #SESSION}, which must be created (separately authorised) before the run: code
