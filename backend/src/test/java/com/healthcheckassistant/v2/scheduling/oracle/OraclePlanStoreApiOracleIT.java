@@ -40,8 +40,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * Stage 07B W2 — PREPARED, NOT RUN. HTTP-level test of the W1 plan-store API against Oracle {@code HEALTH_CHECK_TEST},
- * through the real application context and security filter chains (MockMvc, no network listener).
+ * Stage 07B W2 (MockMvc + Oracle integration) — RUN ONCE, PASSED. HTTP-level test of the W1 plan-store API against
+ * Oracle {@code HEALTH_CHECK_TEST}, through the real application context and security filter chains (MockMvc, no network
+ * listener).
+ *
+ * <p>Status: run once on 2026-11-29 (Asia/Taipei) at commit {@code f7d030f} against session {@value #SESSION}: 5 tests
+ * (H1-H12), 5 passed, 0 skipped; nothing outside the write set changed. Do not rerun on 904400504: it has been written
+ * (STATE_REV 5), so a rerun needs a new synthetic session and a new authorisation. Not a TCP-port test; the real
+ * HTTP/TCP run is {@link OraclePlanStoreApiHttpOracleIT}. Closure: {@code docs/v2/integration/v2_1_stage07b_w2_closure.md}.</p>
  *
  * <p>Runs only with {@code -Dhc.planstore.api-it=W2-904400504}. Writes only through {@code HC_SCHED_TEST_RW} and only into
  * synthetic session {@value #SESSION}. Requires the W2 write-authorization chain ({@value #WRITE_CHAIN}); without it the
@@ -51,7 +57,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * schema allow-list ({@code HEALTH_CHECK_TEST} only) and the writer account name must all match; after connecting, the
  * database id ({@value #DBID}, the isolated test database), {@code SESSION_USER}, {@code CURRENT_SCHEMA}, {@code ISDBA},
  * roles and grants must match too. Any mismatch stops before the first write. The DBID only identifies which database
- * this is; access is controlled by the writer account and its grants.</p> Identities come from the runner's process environment (generated per run, never
+ * this is; access is controlled by the writer account and its grants. Identities come from the runner's process environment (generated per run, never
  * logged): {@code V2_TEST_*} is the read-only account, {@code V2_EXECUTION_TEST_*} the write account. No cleanup.</p>
  */
 @Tag("oracle-it")

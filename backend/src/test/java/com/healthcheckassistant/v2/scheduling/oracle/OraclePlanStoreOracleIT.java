@@ -33,7 +33,13 @@ import static com.healthcheckassistant.v2.scheduling.oracle.OraclePlanStoreItGua
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Oracle acceptance of {@link OraclePlanStore} on the synthetic session {@code 904400503}. <b>NOT RUN</b> so far.
+ * Oracle development-environment integration of {@link OraclePlanStore} on the synthetic session {@code 904400503}.
+ *
+ * <p>Status: run once (R1, 2026-11-28 22:49 Asia/Taipei, commit {@code 60d4a8f}): #1-#7 passed, #8-#11 failed because of
+ * two defects in this IT, not in {@link OraclePlanStore}; the failures are kept as recorded. #8-#11 were then run by
+ * {@link OraclePlanStoreContinuationOracleIT} (R2) and passed, so the 11 cases passed cumulatively, not 11/11 in one run.
+ * Do not rerun: 904400503 has been written (STATE_REV 12). This is not the Stage 07A formal acceptance, which still needs
+ * an independent instance or PDB. Closure: {@code docs/v2/integration/v2_1_stage07a_oracle_recipient_migration_acceptance.md}.</p>
  *
  * <p>Disabled unless {@code -Dhc.planstore.oracle-it=scheduler-oracle-test}; the name ends in {@code IT}, so the normal
  * {@code mvn test} never selects it either. It connects only as the dedicated writer {@code HC_SCHED_TEST_RW} through

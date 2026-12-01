@@ -41,6 +41,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * cases shared a cached revision). This class runs only those four cases, again on 904400503, with the defects fixed:
  * each case reads {@code STATE_REV} from Oracle when it starts and uses its own task.
  *
+ * <p>Status: run once (R2, 2026-11-28 23:30 Asia/Taipei, commit {@code 76cbdcf}): #8-#11 all passed. Do not rerun: the
+ * R1 history it requires (STATE_REV 5) no longer exists (904400503 is at STATE_REV 12). Closure:
+ * {@code docs/v2/integration/v2_1_stage07a_oracle_recipient_migration_acceptance.md}.</p>
+ *
  * <p><b>Two switches</b>, both required: {@code -Dhc.planstore.oracle-it=scheduler-oracle-test} and
  * {@code -Dhc.planstore.oracle-it.continue=R1-904400503-711-712}. Writer {@code HC_SCHED_TEST_RW} only. Before any write
  * the exact R1 history is checked (only 711 and 712 completed, lawfully; IT-V1 the only plan; STATE_REV 5); before
