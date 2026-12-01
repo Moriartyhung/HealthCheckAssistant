@@ -2,6 +2,8 @@
 
 **`STAGE_06D5D2_PENDING_WRITE_APPROVAL`**
 
+> **2026-12-01 狀態更新：5D-2＝PASS／CLOSED。** 本文件的原 SQL（`60f6f013…`）保留未執行；實際以路徑 2 的 R2 候選 SQL（`afccbd1d…`）在 `HEALTH_CHECK_TEST` 執行並驗收，使用者於 2026-12-01 14:03（Asia/Taipei）正式核准解除 5D-2 BLOCKED。見 `v2_1_stage06d5d2_r2_closure.md`。以下為 2026-11-24 當時原文。
+
 2026-11-24（Asia/Taipei）。在 `D:\HealthCheckAssistant_V1_Latest\v2-local-review` 確認分支為 `review/v2.1-scheduler-demo`，起始 HEAD 為 `83b6106036f4902154e558d591dbdec9acdef92b`，祖先檢查通過，起始工作樹乾淨。Stage 06D-5D-1 為 `STAGE_06D5D1_DATA_AUDITED`。Stage 06D-5D、06D-2 與 06B 維持 `BLOCKED`。 [5D-1 實機查核](v2_1_stage06d5d1_synthetic_data_readiness.md) · [5D 審核](v2_1_stage06d5d_execution_event_live_integration.md) · [06D-2](v2_1_stage06d2_oracle_test_integration.md) · [06B](v2_1_stage06b_oracle_readonly_verification.md)
 
 ## 待人工核准的範圍

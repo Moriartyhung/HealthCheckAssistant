@@ -1,5 +1,7 @@
 # Stage 06D-5D-3｜隔離合成測試環境可行性與驗收方案
 
+> **2026-12-01 狀態更新**：使用者選擇方案 A 的變體（路徑 2：沿用 `HEALTH_CHECK_TEST`，以場次範圍檢查取代全表空白）。本文件的六項恢復門檻已全部完成，使用者於 2026-12-01 14:03（Asia/Taipei）正式核准解除 5D-2 BLOCKED（PASS／CLOSED）。方案 B（獨立環境）未執行，列為保留限制。見 `v2_1_stage06d5d2_r2_closure.md`。
+
 2026-11-24（Asia/Taipei）。分支 `review/v2.1-scheduler-demo`，起始 HEAD `3deb9ad220e469eb7b43e27b1add5f5bf0755991`，起始工作樹乾淨。Stage 06D-5D-2、06D-2 與 06B 維持 `BLOCKED`。本階段只記錄方案及驗收門檻。 [5D-2 待執行交易](v2_1_stage06d5d2_synthetic_write_validation.md) · [06D-2](v2_1_stage06d2_oracle_test_integration.md) · [06B](v2_1_stage06b_oracle_readonly_verification.md)
 
 ## 契約與既有證據

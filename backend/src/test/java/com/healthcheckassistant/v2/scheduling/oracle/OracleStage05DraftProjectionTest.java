@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineEvidenceSnapshotValidator.Mode;
 import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractException;
+import com.healthcheckassistant.v2.scheduling.oracle.OracleStage05DraftProjection.EndedTaskWindow;
 import com.healthcheckassistant.v2.scheduling.oracle.OracleStage05DraftProjection.Supplement;
+import com.healthcheckassistant.v2.scheduling.oracle.OracleStage05DraftProjection.TravelSelection;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -216,6 +218,146 @@ class OracleStage05DraftProjectionTest {
         badRequired.tasks.get(1).put("REQUIRED", "MAYBE");
         assertRefused("INPUT_INVALID", "TASK_REQUIRED_INVALID", () -> OracleStage05DraftProjection.project(
                 facts(badRequired), demand, supplement(badRequired, s -> {})));
+    }
+
+    // --- 06D-2 B: SYNTHETIC_TEST_ONLY policies -------------------------------------------------------------------
+
+    @Test void syntheticMaxTravelSelectsTheMaximumOfTheApprovedRangeOnlyWhenEnabled() throws IOException {
+        var range = new OracleExecutionDemandWiringTest.Fixture();
+        range.travel.set(0, range.edge("81", "82", 5, 9));
+        // Default (formal) supplement: a range is still an unresolved policy.
+        reject(range, s -> {}, "POLICY_UNRESOLVED", "TRAVEL_SELECTION_UNRESOLVED");
+        rejectWith(range, with(supplement(range, s -> {}), TravelSelection.NONE, EndedTaskWindow.REQUIRED),
+                "POLICY_UNRESOLVED", "TRAVEL_SELECTION_UNRESOLVED");
+
+        var request = OracleStage05DraftProjection.project(facts(range), reconciled(range),
+                with(supplement(range, s -> {}), TravelSelection.SYNTHETIC_MAX, EndedTaskWindow.REQUIRED));
+        var edges = request.at("/payload/facts/travelEdges");
+        assertEquals(2, edges.size());
+        assertEquals(9, edges.get(0).path("selectedSec").intValue(), "C2: the maximum of the approved range");
+        assertEquals(13, edges.get(1).path("selectedSec").intValue(), "an exact edge keeps its single value");
+        assertNotNull(OracleStage05DraftProjection.prepare(request));
+
+        var inverted = new OracleExecutionDemandWiringTest.Fixture();
+        inverted.travel.set(0, inverted.edge("81", "82", 9, 5));
+        rejectWith(inverted, with(supplement(inverted, s -> {}), TravelSelection.SYNTHETIC_MAX, EndedTaskWindow.REQUIRED),
+                "INPUT_INVALID", "TRAVEL_EDGE_INVALID");
+        var negative = new OracleExecutionDemandWiringTest.Fixture();
+        negative.travel.set(0, negative.edge("81", "82", -1, 5));
+        rejectWith(negative, with(supplement(negative, s -> {}), TravelSelection.SYNTHETIC_MAX, EndedTaskWindow.REQUIRED),
+                "INPUT_INVALID", "TRAVEL_EDGE_INVALID");
+
+        // The policy never makes a FORMAL draft acceptable.
+        var formal = new OracleExecutionDemandWiringTest.Fixture();
+        formal.travel.set(0, formal.edge("81", "82", 5, 9));
+        var formalSupplement = with(supplement(formal, s -> ((ObjectNode) s.at("/payload/facts")).put("dataClass", "FORMAL")),
+                TravelSelection.SYNTHETIC_MAX, EndedTaskWindow.REQUIRED);
+        assertThrows(SchedulerContractException.class, () -> OracleStage05DraftProjection.project(
+                facts(formal), reconciled(formal), formalSupplement));
+    }
+
+    @Test void aCompletedTaskWithVerifiedHistoryUsesItsActualIntervalOnlyUnderTheSyntheticPolicy() throws IOException {
+        var f = completedFirst();
+        var execution = f.gated().read(f.principal, SESSION, Mode.SYNTHETIC);
+
+        // Strict default: the completed task has no Oracle window, so the draft stays incomplete.
+        var strict = assertThrows(SchedulerContractException.class,
+                () -> OracleStage05DraftProjection.project(execution, supplement(f, s -> {})));
+        assertEquals("TASK_EVIDENCE_MISSING", strict.code());
+
+        var request = OracleStage05DraftProjection.project(execution,
+                with(supplement(f, s -> {}), TravelSelection.NONE, EndedTaskWindow.SYNTHETIC_VERIFIED_HISTORY));
+        var first = task(request, FIRST);
+        assertEquals("COMPLETED", first.path("status").textValue());
+        assertEquals(20, first.path("earliestSec").intValue());
+        assertEquals(35, first.path("latestEndSec").intValue());
+        var second = task(request, SECOND);
+        assertEquals(42, second.path("earliestSec").intValue(), "PENDING keeps its Oracle window");
+        assertEquals(175, second.path("latestEndSec").intValue());
+        assertEquals(0, request.at("/payload/facts/fixedOccupancies").size());
+        assertEquals(35, observation(request, FIRST).path("actualEndSec").intValue());
+        assertNotNull(OracleStage05DraftProjection.prepare(request));
+
+        // The Facts-only path has no verified history: the flag cannot fill the window there.
+        var facts = execution.facts();
+        var demand = reconciled(f);
+        assertRefused("DATA_INCOMPLETE", "TASK_EVIDENCE_MISSING", () -> OracleStage05DraftProjection.project(facts,
+                demand, with(supplement(f, s -> {}), TravelSelection.NONE, EndedTaskWindow.SYNTHETIC_VERIFIED_HISTORY)));
+    }
+
+    @Test void theEndedTaskPolicyNeverRelaxesPendingOrInProgressTasksOrOverridesAnOracleWindow() throws IOException {
+        var policy = (java.util.function.Function<OracleExecutionDemandWiringTest.Fixture, Supplement>) fx -> {
+            try {
+                return with(supplement(fx, s -> {}), TravelSelection.NONE, EndedTaskWindow.SYNTHETIC_VERIFIED_HISTORY);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        };
+
+        var pending = new OracleExecutionDemandWiringTest.Fixture();
+        pending.window(1, null, null);
+        pending.pin();
+        var pendingRead = pending.gated().read(pending.principal, SESSION, Mode.SYNTHETIC);
+        assertRefused("DATA_INCOMPLETE", "TASK_EVIDENCE_MISSING",
+                () -> OracleStage05DraftProjection.project(pendingRead, policy.apply(pending)));
+
+        var running = new OracleExecutionDemandWiringTest.Fixture();
+        running.window(0, null, null);
+        running.pin();
+        var runningRead = running.gated().read(running.principal, SESSION, Mode.SYNTHETIC);
+        assertRefused("DATA_INCOMPLETE", "TASK_EVIDENCE_MISSING",
+                () -> OracleStage05DraftProjection.project(runningRead, policy.apply(running)));
+
+        var windowed = completedFirst();
+        windowed.window(0, time(2), time(60));
+        windowed.pin();
+        var windowedRead = windowed.gated().read(windowed.principal, SESSION, Mode.SYNTHETIC);
+        var request = OracleStage05DraftProjection.project(windowedRead, policy.apply(windowed));
+        assertEquals(2, task(request, FIRST).path("earliestSec").intValue(), "an Oracle window always wins");
+        assertEquals(60, task(request, FIRST).path("latestEndSec").intValue());
+    }
+
+    @Test void aCompletedTaskWithoutCorroboratedHistoryIsRefusedBeforeAnyWindowIsDerived() throws IOException {
+        var f = completedFirst();
+        f.events.removeIf(row -> "TASK_COMPLETED".equals(row.get("EVENT_TYPE")));
+        f.pin();
+        var failure = assertThrows(SchedulerContractException.class,
+                () -> f.gated().read(f.principal, SESSION, Mode.SYNTHETIC));
+        assertEquals("EXECUTION_HISTORY_MISSING", failure.code());
+    }
+
+    /** The fixture with FIRST completed in [20, 35): no Oracle window, verified attempt, events and COMPLETED_AT. */
+    private static OracleExecutionDemandWiringTest.Fixture completedFirst() {
+        var f = new OracleExecutionDemandWiringTest.Fixture();
+        var task = f.tasks.get(0);
+        task.put("STATUS", "COMPLETED");
+        task.put("COMPLETED_AT", time(35));
+        f.window(0, null, null);
+        var attempt = f.attempts.get(0);
+        attempt.put("STATUS", "COMPLETED");
+        attempt.put("ENDED_AT", time(35));
+        String attemptId = attempt.get("EXECUTION_ID").toString();
+        f.events.add(f.event("56", attemptId, FIRST, "TASK_COMPLETED", time(35), time(36)));
+        f.estimates.clear();
+        f.pin();
+        return f;
+    }
+
+    private static Supplement with(Supplement s, TravelSelection travel, EndedTaskWindow ended) {
+        return new Supplement(s.template(), s.rules(), s.availability(), s.baselineAssignments(), s.visitDueSec(),
+                travel, ended);
+    }
+
+    private static com.fasterxml.jackson.databind.JsonNode task(ObjectNode request, String id) {
+        for (var row : request.at("/payload/facts/tasks")) if (id.equals(row.path("taskId").textValue())) return row;
+        return fail("no task " + id);
+    }
+
+    private static com.fasterxml.jackson.databind.JsonNode observation(ObjectNode request, String id) {
+        for (var row : request.at("/payload/facts/observations/tasks")) {
+            if (id.equals(row.path("taskId").textValue())) return row;
+        }
+        return fail("no observation " + id);
     }
 
     // --- helpers -------------------------------------------------------------------------------------------------

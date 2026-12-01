@@ -9,11 +9,17 @@ import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
 import com.healthcheckassistant.v2.scheduling.contract.OfflineStrategyValidator;
 import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractException;
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
+import com.healthcheckassistant.v2.scheduling.persistence.InMemoryPlanStore;
+import com.healthcheckassistant.v2.scheduling.persistence.PlanStore;
 import com.healthcheckassistant.ws1.dto.RemainingExamResponse;
 import com.healthcheckassistant.ws1.dto.Ws1CheckResponse;
 import com.healthcheckassistant.ws2.dto.Ws2CompleteResponse;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -81,6 +87,10 @@ final class IntegratedDemoService {
     private final Map<String, Confirmation> confirmations = new LinkedHashMap<>();
     private String errorCode;
     private long observationRevision;
+    private final PlanStore store;
+    private final String scope;
+    /** Revision of {@link #store} this instance last wrote or restored; every write is checked against it. */
+    private long revision;
 
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker) {
         this(initialSolver, analysis, worker, false);
@@ -94,10 +104,65 @@ final class IntegratedDemoService {
 
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
                           IntegratedDemoFixture.Cohort size) {
+        this(initialSolver, analysis, worker, size, new InMemoryPlanStore());
+    }
+
+    /**
+     * {@code store} keeps the applied plan and completions; a new instance on the same store resumes from them.
+     * A verified candidate that was never applied, WS1 confirmation codes and an in-flight solve are not stored:
+     * after a restart the candidate must be solved again, WS1 repeated, and an owed replan retried.
+     */
+    IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
+                          IntegratedDemoFixture.Cohort size, PlanStore store) {
         this.fixture = new IntegratedDemoFixture(size);
         this.initialSolver = initialSolver;
         this.analysis = analysis;
         this.worker = worker;
+        this.store = store;
+        this.scope = "integrated-demo:" + size.name();
+        restore();
+    }
+
+    /** Rebuild the applied plan and completions from the store, refusing anything the fixture does not contain. */
+    private void restore() {
+        var state = store.load(scope);
+        revision = state.revision();
+        if (state.active() == null) {
+            if (!state.completed().isEmpty() || !state.inProgress().isEmpty())
+                throw new IllegalStateException("Stored execution without a plan");
+            return;
+        }
+        var plan = state.active();
+        for (var slot : plan.slots()) {
+            if (!fixture.initial.tasks().containsKey(slot.taskId())) throw new IllegalStateException("Stored plan has an unknown task");
+            fixture.station(new Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec())); // unknown offering throws
+        }
+        applied = new Plan(plan.runId(), plan.version(), plan.slots().stream()
+                .map(slot -> new Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec())).toList(),
+                plan.solverStatus());
+        for (var done : state.completed()) {
+            var slot = done.completion().slot();
+            if (!fixture.initial.tasks().containsKey(slot.taskId())) throw new IllegalStateException("Stored completion has an unknown task");
+            completions.put(done.taskId(), new Completion(new Slot(slot.taskId(), slot.offeringId(), slot.startSec(),
+                    slot.endSec()), done.completion().completedSec()));
+            usedCodes.add(done.completion().requestKey());
+        }
+        // An open start (stopped between WS2's start and completion) stays pending; repeating WS1/WS2 completes it.
+        observationRevision = completions.size();
+        if (completions.size() == fixture.selectedCount) {
+            status = Status.COMPLETE;
+        } else if (state.replanPending()) {
+            // The process stopped after a completion and before its replan was stored: guidance stays paused.
+            status = Status.REPLAN_FAILED;
+            errorCode = "REPLAN_INTERRUPTED";
+        } else {
+            status = Status.ACTIVE;
+        }
+    }
+
+    private PlanStore.Plan stored(Plan plan, String parent) {
+        return new PlanStore.Plan(plan.version(), parent, plan.runId(), plan.solverStatus(), "PASSED", plan.slots().stream()
+                .map(slot -> new PlanStore.Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec())).toList());
     }
 
     synchronized View view() {
@@ -199,7 +264,13 @@ final class IntegratedDemoService {
 
     synchronized View apply(String expected) {
         if (candidate == null || !candidate.version().equals(expected)) throw conflict("STALE_PLAN");
-        applied = candidate.plan();
+        var plan = candidate.plan();
+        try {
+            revision = store.activate(scope, stored(plan, applied == null ? null : applied.version()), revision);
+        } catch (PlanStore.Stale changed) {
+            throw conflict("STALE_PLAN");
+        }
+        applied = plan;
         candidate = null;
         status = Status.ACTIVE;
         return view();
@@ -250,6 +321,25 @@ final class IntegratedDemoService {
         // WS1 is a qualification check. WS2 simulates one completed occurrence on the verified timeline.
         int completedAt = fixture.cohort ? slot.endSec()
                 : Math.min(fixture.horizon, slot.endSec() + SIMULATED_OVERRUN_SEC);
+        // Write first: memory changes only after the store accepted both events. The synthetic demo has no device
+        // clock, so the start is simulated at the planned start and recorded as its own event (never as the plan).
+        var planned = new PlanStore.Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec());
+        String payload = patient + '|' + station + '|' + expectedVersion + '|' + slot.taskId();
+        var started = store.start(scope, new PlanStore.Start(slot.taskId(), planned, slot.startSec(), expectedVersion,
+                code + "#S", sha256("START|" + payload), "integrated-demo"), revision);
+        switch (started.outcome()) {
+            case APPLIED -> revision = started.revision();
+            case ALREADY_STARTED, REPLAYED -> { }
+            case KEY_REUSED -> throw conflict("CODE_ALREADY_USED");
+            default -> throw conflict("STALE_PLAN");
+        }
+        var written = store.complete(scope, new PlanStore.Completion(slot.taskId(), planned, completedAt, expectedVersion,
+                code, sha256("COMPLETE|" + payload), "integrated-demo"), revision);
+        switch (written.outcome()) {
+            case APPLIED -> revision = written.revision();
+            case REPLAYED, KEY_REUSED -> throw conflict("CODE_ALREADY_USED");
+            default -> throw conflict("STALE_PLAN");
+        }
         completions.put(slot.taskId(), new Completion(slot, completedAt));
         usedCodes.add(code);
         confirmations.remove(patient);
@@ -311,6 +401,15 @@ final class IntegratedDemoService {
         } finally {
             synchronized (this) {
                 if (activeReplan(baseline, revision)) {
+                    if (next != null) {
+                        try {
+                            this.revision = store.activate(scope, stored(next, baseline.version()), this.revision);
+                        } catch (RuntimeException rejected) {
+                            // Any store failure (stale revision, invalid plan, I/O) must not skip worker.finish().
+                            next = null;
+                            failure = "PERSISTENCE_CONFLICT";
+                        }
+                    }
                     if (next != null) applied = next;
                     status = next == null ? Status.REPLAN_FAILED : Status.ACTIVE;
                     errorCode = next == null ? failure : null;
@@ -363,6 +462,14 @@ final class IntegratedDemoService {
     }
 
     private static String version() { return "SYN-" + UUID.randomUUID(); }
+
+    private static String sha256(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
 
     private static V2ApiException conflict(String code) {
         return new V2ApiException(409, code, switch (code) {
