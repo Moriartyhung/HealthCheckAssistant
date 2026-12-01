@@ -215,3 +215,20 @@
 - 授權進入 W1（離線實作）；重新排程、QUEUED、取消、略過、報到不在 W1 範圍。
 
 06D-2、06B、5D-2 維持 BLOCKED。
+
+## 12. 執行進度（2026-12-01 更新）
+
+第 8 節的分階段方案依授權逐步執行；第 10 節是設計當時（2026-11-29）的狀態，保留不改。實際進度如下：
+
+| 階段 | 內容 | 狀態 | 紀錄 |
+| --- | --- | --- | --- |
+| W1 | P1–P4 API、設定、錯誤對應（預設不啟用） | 離線 PASS | commit `845c92e` |
+| W2 | 寫入授權與隔離；MockMvc＋Oracle 實機整合（904400504） | **開發環境 MockMvc＋Oracle 實機整合 PASS** | `v2_1_stage07b_w2_closure.md` |
+| W3（HTTP/TCP） | 真實 TCP 監聽（內嵌 Tomcat、`127.0.0.1`）＋Oracle 實機整合（904400506） | **開發環境 Oracle 真實 HTTP/TCP 實機整合 PASS** | `v2_1_stage07b_w3_http_tcp_design.md`、`v2_1_stage07b_w3_closure.md` |
+| 第 8 節 W3（P5／P6 重排 API） | 重排 | 未開始；進入條件不變（D01、Supplement 來源核定） | — |
+| W4 | Stage 07A 正式驗收（獨立 Instance／PDB） | 未開始 | — |
+| W5 | 正式切換 | 未開始 | — |
+
+說明：實際執行時，W2 之後先插入「真實 HTTP/TCP 測試」，沿用 W3 名稱；第 8 節原本的 W3（P5／P6 重排）尚未進行，不因此視為完成。
+
+W3（HTTP/TCP）的限制：伺服器內嵌於測試 JVM（不是獨立 jar 程序）；只用本機 loopback HTTP、未使用 TLS；實際寫入只限 904400506。正式 OraclePlanStore Spring Bean 仍未啟用。06D-2、06B、5D-2 維持 BLOCKED；PR #18 維持 Open、不 Merge。

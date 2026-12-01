@@ -2,6 +2,8 @@
 
 依據：W1 離線 PASS；W2 開發環境 MockMvc＋Oracle 實機整合 PASS（904400504，見 `v2_1_stage07b_w2_closure.md`）；PR #18 已同步，維持 Open、不 Merge。
 
+> **2026-12-01 狀態更新**：實機 IT 已改指向合成場次 904400506（commit `42d6211`；904400505 時間窗已過、保留不用）並依授權執行一次，6 項全部 PASS，判定**開發環境 Oracle 真實 HTTP/TCP 實機整合 PASS**，見 `v2_1_stage07b_w3_closure.md`。下文第 3、6、7 節提到的 904400505 與「本輪未執行」是 2026-11-29 當時的狀態，保留原文不改寫。
+
 本輪只做設計審查、離線實作與完整回歸。**沒有連接 Oracle**，沒有 Data Pump，沒有建立場次，沒有 DDL、DML、GRANT、DROP，沒有修改 904400501–504，沒有修改產品程式，沒有新增或啟用正式 OraclePlanStore Bean。06D-2、06B、5D-2 維持 BLOCKED。
 
 ## 1. 現況盤點（唯讀審查）
