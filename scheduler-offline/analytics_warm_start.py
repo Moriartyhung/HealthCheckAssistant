@@ -72,8 +72,6 @@ def solve_experiment(raw):
         request = outer["request"]
         fields(request, {"contractVersion", "input", "policy", "requestHash"}, "INVALID_REQUEST")
         require(request["contractVersion"] == VERSION, "UNSUPPORTED_CONTRACT")
-        require(request["policy"]["strategy"] in {"MIN_TOTAL_WAITING_TIME", "MIN_MAX_WAITING_TIME"},
-                "UNSUPPORTED_EXPERIMENT_STRATEGY")
         request_hash = canonical.H({key: value for key, value in request.items() if key != "requestHash"})
         require(request_hash == request["requestHash"], "REQUEST_HASH_MISMATCH")
         response["requestHash"] = request_hash

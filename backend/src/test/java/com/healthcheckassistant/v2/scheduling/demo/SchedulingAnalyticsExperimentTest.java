@@ -86,6 +86,44 @@ class SchedulingAnalyticsExperimentTest {
         write(run, "completed.json", Map.of("completedAt", Instant.now().toString(), "totalTrials", 36));
     }
 
+    @Test void runLargeWarmAgainstArchivedCold() throws Exception {
+        Path python = Path.of(System.getProperty("scheduler.strategy.python")).toAbsolutePath();
+        Path destination = Files.createDirectories(Path.of(System.getProperty("scheduler.analytics.output", "target")));
+        Path coldRun = Path.of(System.getProperty("scheduler.analytics.coldArchive"));
+        Path run = Files.createTempDirectory(destination, "large-warm-");
+        System.out.println("Analytics large warm output: " + run.toAbsolutePath());
+        write(run, "environment.json", new Environment(Instant.now().toString(), System.getProperty("java.version"),
+                runtimeVersion(python), System.getProperty("os.name") + " " + System.getProperty("os.version"),
+                System.getProperty("os.arch"), System.getenv("PROCESSOR_IDENTIFIER"),
+                Runtime.getRuntime().availableProcessors(), 1));
+        Files.copy(coldRun.resolve("environment.json"), run.resolve("cold-environment.json"));
+        var dispatch = adapter(python, "baseline_dispatch.py");
+        var warm = adapter(python, "analytics_warm_start.py");
+        var preparer = new SchedulingAnalyticsComparison(dispatch, warm);
+        for (int size : List.of(30, 50, 100)) {
+            var cohort = scenario(size);
+            var baseline = preparer.runBaseline(cohort, Duration.ofSeconds(45));
+            assertEquals("PASSED", baseline.javaValidation());
+            assertEquals("PASSED", baseline.hardConstraintValidation());
+            String inputFile = String.format(Locale.ROOT, "input-%03d.json", size);
+            var archived = JSON.readTree(coldRun.resolve(inputFile).toFile());
+            var limits = cohort.input().at("/payload/run/solverLimits");
+            assertEquals(cohort.evidence().inputHash(), archived.path("experimentalInputHash").asText());
+            assertEquals(cohort.evidence().snapshotHash(), archived.path("snapshotHash").asText());
+            assertEquals(limits, archived.get("solverLimits"));
+            assertEquals(cohort.due(), archived.get("visitDueSec"));
+            assertEquals(JSON.valueToTree(baseline.assignments()), archived.at("/generalDispatch/assignments"));
+            writeInput(run, inputFile, cohort, cohort, baseline);
+            for (String strategy : SchedulerDemoService.STRATEGIES) {
+                String coldFile = String.format(Locale.ROOT, "%03d-%02ds-%s-cold-r1.json",
+                        size, limits.path("wallTimeSec").intValue(), strategy);
+                Files.copy(coldRun.resolve(coldFile), run.resolve(coldFile));
+                trial(run, inputFile, cohort, baseline, strategy, 1, true, dispatch, warm);
+            }
+        }
+        write(run, "completed.json", Map.of("completedAt", Instant.now().toString(), "warmTrials", 12, "coldTrials", 12));
+    }
+
     private static void trial(Path run, String inputFile, DemoScenarioCatalog.Scenario scenario,
                               SchedulingAnalyticsComparison.Baseline baseline, String strategy, int repetition,
                               boolean hinted, SolverAdapter dispatch, SolverAdapter solver) throws Exception {
