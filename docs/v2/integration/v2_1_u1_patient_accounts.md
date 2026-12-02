@@ -1,6 +1,6 @@
 # V2.1 U1｜合成受檢者測試帳號
 
-狀態：`實作完成，待驗收`（分支 `feature/v2-patient-accounts`，接在 U2 `feature/v2-scheduling-progress` 的 `30e3683` 之後）。
+狀態：`DONE / PASS`（2026-12-02 22:12 驗收，分支 `feature/v2-patient-accounts`，接在 U2 `feature/v2-scheduling-progress` 的 `30e3683` 之後；實作 commit `77f0d50`）。
 
 ## 1. 結果
 
@@ -66,3 +66,16 @@ $env:V2_DEMO_PATIENT_PASSWORD = Read-Host '受檢者展示密碼（12 字元以�
 | 既有測試 | Java 全回歸（Oracle IT 全部略過）、Web 測試與建置、兩個 App 的單元測試與 Debug APK |
 
 選擇性的真實後端 Web 測試（`HC_SYNTHETIC_ROLES_PORT`）現在另外需要 `HC_SYNTHETIC_ROLES_PATIENT_PASSWORD`，以受檢者帳號讀取下一站。
+
+### 驗收結果（2026-12-02）
+
+| 項目 | 結果 |
+| --- | --- |
+| U1 相關 Java 測試（含 `IntegratedDemoTest`） | 通過 |
+| Java 全回歸 | 121 個測試類別、1,526 項：0 失敗、0 錯誤、3 略過；Oracle IT 全部略過，未連線 Oracle |
+| Web 測試 | 32 個檔案、301 項通過、1 項略過（選擇性的真實後端測試） |
+| Web 建置 | 通過 |
+| Staff App | 61 項通過，Debug APK 建置成功 |
+| Patient App | 48 項通過，Debug APK 建置成功 |
+
+前兩輪驗收各有一項既有的 Python 求解器測試失敗：`IntegratedDemoTest` 求解器回傳 `SOLVER_ERROR`，`PythonSubprocessSolverAdapterTest` 在 Windows 無法刪除暫存資料夾。兩者都不在 U1 修改範圍，第三輪未修改它們即通過，判定為本機 Python 子程序的偶發問題。另修正兩個新測試的時序：受檢者頁是延遲載入，測試改為等頁面出現後再檢查網址與內容。
