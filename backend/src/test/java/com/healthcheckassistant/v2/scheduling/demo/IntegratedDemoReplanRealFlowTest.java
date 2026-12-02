@@ -76,6 +76,7 @@ class IntegratedDemoReplanRealFlowTest {
         mvc.perform(webCommand("/initial")).andExpect(status().isAccepted());
         var candidate = awaitWeb("INITIAL_RUNNING", Duration.ofSeconds(120));
         assertEquals("INITIAL_READY", candidate.path("status").asText(), candidate::toString);
+        assertJob(candidate.path("progress"), "INITIAL", "CANDIDATE_READY");
         var applied = read(mvc.perform(webCommand("/apply").header(VERSION, candidate.path("candidateVersion").asText()))
                 .andExpect(status().isOk()));
         String session = IntegratedDemoPlanStoreTest.FIXTURE.sessionId;
@@ -90,6 +91,7 @@ class IntegratedDemoReplanRealFlowTest {
         mvc.perform(command(session, task, "complete", "a3-2", started, csrf)).andExpect(status().isOk());
         var web = awaitWeb("REPLANNING", Duration.ofSeconds(90));
         assertEquals("ACTIVE", web.path("status").asText(), web::toString);
+        assertJob(web.path("progress"), "REPLAN", "ACTIVATED");
         var before = planState(session);
         String applied2 = before.at("/active/version").asText();
         long base = before.path("revision").asLong();
@@ -113,7 +115,10 @@ class IntegratedDemoReplanRealFlowTest {
         var unchanged = planState(session);
         assertEquals(applied2, unchanged.at("/active/version").asText());
         assertEquals(base, unchanged.path("revision").asLong());
-        assertEquals("ACTIVE", read(mvc.perform(get(WEB).with(httpBasic(USERNAME, PASSWORD)))).path("status").asText());
+        var afterP5 = read(mvc.perform(get(WEB).with(httpBasic(USERNAME, PASSWORD))));
+        assertEquals("ACTIVE", afterP5.path("status").asText());
+        assertJob(afterP5.path("progress"), "CANDIDATE", "CANDIDATE_READY");
+        assertEquals(proposal.path("solverStatus").asText(), afterP5.at("/progress/solverStatus").asText());
 
         // P6: wrong version, stale revision and a body are refused; the current candidate activates once.
         mvc.perform(activate(session, "SYN-unknown", base, csrf)).andExpect(status().isNotFound())
@@ -146,6 +151,20 @@ class IntegratedDemoReplanRealFlowTest {
         mvc.perform(replan(session, moved, csrf)).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("WORK_IN_PROGRESS"));
         assertEquals(version, planState(session).at("/active/version").asText());
+    }
+
+    /** U2: a finished job with its real result, server times and a server-computed elapsed time. */
+    private static void assertJob(JsonNode progress, String kind, String outcome) {
+        assertEquals(kind, progress.path("kind").asText(), progress::toString);
+        assertEquals("DONE", progress.path("phase").asText());
+        assertEquals(outcome, progress.path("outcome").asText());
+        assertEquals("PASSED", progress.path("javaValidation").asText());
+        assertFalse(progress.path("solverStatus").asText().isEmpty());
+        var started = java.time.Instant.parse(progress.path("startedAt").asText());
+        var finished = java.time.Instant.parse(progress.path("finishedAt").asText());
+        assertEquals(java.time.Duration.between(started, finished).toMillis(), progress.path("elapsedMs").asLong());
+        assertTrue(progress.path("elapsedMs").asLong() > 0, "a real solve takes time");
+        assertFalse(java.time.Instant.parse(progress.path("serverTime").asText()).isBefore(finished));
     }
 
     private MockHttpServletRequestBuilder replan(String session, long revision, Csrf csrf) {

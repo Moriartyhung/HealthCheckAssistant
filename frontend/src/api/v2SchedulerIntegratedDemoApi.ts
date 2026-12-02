@@ -31,6 +31,24 @@ export interface IntegratedPatient {
   declinedOptional?: IntegratedExam[]
 }
 
+const progressKinds = ['INITIAL', 'REPLAN', 'CANDIDATE'] as const
+const progressPhases = ['SUBMITTED', 'SOLVING', 'VALIDATING', 'DONE', 'FAILED'] as const
+/**
+ * V2.1 U2: the latest scheduling job as the server ran it. Times are server times; elapsedMs is computed by the server.
+ * There is no queue: SUBMITTED is the moment between handing the job to the single solving slot and its start.
+ */
+export interface IntegratedProgress {
+  kind: typeof progressKinds[number]
+  phase: typeof progressPhases[number]
+  startedAt: string
+  finishedAt: string | null
+  elapsedMs: number
+  serverTime: string
+  solverStatus: string | null
+  javaValidation: string | null
+  outcome: string | null
+}
+
 export interface IntegratedDemoView {
   dataClass: 'SYNTHETIC'
   publicationStatus: 'NOT_PUBLISHED'
@@ -48,6 +66,8 @@ export interface IntegratedDemoView {
   completed: {assignment: IntegratedAssignment; completedSec: number}[]
   solverStatus: string | null
   javaValidation: string | null
+  /** Null before the first job; absent from servers older than U2 (treated as null). */
+  progress: IntegratedProgress | null
 }
 
 type Request = (path: string, signal: AbortSignal, headers?: HeadersInit) => Promise<unknown>
@@ -67,6 +87,18 @@ function patient(value: unknown): value is IntegratedPatient {
     && Array.isArray(value.exams) && value.exams.length === value.totalCount && value.exams.every(exam)
     && (value.declinedOptional === undefined || (Array.isArray(value.declinedOptional)
       && value.declinedOptional.every(exam)))
+}
+
+const instant = (value: unknown): value is string => string(value) && Number.isFinite(Date.parse(value))
+
+/** Validates a progress object; undefined (older server) and null both mean "no job yet". */
+export function readProgress(value: unknown, invalid: () => Error): IntegratedProgress | null {
+  if (value === undefined || value === null) return null
+  if (!record(value) || !progressKinds.some(kind => kind === value.kind) || !progressPhases.some(phase => phase === value.phase)
+    || !instant(value.startedAt) || !instant(value.serverTime) || !(value.finishedAt === null || instant(value.finishedAt))
+    || !integer(value.elapsedMs) || !['solverStatus', 'javaValidation', 'outcome'].every(key => nullableText(value[key]))
+    || ((value.phase === 'DONE' || value.phase === 'FAILED') !== (value.finishedAt !== null))) throw invalid()
+  return value as unknown as IntegratedProgress
 }
 
 function assignment(value: unknown): value is IntegratedAssignment {
@@ -90,7 +122,7 @@ export function createIntegratedDemoApi(request: Request, submit: Request, inval
       || !value.completed.every(row => record(row) && assignment(row.assignment) && integer(row.completedSec))) {
       throw invalidResponse()
     }
-    const view = value as unknown as IntegratedDemoView
+    const view = {...(value as unknown as IntegratedDemoView), progress: readProgress(value.progress, invalidResponse)}
     const owners = new Map(view.patients.flatMap(person => person.exams.map(item => [item.taskId, person.patientId])))
     const completed = view.completed.map(row => row.assignment)
     if (new Set(view.patients.map(person => person.patientId)).size !== view.patients.length

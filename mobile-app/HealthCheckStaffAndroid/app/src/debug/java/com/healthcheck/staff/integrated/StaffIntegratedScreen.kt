@@ -115,6 +115,7 @@ private fun ColumnScope.StationPanel(state: StaffIntegratedState, vm: StaffInteg
     val g = guidance(station?.status, station?.guidanceAvailable ?: false, station?.errorCode)
     if (station != null) {
         Text("排程版本 ${station.planVersion ?: "尚未套用"} · ${g.message}", style = MaterialTheme.typography.bodySmall)
+        progressLines(station.progress).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
     Button(enabled = !state.busy && station != null && g.showSchedule, modifier = Modifier.fillMaxWidth(),
         onClick = vm::check) { Text(if (state.busy) "處理中…" else "判斷是否可進行檢查（WS1）") }

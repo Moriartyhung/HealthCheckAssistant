@@ -107,6 +107,7 @@ private fun PatientPanel(state: PatientIntegratedState, vm: PatientIntegratedVie
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text("排程版本 ${view.planVersion ?: "尚未套用"}", style = MaterialTheme.typography.bodySmall)
+                    progressLines(view.progress).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                     if (g.showSchedule) Text("Solver ${solverLabel(view.solverStatus)} · Java 驗算 ${view.javaValidation}",
                         style = MaterialTheme.typography.bodySmall)
                 }

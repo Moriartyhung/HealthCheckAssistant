@@ -24,16 +24,52 @@ data class MobilePatient(
     val errorCode: String?, val planVersion: String?, val guidanceAvailable: Boolean = false,
     val patientId: String?, val patientName: String?, val completedCount: Int = 0, val totalCount: Int = 0,
     val next: MobileAssignment?, val exams: List<MobileExam>?, val declinedOptional: List<MobileExamRef>?,
-    val solverStatus: String?, val javaValidation: String?,
+    val solverStatus: String?, val javaValidation: String?, val progress: MobileProgress? = null,
 ) {
     fun synthetic() = dataClass == "SYNTHETIC" && publicationStatus == "NOT_PUBLISHED"
+}
+
+/**
+ * V2.1 U2: the latest scheduling job as the server ran it (kind INITIAL / REPLAN / CANDIDATE; phase SUBMITTED / SOLVING /
+ * VALIDATING / DONE / FAILED). Times are server times and elapsedMs is computed by the server; null before any job.
+ */
+data class MobileProgress(
+    val kind: String?, val phase: String?, val startedAt: String?, val finishedAt: String?, val elapsedMs: Long = 0,
+    val serverTime: String?, val solverStatus: String?, val javaValidation: String?, val outcome: String?,
+)
+
+/** Display lines for [MobileProgress]: the real phase with the server elapsed time, then the result once known. */
+fun progressLines(progress: MobileProgress?): List<String> {
+    if (progress?.phase == null) return emptyList()
+    val kind = when (progress.kind) { "INITIAL" -> "初始排程"; "REPLAN" -> "自動重排"; "CANDIDATE" -> "重排候選（P5）"; else -> "排程工作" }
+    val phase = when (progress.phase) {
+        "SUBMITTED" -> "已送出"; "SOLVING" -> "求解中"; "VALIDATING" -> "Java 驗算中"; "DONE" -> "完成"; "FAILED" -> "失敗"
+        else -> progress.phase
+    }
+    val running = progress.finishedAt == null
+    val lines = mutableListOf("$kind：$phase · ${if (running) "已經過" else "共"} ${elapsedText(progress.elapsedMs)}（伺服器計時）")
+    if (progress.solverStatus != null || progress.javaValidation != null || !running) {
+        val outcome = if (!running && progress.outcome != null) " · 結果 ${progress.outcome}" else ""
+        lines += "求解 ${progress.solverStatus ?: "—"} · Java 驗算 ${progress.javaValidation ?: "—"}$outcome"
+    }
+    return lines
+}
+
+/** Server milliseconds as 秒 (one decimal, half up) or 分秒. */
+fun elapsedText(ms: Long): String {
+    if (ms < 60_000) {
+        val tenths = (ms + 50) / 100
+        return "${tenths / 10}.${tenths % 10} 秒"
+    }
+    val seconds = ms / 1000
+    return "${seconds / 60} 分 ${seconds % 60} 秒"
 }
 
 data class MobileStation(
     val dataClass: String?, val publicationStatus: String?, val epochAt: String?, val status: String?,
     val errorCode: String?, val planVersion: String?, val guidanceAvailable: Boolean = false,
     val station: MobileStationRef?, val assignments: List<MobileAssignment>?, val completedHere: Int = 0,
-    val solverStatus: String?, val javaValidation: String?,
+    val solverStatus: String?, val javaValidation: String?, val progress: MobileProgress? = null,
 ) {
     fun synthetic() = dataClass == "SYNTHETIC" && publicationStatus == "NOT_PUBLISHED"
 }

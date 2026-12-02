@@ -20,7 +20,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -45,7 +47,15 @@ final class IntegratedDemoService {
     record View(String dataClass, String publicationStatus, String epochAt,
                 String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
                 int totalCount, List<Patient> patients, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
-                List<Completed> completed, String solverStatus, String javaValidation) {}
+                List<Completed> completed, String solverStatus, String javaValidation, ProgressView progress) {}
+    /**
+     * V2.1 U2: the latest scheduling job as it really ran. {@code kind} INITIAL, REPLAN (automatic, after a completion) or
+     * CANDIDATE (P5). {@code phase} SUBMITTED (handed to the single solving slot, not yet running), SOLVING, VALIDATING
+     * (Java verification), DONE or FAILED; there is no queue (a busy slot refuses with 429). Times are server times;
+     * {@code elapsedMs} is computed by the server (finished minus started, or now minus started while running).
+     */
+    record ProgressView(String kind, String phase, String startedAt, String finishedAt, long elapsedMs, String serverTime,
+                        String solverStatus, String javaValidation, String outcome) {}
     /** One exam of one visit for the mobile read model. Schedule fields are null unless guidance is available. */
     record MobileExam(String taskId, String examId, String examName, String state, String stationId,
                       String stationName, Integer startSec, Integer endSec, Integer completedSec) {}
@@ -53,11 +63,12 @@ final class IntegratedDemoService {
     record MobilePatient(String dataClass, String publicationStatus, String epochAt, String status, String errorCode,
                          String planVersion, boolean guidanceAvailable, String patientId, String patientName,
                          int completedCount, int totalCount, Assignment next, List<MobileExam> exams,
-                         List<ExamEntry> declinedOptional, String solverStatus, String javaValidation) {}
+                         List<ExamEntry> declinedOptional, String solverStatus, String javaValidation,
+                         ProgressView progress) {}
     /** Station-scoped read model for staff: the applied assignments at one station only. */
     record MobileStation(String dataClass, String publicationStatus, String epochAt, String status, String errorCode,
                          String planVersion, boolean guidanceAvailable, Station station, List<Assignment> assignments,
-                         int completedHere, String solverStatus, String javaValidation) {}
+                         int completedHere, String solverStatus, String javaValidation, ProgressView progress) {}
     /** Identifiers needed to pick a synthetic visit or station; no names or progress. */
     record MobileDirectory(String dataClass, String publicationStatus, List<String> patientIds, List<Station> stations) {}
     private record Plan(String runId, String version, List<Slot> slots, String solverStatus) {
@@ -196,7 +207,8 @@ final class IntegratedDemoService {
                 candidate == null ? List.of() : assignments(candidate.plan()), completions.values().stream()
                         .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
                 candidate != null ? candidate.solverStatus() : status == Status.ACTIVE ? applied.solverStatus() : null,
-                candidate != null || status == Status.ACTIVE ? "PASSED" : "CHECK_FAILED".equals(errorCode) ? "FAILED" : null);
+                candidate != null || status == Status.ACTIVE ? "PASSED" : "CHECK_FAILED".equals(errorCode) ? "FAILED" : null,
+                progressView());
     }
 
     synchronized MobileDirectory directory() {
@@ -232,7 +244,7 @@ final class IntegratedDemoService {
         return new MobilePatient("SYNTHETIC", "NOT_PUBLISHED", fixture.timestamp(0), status.name(), errorCode,
                 applied == null ? null : applied.version(), active, visit.patientId(), visit.name(), done,
                 visit.exams().size(), next, exams, visit.declined(), active ? applied.solverStatus() : null,
-                active ? "PASSED" : null);
+                active ? "PASSED" : null, progressView());
     }
 
     synchronized MobileStation station(String stationId) {
@@ -245,23 +257,87 @@ final class IntegratedDemoService {
                 .filter(done -> fixture.station(done.slot()).id().equals(stationId)).count();
         return new MobileStation("SYNTHETIC", "NOT_PUBLISHED", fixture.timestamp(0), status.name(), errorCode,
                 applied == null ? null : applied.version(), active, station, rows, completedHere,
-                active ? applied.solverStatus() : null, active ? "PASSED" : null);
+                active ? applied.solverStatus() : null, active ? "PASSED" : null, progressView());
+    }
+
+    // ---------------------------------------------------------------- V2.1 U2: real job progress
+
+    private enum JobKind { INITIAL, REPLAN, CANDIDATE }
+    private enum Phase { SUBMITTED, SOLVING, VALIDATING, DONE, FAILED }
+
+    /** The latest job; replaced when a new one starts. Guarded by this instance's lock. */
+    private static final class Job {
+        final long id;
+        final JobKind kind;
+        final Instant startedAt;
+        Phase phase = Phase.SUBMITTED;
+        Instant finishedAt;
+        String solverStatus;
+        String javaValidation;
+        String outcome;
+
+        Job(long id, JobKind kind, Instant startedAt) { this.id = id; this.kind = kind; this.startedAt = startedAt; }
+    }
+
+    private Clock clock = Clock.systemUTC();
+    private Job job;
+    private long jobSeq;
+
+    /** Tests only: a controllable server clock. */
+    synchronized void clock(Clock replacement) { this.clock = replacement; }
+
+    /** A new job; the caller holds the lock and has already reserved the solving slot. */
+    private long beginJob(JobKind kind) {
+        job = new Job(++jobSeq, kind, clock.instant());
+        return job.id;
+    }
+
+    /** Moves the job forward, ignoring a job that is no longer the latest. */
+    private synchronized void phase(long id, Phase phase, String solverStatus) {
+        if (job == null || job.id != id || job.finishedAt != null) return;
+        job.phase = phase;
+        if (solverStatus != null) job.solverStatus = solverStatus;
+    }
+
+    /** Terminal state; the caller holds the lock. */
+    private void endJob(long id, boolean done, String solverStatus, String javaValidation, String outcome) {
+        if (job == null || job.id != id || job.finishedAt != null) return;
+        job.phase = done ? Phase.DONE : Phase.FAILED;
+        job.finishedAt = clock.instant();
+        if (solverStatus != null) job.solverStatus = solverStatus;
+        job.javaValidation = javaValidation;
+        job.outcome = outcome;
+    }
+
+    private ProgressView progressView() {
+        if (job == null) return null;
+        var now = clock.instant();
+        var end = job.finishedAt == null ? now : job.finishedAt;
+        long elapsed = Math.max(0, Duration.between(job.startedAt, end).toMillis());
+        return new ProgressView(job.kind.name(), job.phase.name(), job.startedAt.toString(),
+                job.finishedAt == null ? null : job.finishedAt.toString(), elapsed, now.toString(), job.solverStatus,
+                job.javaValidation, job.outcome);
     }
 
     synchronized View initial() {
         if (status != Status.NEW && status != Status.INITIAL_FAILED) throw conflict("PLAN_STATE_CHANGED");
-        worker.start(this::solveInitial);
+        long id = jobSeq + 1;
+        worker.start(() -> solveInitial(id));
+        beginJob(JobKind.INITIAL);
         status = Status.INITIAL_RUNNING;
         errorCode = null;
         return view();
     }
 
-    private void solveInitial() {
+    private void solveInitial(long id) {
         InitialCandidate result = null;
         String failure = "SOLVER_ERROR";
         try {
+            phase(id, Phase.SOLVING, null);
             var initial = SchedulerDemoService.prepareInitial(fixture.initial, STRATEGY);
-            var verified = initial.verifier().verify(initialSolver.solve(initial.input(), initialBudget()));
+            var solved = initialSolver.solve(initial.input(), initialBudget());
+            phase(id, Phase.VALIDATING, null);
+            var verified = initial.verifier().verify(solved);
             String run = fixture.initial.input().at("/payload/run/runId").asText();
             result = new InitialCandidate(run, version(), verified);
         } catch (SchedulerContractException rejected) {
@@ -277,6 +353,9 @@ final class IntegratedDemoService {
                 candidate = result;
                 status = result == null ? Status.INITIAL_FAILED : Status.INITIAL_READY;
                 errorCode = result == null ? failure : null;
+                endJob(id, result != null, result == null ? null : result.solverStatus(),
+                        result != null ? "PASSED" : "CHECK_FAILED".equals(failure) ? "FAILED" : null,
+                        result != null ? "CANDIDATE_READY" : failure);
                 worker.finish();
             }
         }
@@ -455,7 +534,9 @@ final class IntegratedDemoService {
             observation = observationRevision;
             var completed = new LinkedHashMap<>(completions);
             var resume = status;
-            worker.start(() -> solveCandidate(baseline, completed, observation, resume, done));
+            long id = jobSeq + 1;
+            worker.start(() -> solveCandidate(baseline, completed, observation, resume, done, id));
+            beginJob(JobKind.CANDIDATE);
             status = Status.REPLANNING;
             apiCandidate = null;
         }
@@ -474,15 +555,19 @@ final class IntegratedDemoService {
     }
 
     private void solveCandidate(Plan baseline, Map<String, Completion> completed, long observation, Status resume,
-                                java.util.concurrent.CompletableFuture<ReplanRun> done) {
+                                java.util.concurrent.CompletableFuture<ReplanRun> done, long id) {
         var run = new ReplanRun(null, "SOLVER_ERROR");
         try {
-            run = computeReplan(baseline, completed, observation);
+            run = computeReplan(baseline, completed, observation, id);
         } finally {
             synchronized (this) {
                 if (activeReplan(baseline, observation)) {
                     status = resume; // guidance continues on the applied plan until P6
                     apiCandidate = run.next() == null ? null : new ApiCandidate(run.next(), baseline, revision, observation);
+                    endJob(id, run.next() != null, run.next() == null ? null : run.next().solverStatus(),
+                            run.next() != null ? "PASSED" : null, run.next() != null ? "CANDIDATE_READY" : run.failure());
+                } else {
+                    endJob(id, false, null, null, "SUPERSEDED");
                 }
                 worker.finish();
             }
@@ -545,8 +630,10 @@ final class IntegratedDemoService {
         var baseline = applied;
         var completed = new LinkedHashMap<>(completions);
         long revision = observationRevision;
+        long id = jobSeq + 1;
         try {
-            worker.start(() -> solveReplan(baseline, completed, revision));
+            worker.start(() -> solveReplan(baseline, completed, revision, id));
+            beginJob(JobKind.REPLAN);
             status = Status.REPLANNING;
             errorCode = null;
         } catch (V2ApiException refusal) {
@@ -556,10 +643,10 @@ final class IntegratedDemoService {
     }
 
     /** The automatic replan after a completion: solve, verify and activate. */
-    private void solveReplan(Plan baseline, Map<String, Completion> completed, long revision) {
+    private void solveReplan(Plan baseline, Map<String, Completion> completed, long revision, long id) {
         var run = new ReplanRun(null, "SOLVER_ERROR");
         try {
-            run = computeReplan(baseline, completed, revision);
+            run = computeReplan(baseline, completed, revision, id);
         } finally {
             synchronized (this) {
                 Plan next = run.next();
@@ -577,6 +664,11 @@ final class IntegratedDemoService {
                     if (next != null) applied = next;
                     status = next == null ? Status.REPLAN_FAILED : Status.ACTIVE;
                     errorCode = next == null ? failure : null;
+                    endJob(id, next != null, run.next() == null ? null : run.next().solverStatus(),
+                            next != null ? "PASSED" : run.next() != null ? "PASSED" : null,
+                            next != null ? "ACTIVATED" : failure);
+                } else {
+                    endJob(id, false, null, null, "SUPERSEDED");
                 }
                 worker.finish();
             }
@@ -587,7 +679,7 @@ final class IntegratedDemoService {
     private record ReplanRun(Plan next, String failure) {}
 
     /** Solve and Java-verify a replan from {@code baseline} and the completions; activates nothing. */
-    private ReplanRun computeReplan(Plan baseline, Map<String, Completion> completed, long revision) {
+    private ReplanRun computeReplan(Plan baseline, Map<String, Completion> completed, long revision, long id) {
         Plan next = null;
         String failure = "SOLVER_ERROR";
         try {
@@ -596,9 +688,11 @@ final class IntegratedDemoService {
             byte[] draft = fixture.prepare(baseline.runId(), baseline.version(), runId, revision, baseline.slots(),
                     completed, last);
             var pinned = fixture.evidence(draft, last.completedSec());
+            phase(id, Phase.SOLVING, null);
             var run = analysis.solve(draft, () -> evidence(baseline, revision, pinned), replanBudget());
             failure = run.outcome();
             if ("CANDIDATE_READY".equals(run.outcome())) {
+                phase(id, Phase.VALIDATING, run.solverStatus());
                 var report = analysis.read(run, () -> evidence(baseline, revision, pinned), fixture.owner(last.slot().taskId()).id());
                 failure = report.outcome();
                 if ("CANDIDATE_READY".equals(report.outcome())) {

@@ -10,6 +10,7 @@ import {Feedback} from '../../components/Feedback'
 import {Button} from '../../components/ui/button'
 import {Card, CardContent} from '../../components/ui/card'
 import {Input} from '../../components/ui/input'
+import {SchedulingProgress} from './SchedulingProgress'
 import './integratedDemo.css'
 
 const statusTone: Record<IntegratedDemoStatus, 'idle' | 'busy' | 'ok' | 'error'> = {
@@ -87,6 +88,7 @@ function ConnectedWorkspace({api}: {api: IntegratedDemoApi}) {
         <p role="status">{statusLabel[view.status]} {view.errorCode && <code>{view.errorCode}</code>}</p>
         <p>目前排程版本 <code>{view.planVersion ?? '尚未套用'}</code></p>
       </div>
+      <SchedulingProgress progress={view.progress}/>
       <Outlet context={{api, view, refresh, fetching:query.isFetching, fetchedAt:query.dataUpdatedAt} satisfies IntegratedRoleContext}/>
     </>}
   </>
