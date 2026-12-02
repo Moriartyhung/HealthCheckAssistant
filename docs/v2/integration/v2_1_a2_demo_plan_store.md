@@ -1,6 +1,6 @@
 # V2.1 A2｜P1–P4 進入本機展示 profile
 
-狀態：`IMPLEMENTED / PENDING_REGRESSION`（2026-12-02，分支 `feature/v2-demo-plan-store`，接在 A1 `feature/v2-api-alignment` 之後）。
+狀態：`DONE / PASS`（2026-12-02 20:28 驗收，分支 `feature/v2-demo-plan-store`，接在 A1 `feature/v2-api-alignment` 的 `0bb5bcc` 之後；實作 commit `2aac642`）。
 
 ## 1. 結果
 
@@ -39,7 +39,15 @@
 | `IntegratedMobileApiTest` 新增 | 沒有 `V2_DEMO_PLANSTORE_ENABLED` 時，沒有 P1–P4、寫入鏈與 CSRF 路徑 |
 | 既有測試 | Java 全回歸（Oracle IT 全部略過）、Web 測試與建置 |
 
-結果：見同一分支的 A2 驗收 commit。
+結果（2026-12-02，Windows，離線，第一次執行即全部通過）：
+
+| 項目 | 結果 |
+| --- | --- |
+| A2 測試組（含真實求解 10 人流程） | 80 個測試，0 失敗、0 略過 |
+| Java 全回歸 | 116 個測試類別、1,515 個測試：0 失敗、0 錯誤、3 略過（原本就略過）；其中 `IntegratedDemoPlanStoreTest` 4、`IntegratedDemoPlanStoreApiTest` 2、`IntegratedDemoPlanStoreRealFlowTest` 1、`IntegratedMobileApiTest` 3 |
+| Oracle IT | 全部略過，沒有任何 Oracle 連線 |
+| Web | 30 個測試檔，287 通過、1 略過；建置通過 |
+| 範圍 | 只修改後端 security、scheduling/oracle、scheduling/demo、Web 端點說明文字、`openapi.json` 說明文字與本文件 |
 
 ## 5. 啟動方式（展示機）
 
