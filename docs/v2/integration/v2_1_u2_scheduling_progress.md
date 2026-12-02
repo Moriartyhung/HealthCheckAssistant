@@ -1,6 +1,6 @@
 # V2.1 U2｜排程進度提示
 
-狀態：`IMPLEMENTED / PENDING_REGRESSION`（2026-12-02，分支 `feature/v2-scheduling-progress`，接在 A3 `feature/v2-demo-replan` 之後）。
+狀態：`DONE / PASS`（2026-12-02 21:28 驗收，分支 `feature/v2-scheduling-progress`，接在 A3 `feature/v2-demo-replan` 的 `cb6305f` 之後；實作 commit `cc5a220`）。
 
 ## 1. 結果
 
@@ -39,4 +39,15 @@
 
 100 人的實際耗時，在 D1 展示排練時人工記錄一次。
 
-結果：見同一分支的 U2 驗收 commit。
+結果（2026-12-02，Windows，離線）：
+
+| 項目 | 結果 |
+| --- | --- |
+| U2＋A2／A3 測試組（含真實求解流程） | 87 個測試，0 失敗、0 略過 |
+| Java 全回歸 | 119 個測試類別、1,522 個測試：0 失敗、0 錯誤、3 略過（原本就略過）；其中 `IntegratedDemoProgressTest` 2、`IntegratedDemoReplanRealFlowTest` 1 |
+| Oracle IT | 全部略過，沒有任何 Oracle 連線 |
+| Web | 31 個測試檔，294 通過、1 略過；建置通過 |
+| Staff App | 61 個單元測試通過；Debug APK 建置成功 |
+| Patient App | 47 個單元測試通過；Debug APK 建置成功 |
+
+前兩次執行在 Java 全回歸中途被中斷：thread dump 顯示 Maven 收到外部的關閉訊號，不是測試失敗。改用 `Start-U2-Verify.ps1` 在獨立視窗執行後，全部通過。
