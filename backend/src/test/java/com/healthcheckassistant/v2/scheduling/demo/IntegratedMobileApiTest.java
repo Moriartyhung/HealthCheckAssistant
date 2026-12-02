@@ -64,6 +64,10 @@ class IntegratedMobileApiTest {
         mvc.perform(get("/api/v2/plan-store/csrf").with(httpBasic(USERNAME, PASSWORD))).andExpect(status().isNotFound());
         mvc.perform(get("/api/v2/sessions/9007199254740993/plan-state").with(httpBasic(USERNAME, PASSWORD)))
                 .andExpect(status().isNotFound());
+        // V2.1 A3: no P5/P6 either (the read-only chain denies the POST before any controller).
+        assertFalse(context.containsBean("demoReplanApiController"));
+        mvc.perform(post("/api/v2/sessions/9007199254740993/replans").with(httpBasic(USERNAME, PASSWORD))
+                .header("X-HC-State-Rev", "0")).andExpect(status().isForbidden());
     }
 
     @Test

@@ -13,6 +13,8 @@ export interface PlannedEndpoint {
 export const PENDING_V21 = 'V2.1 待完成（未取消）'
 /** P1–P4 只在 Plan-Store 模式提供：Oracle 測試模式，或 A2 起的本機展示模式。 */
 export const PLAN_STORE_PROFILE = 'Plan-Store 模式（scheduler-oracle-test 且 HC_PLANSTORE_ORACLE_ENABLED=true；或 A2 起 v2-local-dev 整合展示加上 V2_DEMO_PLANSTORE_ENABLED=true）'
+/** P5／P6 只在本機展示模式提供（A3）；Oracle 環境的 P5／P6 仍凍結。 */
+export const DEMO_REPLAN_ONLY = '只在本機展示模式（v2-local-dev 整合展示加上 V2_DEMO_PLANSTORE_ENABLED=true）；Oracle 環境的 P5／P6 仍凍結'
 
 export const V2_ENDPOINTS = {
   rulesets: {id: 'A01–A08', method: 'GET', path: '/api/v2/rulesets/**', backendImplemented: true, frontendAvailable: true, note: '規則與定義查詢'},
@@ -29,6 +31,8 @@ export const V2_ENDPOINTS = {
   planStoreCsrf: {id: 'P2／P3 CSRF', method: 'GET', path: '/api/v2/plan-store/csrf', backendImplemented: true, frontendAvailable: false, note: '開始／完成命令的 CSRF token（寫入帳號）', requires: PLAN_STORE_PROFILE},
   startTask: {id: 'P2／D05', method: 'POST', path: '/api/v2/sessions/{sessionId}/tasks/{taskId}/start', backendImplemented: true, frontendAvailable: false, note: '開始檢查（無本文；Idempotency-Key、X-HC-State-Rev、X-HC-Plan-Version、CSRF）', requires: PLAN_STORE_PROFILE},
   completeTask: {id: 'P3／D07', method: 'POST', path: '/api/v2/sessions/{sessionId}/tasks/{taskId}/complete', backendImplemented: true, frontendAvailable: false, note: '完成檢查（無本文；標頭同 P2）', requires: PLAN_STORE_PROFILE},
+  replan: {id: 'P5', method: 'POST', path: '/api/v2/sessions/{sessionId}/replans', backendImplemented: true, frontendAvailable: false, note: '產生重排候選（伺服器求解與 Java 驗算，不套用；無本文；X-HC-State-Rev、CSRF）', requires: DEMO_REPLAN_ONLY},
+  activatePlan: {id: 'P6', method: 'POST', path: '/api/v2/sessions/{sessionId}/plans/{version}/activate', backendImplemented: true, frontendAvailable: false, note: '套用伺服器產生的重排候選（無本文；X-HC-State-Rev、CSRF）', requires: DEMO_REPLAN_ONLY},
   createVisit: {id: 'C01／W03', method: 'POST', path: '/api/v2/sessions/{sessionId}/visits', backendImplemented: false, frontendAvailable: false, note: `登記受檢者與檢查需求；${PENDING_V21}`},
   checkIn: {id: 'M4', method: 'POST', path: '/api/v2/visits/{visitId}/check-in', backendImplemented: false, frontendAvailable: false, note: `報到；${PENDING_V21}`},
   queueTask: {id: 'D04', method: 'POST', path: '/api/v2/tasks/{taskId}/executions', backendImplemented: false, frontendAvailable: false, note: `排入站點；${PENDING_V21}`},

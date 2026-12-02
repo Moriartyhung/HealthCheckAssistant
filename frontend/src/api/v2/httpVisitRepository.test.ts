@@ -63,13 +63,14 @@ it.each([[401, 'UNAUTHENTICATED'], [403, 'FORBIDDEN'], [404, 'NOT_FOUND'], [409,
 it('marks only the backend endpoints that really exist as implemented', () => {
   const implemented = Object.entries(V2_ENDPOINTS).filter(([, value]) => value.backendImplemented).map(([key]) => key)
   expect(implemented).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport', 'listVisits', 'listTasks',
-    'planState', 'listExecutions', 'planStoreCsrf', 'startTask', 'completeTask'])
+    'planState', 'listExecutions', 'planStoreCsrf', 'startTask', 'completeTask', 'replan', 'activatePlan'])
 })
 
 it('separates the three endpoint states and keeps every unimplemented feature as pending V2.1 work, never cancelled', () => {
   const byStatus = (status: string) => Object.entries(V2_ENDPOINTS).filter(([, value]) => endpointStatus(value) === status).map(([key]) => key)
   expect(byStatus('AVAILABLE')).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport'])
-  expect(byStatus('NOT_ENABLED')).toEqual(['listVisits', 'listTasks', 'planState', 'listExecutions', 'planStoreCsrf', 'startTask', 'completeTask'])
+  expect(byStatus('NOT_ENABLED')).toEqual(['listVisits', 'listTasks', 'planState', 'listExecutions', 'planStoreCsrf', 'startTask', 'completeTask',
+    'replan', 'activatePlan'])
   const pending = byStatus('NOT_IMPLEMENTED')
   expect(pending.sort()).toEqual(['abortExecution', 'checkIn', 'createVisit', 'finishVisit', 'getVisit', 'patients', 'queueTask'])
   for (const key of pending) expect(V2_ENDPOINTS[key as keyof typeof V2_ENDPOINTS].note).toContain(PENDING_V21)

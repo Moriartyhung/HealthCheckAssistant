@@ -206,4 +206,40 @@ class IntegratedDemoPlanStoreApiTest {
                 .with(httpBasic(USERNAME, PASSWORD))).andExpect(status().isOk())).path("status").asText());
         assertEquals(1, demo.view().completedCount());
     }
+
+    @Test
+    void p5AndP6UseTheWriteChainAndNeverAcceptClientSlots() throws Exception {
+        var csrf = csrf();
+        long revision = planState().path("revision").asLong();
+        String replans = "/api/v2/sessions/" + SESSION + "/replans";
+        String activate = "/api/v2/sessions/" + SESSION + "/plans/SYN-A/activate";
+        // Reader, no CSRF, other address: refused by the write chain before the controller.
+        mvc.perform(post(replans).with(httpBasic(USERNAME, PASSWORD)).cookie(csrf.cookie()).header("X-HC-V2-CSRF", csrf.token())
+                .header("X-HC-State-Rev", Long.toString(revision))).andExpect(status().isForbidden());
+        mvc.perform(post(replans).with(httpBasic(WRITER, WRITER_PASSWORD)).header("X-HC-State-Rev", Long.toString(revision)))
+                .andExpect(status().isForbidden());
+        mvc.perform(writer(activate, revision, csrf).with(request -> { request.setRemoteAddr("192.0.2.8"); return request; }))
+                .andExpect(status().isForbidden());
+        // A client cannot upload a plan, and requests are validated before anything is solved or stored.
+        mvc.perform(writer(activate, revision, csrf).contentType("application/json").content("{\"slots\":[]}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(writer(replans, revision, csrf).contentType("application/json").content("{\"strategy\":\"x\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(replans).with(httpBasic(WRITER, WRITER_PASSWORD)).cookie(csrf.cookie())
+                .header("X-HC-V2-CSRF", csrf.token())).andExpect(status().isBadRequest());
+        mvc.perform(writer("/api/v2/sessions/1/replans", revision, csrf)).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("SESSION_NOT_FOUND"));
+        mvc.perform(writer("/api/v2/sessions/" + SESSION + "/plans/bad%20version/activate", revision, csrf))
+                .andExpect(status().isBadRequest());
+        // Only a server candidate can be activated: the applied version itself is not one.
+        mvc.perform(writer(activate, revision, csrf)).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CANDIDATE_NOT_FOUND"));
+        assertEquals(revision, planState().path("revision").asLong(), "nothing was written");
+        assertEquals("SYN-A", planState().at("/active/version").asText());
+    }
+
+    private MockHttpServletRequestBuilder writer(String path, long revision, Csrf csrf) {
+        return post(path).with(httpBasic(WRITER, WRITER_PASSWORD)).cookie(csrf.cookie()).header("X-HC-V2-CSRF", csrf.token())
+                .header("X-HC-State-Rev", Long.toString(revision));
+    }
 }

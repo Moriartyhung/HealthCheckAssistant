@@ -84,6 +84,23 @@ final class IntegratedDemoService {
     private final Set<String> usedCodes = new HashSet<>();
     /** A completion happened while other work was in progress; its replan starts when the last one completes. */
     private boolean replanWaiting;
+    /** V2.1 A3: the verified P5 candidate waiting for P6, with the state it was computed from. */
+    private ApiCandidate apiCandidate;
+
+    private record ApiCandidate(Plan plan, Plan baseline, long baseRevision, long observationRevision) {}
+
+    /** P5 result: a verified, unpublished candidate over the applied plan at {@code baseRevision}. */
+    record ReplanProposal(String sessionId, long baseRevision, String baseVersion, Plan candidate) {
+        String candidateVersion() { return candidate.version(); }
+        String solverStatus() { return candidate.solverStatus(); }
+        List<PlanStore.Slot> slots() {
+            return candidate.slots().stream()
+                    .map(slot -> new PlanStore.Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec())).toList();
+        }
+    }
+
+    /** P6 result. */
+    record ActivatedPlan(String sessionId, String version, String parentVersion, long revision) {}
     private Status status = Status.NEW;
     private Plan applied;
     private InitialCandidate candidate;
@@ -357,6 +374,7 @@ final class IntegratedDemoService {
      * refuse to activate it. While any task is in progress the replan waits; the completion of the last one starts it.
      */
     private void recordCompletion(Slot slot, int completedAt, String key, String patientToClear) {
+        apiCandidate = null; // a P5 candidate does not include this completion
         completions.put(slot.taskId(), new Completion(slot, completedAt));
         usedCodes.add(key);
         if (patientToClear != null) confirmations.remove(patientToClear);
@@ -416,6 +434,88 @@ final class IntegratedDemoService {
         return result;
     }
 
+    // ---------------------------------------------------------------- V2.1 A3: P5 replan candidate, P6 activation
+
+    /**
+     * P5. Solves and Java-verifies a replan from the applied plan and every completion, with the same solver and verifier
+     * as the automatic replan, and keeps it as an unpublished candidate; nothing is activated. Needs active guidance or an
+     * owed replan, at least one completion, no work in progress and the caller's current revision. Guidance pauses while
+     * solving (status REPLANNING) exactly like an automatic replan, and the shared single solving slot is used.
+     */
+    ReplanProposal proposeReplan(long expectedRevision) throws InterruptedException {
+        var done = new java.util.concurrent.CompletableFuture<ReplanRun>();
+        Plan baseline;
+        long observation;
+        synchronized (this) {
+            if (applied == null || (status != Status.ACTIVE && status != Status.REPLAN_FAILED)) throw conflict("PLAN_NOT_ACTIVE");
+            if (expectedRevision != revision) throw conflict("STALE_PLAN");
+            if (completions.isEmpty()) throw conflict("NOTHING_TO_REPLAN");
+            if (!store.load(scope).inProgress().isEmpty()) throw conflict("WORK_IN_PROGRESS");
+            baseline = applied;
+            observation = observationRevision;
+            var completed = new LinkedHashMap<>(completions);
+            var resume = status;
+            worker.start(() -> solveCandidate(baseline, completed, observation, resume, done));
+            status = Status.REPLANNING;
+            apiCandidate = null;
+        }
+        ReplanRun run;
+        try {
+            run = done.get(replanBudget().plusSeconds(10).toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException late) {
+            throw new V2ApiException(503, "SOLVER_TIMEOUT", "重排求解逾時");
+        }
+        synchronized (this) {
+            if (run.next() == null) throw new V2ApiException(422, run.failure(), "重排沒有產生可驗算通過的候選");
+            var candidate = apiCandidate;
+            if (candidate == null || candidate.plan() != run.next()) throw conflict("STALE_PLAN");
+            return new ReplanProposal(fixture.sessionId, candidate.baseRevision(), baseline.version(), candidate.plan());
+        }
+    }
+
+    private void solveCandidate(Plan baseline, Map<String, Completion> completed, long observation, Status resume,
+                                java.util.concurrent.CompletableFuture<ReplanRun> done) {
+        var run = new ReplanRun(null, "SOLVER_ERROR");
+        try {
+            run = computeReplan(baseline, completed, observation);
+        } finally {
+            synchronized (this) {
+                if (activeReplan(baseline, observation)) {
+                    status = resume; // guidance continues on the applied plan until P6
+                    apiCandidate = run.next() == null ? null : new ApiCandidate(run.next(), baseline, revision, observation);
+                }
+                worker.finish();
+            }
+            done.complete(run);
+        }
+    }
+
+    /**
+     * P6. Activates the P5 candidate through the store, only if it is the current candidate, the caller's revision is
+     * current and nothing was started or completed since it was computed. The client never sends slots.
+     */
+    synchronized ActivatedPlan activateCandidate(String version, long expectedRevision) {
+        var candidate = apiCandidate;
+        if (candidate == null || !candidate.plan().version().equals(version)) {
+            throw new V2ApiException(404, "CANDIDATE_NOT_FOUND", "找不到此重排候選");
+        }
+        if (status != Status.ACTIVE && status != Status.REPLAN_FAILED) throw conflict("PLAN_NOT_ACTIVE");
+        if (expectedRevision != revision || candidate.baseRevision() != revision || applied != candidate.baseline()
+                || observationRevision != candidate.observationRevision()) throw conflict("STALE_PLAN");
+        try {
+            revision = store.activate(scope, stored(candidate.plan(), applied.version()), revision);
+        } catch (RuntimeException refused) {
+            throw conflict("STALE_PLAN");
+        }
+        String parent = applied.version();
+        applied = candidate.plan();
+        apiCandidate = null;
+        status = Status.ACTIVE;
+        errorCode = null;
+        replanWaiting = false;
+        return new ActivatedPlan(fixture.sessionId, applied.version(), parent, revision);
+    }
+
     /**
      * Refusal before the store is asked, or null to let the store decide. Work already started or completed always goes
      * to the store, so replays answer REPLAYED and repeats ALREADY_STARTED / ALREADY_COMPLETED. New work needs active
@@ -441,6 +541,7 @@ final class IntegratedDemoService {
 
     private void queueReplan() {
         replanWaiting = false;
+        apiCandidate = null;
         var baseline = applied;
         var completed = new LinkedHashMap<>(completions);
         long revision = observationRevision;
@@ -454,7 +555,39 @@ final class IntegratedDemoService {
         }
     }
 
+    /** The automatic replan after a completion: solve, verify and activate. */
     private void solveReplan(Plan baseline, Map<String, Completion> completed, long revision) {
+        var run = new ReplanRun(null, "SOLVER_ERROR");
+        try {
+            run = computeReplan(baseline, completed, revision);
+        } finally {
+            synchronized (this) {
+                Plan next = run.next();
+                String failure = run.failure();
+                if (activeReplan(baseline, revision)) {
+                    if (next != null) {
+                        try {
+                            this.revision = store.activate(scope, stored(next, baseline.version()), this.revision);
+                        } catch (RuntimeException rejected) {
+                            // Any store failure (stale revision, invalid plan, I/O) must not skip worker.finish().
+                            next = null;
+                            failure = "PERSISTENCE_CONFLICT";
+                        }
+                    }
+                    if (next != null) applied = next;
+                    status = next == null ? Status.REPLAN_FAILED : Status.ACTIVE;
+                    errorCode = next == null ? failure : null;
+                }
+                worker.finish();
+            }
+        }
+    }
+
+    /** A verified replan candidate ({@code next}) or the reason there is none ({@code failure}). */
+    private record ReplanRun(Plan next, String failure) {}
+
+    /** Solve and Java-verify a replan from {@code baseline} and the completions; activates nothing. */
+    private ReplanRun computeReplan(Plan baseline, Map<String, Completion> completed, long revision) {
         Plan next = null;
         String failure = "SOLVER_ERROR";
         try {
@@ -480,25 +613,8 @@ final class IntegratedDemoService {
             }
         } catch (IOException | RuntimeException invalid) {
             failure = "INPUT_INVALID";
-        } finally {
-            synchronized (this) {
-                if (activeReplan(baseline, revision)) {
-                    if (next != null) {
-                        try {
-                            this.revision = store.activate(scope, stored(next, baseline.version()), this.revision);
-                        } catch (RuntimeException rejected) {
-                            // Any store failure (stale revision, invalid plan, I/O) must not skip worker.finish().
-                            next = null;
-                            failure = "PERSISTENCE_CONFLICT";
-                        }
-                    }
-                    if (next != null) applied = next;
-                    status = next == null ? Status.REPLAN_FAILED : Status.ACTIVE;
-                    errorCode = next == null ? failure : null;
-                }
-                worker.finish();
-            }
         }
+        return new ReplanRun(next, next == null ? failure : null);
     }
 
     private synchronized SnapshotEvidence evidence(Plan baseline, long revision, SnapshotEvidence pinned) {

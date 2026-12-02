@@ -59,6 +59,8 @@ public class PlanStoreWriteSecurityConfiguration {
     static final String CSRF_COOKIE = "HC_V2_PLANSTORE_CSRF";
     static final String CSRF_HEADER = "X-HC-V2-CSRF";
     private static final Pattern COMMAND = Pattern.compile("/api/v2/sessions/[^/]+/tasks/[^/]+/(start|complete)");
+    /** V2.1 A3, synthetic demo mode only: P5 replan candidate and P6 activation. */
+    private static final Pattern DEMO_REPLAN = Pattern.compile("/api/v2/sessions/[^/]+/(replans|plans/[^/]+/activate)");
 
     @Bean
     PlanStoreWriteIdentity planStoreWriteIdentity(Environment env, PasswordEncoder v2PasswordEncoder,
@@ -68,14 +70,22 @@ public class PlanStoreWriteSecurityConfiguration {
 
     /** POST commands and the token endpoint; nothing else. */
     static boolean matches(HttpServletRequest request) {
+        return matches(request, false);
+    }
+
+    /** As {@link #matches(HttpServletRequest)}, plus P5/P6 when {@code demo} (synthetic demo mode only). */
+    static boolean matches(HttpServletRequest request, boolean demo) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        return ("POST".equals(request.getMethod()) && COMMAND.matcher(path).matches())
+        boolean post = "POST".equals(request.getMethod());
+        return (post && COMMAND.matcher(path).matches())
+                || (post && demo && DEMO_REPLAN.matcher(path).matches())
                 || ("GET".equals(request.getMethod()) && CSRF_PATH.equals(path));
     }
 
     @Bean @Order(1)
     SecurityFilterChain planStoreWriteChain(HttpSecurity http, PlanStoreWriteIdentity writer, PasswordEncoder v2PasswordEncoder,
-                                            V2LocalIdentitySource.Identity v2LocalIdentity, ObjectMapper json) throws Exception {
+                                            V2LocalIdentitySource.Identity v2LocalIdentity, ObjectMapper json,
+                                            Environment env) throws Exception {
         var users = new ArrayList<UserDetails>(List.of(writer.user()));
         if (v2LocalIdentity.enabled()) users.add(v2LocalIdentity.user());
         var provider = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(users));
@@ -84,7 +94,8 @@ public class PlanStoreWriteSecurityConfiguration {
         csrf.setCookieName(CSRF_COOKIE);
         csrf.setHeaderName(CSRF_HEADER);
         csrf.setCookieCustomizer(c -> c.httpOnly(true).path("/api/v2").sameSite("Strict"));
-        RequestMatcher scope = PlanStoreWriteSecurityConfiguration::matches;
+        boolean demo = PlanStoreApiMode.demo(env);
+        RequestMatcher scope = request -> matches(request, demo);
         http.securityMatcher(scope)
                 .authenticationManager(new ProviderManager(provider))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

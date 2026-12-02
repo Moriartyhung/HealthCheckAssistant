@@ -65,7 +65,8 @@ it('validates the real preparation-report example with the production reader', a
 it('keeps mobile-app/openapi.json aligned with the P1–P4 registry and lists no unimplemented V2 path', () => {
   const paths = openapi.paths as unknown as Record<string, Record<string, unknown>>
   const v2 = Object.keys(paths).filter(path => path.startsWith('/api/v2/')).sort()
-  const planStore = [V2_ENDPOINTS.planState, V2_ENDPOINTS.listExecutions, V2_ENDPOINTS.planStoreCsrf, V2_ENDPOINTS.startTask, V2_ENDPOINTS.completeTask]
+  const planStore = [V2_ENDPOINTS.planState, V2_ENDPOINTS.listExecutions, V2_ENDPOINTS.planStoreCsrf, V2_ENDPOINTS.startTask,
+    V2_ENDPOINTS.completeTask, V2_ENDPOINTS.replan, V2_ENDPOINTS.activatePlan]
   expect(v2).toEqual(planStore.map(item => item.path).sort())
   for (const item of planStore) expect(Object.keys(paths[item.path])).toEqual([item.method.toLowerCase()])
   // 未實作的端點可能和已實作的端點共用路徑（D04 POST 與 P4 GET 都是 /api/v2/tasks/{taskId}/executions），所以以「方法＋路徑」比對。
@@ -79,6 +80,12 @@ it('keeps mobile-app/openapi.json aligned with the P1–P4 registry and lists no
   expect(Object.keys(schemas.V2ExecutionView.properties)).toEqual([...PLAN_STORE_FIELDS.execution])
   expect(Object.keys(schemas.V2TaskExecutionsResponse.properties)).toEqual([...PLAN_STORE_FIELDS.taskExecutions])
   expect(Object.keys(schemas.V2PlanStoreCommandResponse.properties)).toEqual([...PLAN_STORE_FIELDS.command])
+  for (const path of ['/api/v2/sessions/{sessionId}/replans', '/api/v2/sessions/{sessionId}/plans/{version}/activate']) {
+    const post = paths[path].post as {requestBody?: unknown; parameters: {name: string; required: boolean}[]}
+    expect(post.requestBody).toBeUndefined()
+    expect(post.parameters.filter(item => item.name.startsWith('X-HC-')).map(item => [item.name, item.required]))
+      .toEqual([['X-HC-State-Rev', true], ['X-HC-V2-CSRF', true]])
+  }
   for (const action of ['start', 'complete']) {
     const post = paths[`/api/v2/sessions/{sessionId}/tasks/{taskId}/${action}`].post as {requestBody?: unknown; parameters: {name: string; required: boolean}[]}
     expect(post.requestBody).toBeUndefined()
