@@ -74,12 +74,6 @@ data class MobileStation(
     fun synthetic() = dataClass == "SYNTHETIC" && publicationStatus == "NOT_PUBLISHED"
 }
 
-data class MobileDirectory(
-    val dataClass: String?, val publicationStatus: String?, val patientIds: List<String>?,
-    val stations: List<MobileStationRef>?,
-) {
-    fun synthetic() = dataClass == "SYNTHETIC" && publicationStatus == "NOT_PUBLISHED"
-}
 
 data class CheckReply(
     val allowed: Boolean = false, val message: String?, val examId: String?, val examName: String?,

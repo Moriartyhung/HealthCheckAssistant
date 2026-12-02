@@ -18,7 +18,7 @@ class IntegratedDemoClientTest {
 
     @Before fun start() {
         server = MockWebServer().apply { start() }
-        client = IntegratedDemoClient(server.url("/").toString(), "synthetic", "test-secret")
+        client = IntegratedDemoClient(server.url("/").toString(), "P042", "shared-demo-pass")
     }
 
     @After fun stop() = server.shutdown()
@@ -41,13 +41,13 @@ class IntegratedDemoClientTest {
         "stationName":"合成抽血站 A","startSec":0,"endSec":420,"completedSec":420}],
         "declinedOptional":[{"taskId":"2419","examId":"E010","examName":"骨密度"}],"solverStatus":"FEASIBLE","javaValidation":"PASSED"}"""
 
-    @Test fun readsOnlyTheSelectedVisitWithLoginAndAndroidHeaderAndNoOrigin() = runBlocking {
+    @Test fun readsOnlyTheLoggedInPatientsOwnVisitWithAndroidHeaderAndNoOrigin() = runBlocking {
         server.enqueue(json(patient))
-        val view = client.patient("P042")
+        val view = client.me()
         val request = server.takeRequest()
         assertEquals("GET", request.method)
-        assertEquals("/api/v2/scheduler-demo/integrated/mobile/patients/P042", request.path)
-        assertTrue(request.getHeader("Authorization")!!.startsWith("Basic "))
+        assertEquals("/api/v2/scheduler-demo/integrated/mobile/me", request.path)
+        assertEquals(okhttp3.Credentials.basic("P042", "shared-demo-pass", Charsets.UTF_8), request.getHeader("Authorization"))
         assertEquals("android-synthetic", request.getHeader("X-HC-Demo-Client"))
         assertNull(request.getHeader("Origin"))
         assertEquals("S005", view.next?.stationId)
@@ -56,12 +56,14 @@ class IntegratedDemoClientTest {
     }
 
     @Test fun refusesAResponseForAnotherVisitOrNonSyntheticData() {
-        server.enqueue(json(patient))
-        expect("INVALID_RESPONSE", 0) { client.patient("P043") }
+        server.enqueue(json(patient.replace("\"P042\"", "\"P043\"")))
+        expect("INVALID_RESPONSE", 0) { client.me() }
         server.enqueue(json(patient.replace("\"SYNTHETIC\"", "\"FORMAL\"")))
-        expect("INVALID_RESPONSE", 0) { client.patient("P042") }
-        expect("INVALID_INPUT", 0) { client.patient("P042/../P001") }
+        expect("INVALID_RESPONSE", 0) { client.me() }
         assertEquals(2, server.requestCount)
+        assertTrue(IntegratedDemoClient.patientAccount("P001"))
+        assertFalse(IntegratedDemoClient.patientAccount("p001"))
+        assertFalse(IntegratedDemoClient.patientAccount("synthetic"))
     }
 
     @Test fun commandsFetchACsrfTokenAndReturnItWithItsCookieAndAnEmptyBody() = runBlocking {
@@ -83,14 +85,15 @@ class IntegratedDemoClientTest {
 
     @Test fun mapsAuthenticationConflictsAndOfflineErrors() {
         server.enqueue(json("""{"code":"UNAUTHENTICATED","message":"x"}""", 401))
-        expect("UNAUTHENTICATED", 401) { client.directory() }
+        expect("UNAUTHENTICATED", 401) { client.me() }
+        assertEquals("受檢者代碼或展示密碼錯誤", IntegratedDemoException(401, "UNAUTHENTICATED").text)
         server.enqueue(json("""{"token":"t"}"""))
         server.enqueue(json("""{"code":"STALE_PLAN","message":"x"}""", 409))
         expect("STALE_PLAN", 409) { client.check("P042", "S005", "SYN-old") }
         assertEquals("排程版本已更新，請重新查詢後再操作", IntegratedDemoException(409, "STALE_PLAN").text)
         assertEquals("確認碼已使用，請勿重複送出", IntegratedDemoException(409, "CODE_ALREADY_USED").text)
         server.shutdown()
-        expect("OFFLINE", 0) { client.directory() }
+        expect("OFFLINE", 0) { client.me() }
     }
 
     @Test fun guidanceIsHiddenUnlessTheVerifiedPlanIsActive() {

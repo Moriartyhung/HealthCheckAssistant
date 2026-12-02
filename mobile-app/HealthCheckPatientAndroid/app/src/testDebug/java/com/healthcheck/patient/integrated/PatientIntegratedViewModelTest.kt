@@ -4,17 +4,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import okhttp3.Credentials
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/** V2.1 U1: the Patient App logs in as the synthetic patient itself and reads only `integrated/mobile/me`. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PatientIntegratedViewModelTest {
     private lateinit var server: MockWebServer
@@ -31,12 +34,13 @@ class PatientIntegratedViewModelTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path.orEmpty()
+                val auth = request.getHeader("Authorization")
                 return when {
-                    path.endsWith("/mobile/directory") -> MockResponse().setBody(
-                        """{"dataClass":"SYNTHETIC","publicationStatus":"NOT_PUBLISHED","patientIds":["P001","P002"],"stations":[]}""")
-                    failPatients -> MockResponse().setResponseCode(503).setBody("""{"code":"FEATURE_DISABLED"}""")
-                    path.contains("/mobile/patients/") -> MockResponse().setBody(view(path.substringAfterLast('/')))
-                    else -> MockResponse().setResponseCode(404)
+                    path != "/api/v2/scheduler-demo/integrated/mobile/me" -> MockResponse().setResponseCode(404)
+                    auth == Credentials.basic("P001", "shared-demo-pass", Charsets.UTF_8) ->
+                        if (failPatients) MockResponse().setResponseCode(503).setBody("""{"code":"FEATURE_DISABLED"}""")
+                        else MockResponse().setBody(view("P001"))
+                    else -> MockResponse().setResponseCode(401).setBody("""{"code":"UNAUTHENTICATED"}""")
                 }
             }
         }
@@ -54,31 +58,38 @@ class PatientIntegratedViewModelTest {
         assertTrue(condition())
     }
 
-    @Test fun switchingVisitsClearsThePreviousVisitAndFailuresHideGuidance() {
+    @Test fun logsInAsThePatientAndReadsOnlyItsOwnVisit() {
         val vm = PatientIntegratedViewModel(intervalMs = 60_000)
-        vm.connect(server.url("/").toString(), "synthetic", "test-secret")
+        vm.connect(server.url("/").toString(), " p001 ", "shared-demo-pass")
         await { vm.state.value.connected }
-        assertEquals(listOf("P001", "P002"), vm.state.value.patientIds)
-        vm.select("p001")
-        await { vm.state.value.view?.patientId == "P001" }
-        vm.select("P002")
-        assertEquals("P002", vm.state.value.patientId)
-        assertTrue(vm.state.value.view == null || vm.state.value.view?.patientId == "P002")
-        await { vm.state.value.view?.patientId == "P002" }
+        assertEquals("P001", vm.state.value.patientId)
+        assertEquals("P001", vm.state.value.view?.patientId)
+        val request = server.takeRequest()
+        assertEquals("/api/v2/scheduler-demo/integrated/mobile/me", request.path)
         failPatients = true
-        kotlinx.coroutines.runBlocking { vm.refresh("P002") }
+        kotlinx.coroutines.runBlocking { vm.refresh() }
         assertNull(vm.state.value.view)
         assertEquals("本機排程展示尚未啟用", vm.state.value.error)
         vm.disconnect()
         assertEquals(PatientIntegratedState(), vm.state.value)
     }
 
-    @Test fun invalidCodesAndMissingCredentialsNeverCallTheServer() {
+    @Test fun aWrongPasswordStaysLoggedOut() {
         val vm = PatientIntegratedViewModel(intervalMs = 60_000)
-        vm.connect(server.url("/").toString(), "synthetic", "")
-        assertEquals("請輸入本機展示帳號與密碼", vm.state.value.error)
-        vm.select("../P001")
-        assertNull(vm.state.value.patientId)
+        vm.connect(server.url("/").toString(), "P001", "wrong")
+        await { vm.state.value.error != null }
+        assertFalse(vm.state.value.connected)
+        assertNull(vm.state.value.view)
+        assertEquals("受檢者代碼或展示密碼錯誤", vm.state.value.error)
+    }
+
+    @Test fun nonPatientAccountsAndMissingPasswordsNeverCallTheServer() {
+        val vm = PatientIntegratedViewModel(intervalMs = 60_000)
+        vm.connect(server.url("/").toString(), "synthetic", "shared-demo-pass")
+        assertEquals("請輸入受檢者代碼（例如 P001）與展示密碼", vm.state.value.error)
+        vm.connect(server.url("/").toString(), "P001", "")
+        vm.connect(server.url("/").toString(), "../P001", "shared-demo-pass")
+        assertFalse(vm.state.value.connected)
         assertEquals(0, server.requestCount)
     }
 }

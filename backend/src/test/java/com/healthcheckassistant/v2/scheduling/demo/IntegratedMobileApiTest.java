@@ -68,6 +68,9 @@ class IntegratedMobileApiTest {
         assertFalse(context.containsBean("demoReplanApiController"));
         mvc.perform(post("/api/v2/sessions/9007199254740993/replans").with(httpBasic(USERNAME, PASSWORD))
                 .header("X-HC-State-Rev", "0")).andExpect(status().isForbidden());
+        // V2.1 U1: without V2_DEMO_PATIENT_ACCOUNTS_ENABLED there are no patient accounts.
+        mvc.perform(get(WEB + "/me").with(httpBasic("P001", "any-demo-password"))).andExpect(status().isUnauthorized());
+        mvc.perform(get(WEB + "/me").with(httpBasic(USERNAME, PASSWORD))).andExpect(status().isForbidden());
     }
 
     @Test

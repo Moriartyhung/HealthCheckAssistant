@@ -6,12 +6,14 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
 import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -45,10 +47,24 @@ public class SchedulerDemoSecurityConfiguration {
         return SchedulerDemoAccess.load(environment, identity);
     }
 
+    /** V2.1 U1: the patient's own read models; only a synthetic patient account may call them. */
+    static final String[] PATIENT_SELF = {BASE_PATH + "/integrated/me", MOBILE_PATH + "me"};
+
+    @Bean
+    DemoPatientAccounts demoPatientAccounts(Environment environment, V2LocalIdentitySource.Identity identity) {
+        return DemoPatientAccounts.load(environment, identity);
+    }
+
     @Bean
     @Order(1)
     SecurityFilterChain schedulerDemoChain(HttpSecurity http, AuthenticationManager manager,
-                                           SchedulerDemoAccess access, ObjectMapper json) throws Exception {
+                                           SchedulerDemoAccess access, ObjectMapper json, DemoPatientAccounts patients,
+                                           ObjectProvider<DemoPatientDirectory> patientDirectory) throws Exception {
+        // U1: synthetic patient accounts first; any other username falls through to the local demo identity.
+        var directory = patientDirectory.getIfAvailable();
+        AuthenticationManager authentication = patients.enabled() && directory != null
+                ? new ProviderManager(List.of(new DemoPatientAuthenticationProvider(patients, directory)), manager)
+                : manager;
         var csrf = new CookieCsrfTokenRepository();
         csrf.setCookieName("HC_V2_SCHEDULER_CSRF");
         csrf.setHeaderName(CSRF_HEADER);
@@ -57,11 +73,12 @@ public class SchedulerDemoSecurityConfiguration {
                 AuthorityAuthorizationManager.hasRole("V2_READ"), AuthorityAuthorizationManager.hasRole("V2_PREVIEW"));
 
         http.securityMatcher(BASE_PATH, BASE_PATH + "/**")
-                .authenticationManager(manager)
+                .authenticationManager(authentication)
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .csrf(config -> config.csrfTokenRepository(csrf))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, PATIENT_SELF).hasRole(DemoPatientAccounts.ROLE)
                         .requestMatchers(HttpMethod.GET, BASE_PATH + "/**").access(demoRoles)
                         .requestMatchers(HttpMethod.POST, BASE_PATH + "/**").access(demoRoles)
                         .anyRequest().denyAll())

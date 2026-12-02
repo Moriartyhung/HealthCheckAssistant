@@ -52,6 +52,15 @@ class SchedulerDemoConfiguration {
                 new DynamicRouteAnalysis(adapter("dynamic_analysis.py", INTEGRATED_LIMITS)), worker, size);
     }
 
+    /** V2.1 U1: synthetic patient accounts exist only for the patients of the running cohort. */
+    @Bean
+    @Profile("v2-local-dev")
+    @ConditionalOnProperty(name = IntegratedDemoController.ENABLE, havingValue = "true")
+    com.healthcheckassistant.v2.security.DemoPatientDirectory demoPatientDirectory(
+            ObjectProvider<IntegratedDemoService> integratedDemoService) {
+        return patientId -> integratedDemoService.getObject().hasPatient(patientId);
+    }
+
     /** V2.1 A2: the demo state for the plan-store API (P1–P4); only in the synthetic demo mode of PlanStoreApiMode. */
     @Bean
     @Conditional(PlanStoreApiMode.Demo.class)

@@ -67,6 +67,26 @@ class IntegratedDemoController {
 
     /* Android synthetic client. Read models are scoped to one visit or one station; commands share the same service. */
 
+    /* V2.1 U1: a synthetic patient account reads only its own visit; the patient comes from the login, never the client. */
+
+    @GetMapping("/me")
+    ResponseEntity<IntegratedDemoService.MobilePatient> me(HttpServletRequest request, java.security.Principal principal) {
+        bodyless(request);
+        return ok(demo.getObject().patient(self(principal)));
+    }
+
+    @GetMapping("/mobile/me")
+    ResponseEntity<IntegratedDemoService.MobilePatient> mobileMe(HttpServletRequest request, java.security.Principal principal) {
+        return me(request, principal);
+    }
+
+    private static String self(java.security.Principal principal) {
+        if (principal == null || !com.healthcheckassistant.v2.security.DemoPatientAccounts.username(principal.getName())) {
+            throw new com.healthcheckassistant.v2.common.V2ApiException(403, "FORBIDDEN", "無權執行此操作");
+        }
+        return principal.getName();
+    }
+
     @GetMapping("/mobile/directory")
     ResponseEntity<IntegratedDemoService.MobileDirectory> directory(HttpServletRequest request) {
         bodyless(request);

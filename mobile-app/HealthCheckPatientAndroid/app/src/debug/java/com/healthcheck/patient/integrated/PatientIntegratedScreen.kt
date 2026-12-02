@@ -3,7 +3,7 @@ package com.healthcheck.patient.integrated
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,7 +46,7 @@ fun PatientIntegratedScreen(onBack: () -> Unit) {
     BackHandler { vm.disconnect(); onBack() }
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("100 人合成排程（Debug 限定）") },
+            title = { Text("我的健檢進度（合成展示 · Debug 限定）") },
             navigationIcon = { TextButton(onClick = { vm.disconnect(); onBack() }) { Text("返回") } },
         )
     }) { padding ->
@@ -68,9 +68,10 @@ private fun LoginForm(state: PatientIntegratedState, vm: PatientIntegratedViewMo
     var account by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     OutlinedTextField(url, { url = it }, label = { Text("展示服務位址") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(account, { account = it }, label = { Text("本機展示帳號") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(account, { account = it }, label = { Text("受檢者代碼（例如 P001）") }, singleLine = true,
+        modifier = Modifier.fillMaxWidth())
     OutlinedTextField(
-        password, { password = it }, label = { Text("本機展示密碼") }, singleLine = true,
+        password, { password = it }, label = { Text("展示密碼") }, singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
     )
@@ -78,22 +79,16 @@ private fun LoginForm(state: PatientIntegratedState, vm: PatientIntegratedViewMo
     Button(enabled = !state.busy, modifier = Modifier.fillMaxWidth(), onClick = {
         vm.connect(url, account, password)
         password = ""
-    }) { Text(if (state.busy) "連線中…" else "連線至展示服務") }
+    }) { Text(if (state.busy) "登入中…" else "登入") }
 }
 
 @Composable
 private fun PatientPanel(state: PatientIntegratedState, vm: PatientIntegratedViewModel) {
-    var input by rememberSaveable { mutableStateOf(state.patientId ?: "P001") }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(input, { input = it }, label = { Text("合成受檢者代碼") }, singleLine = true,
-            modifier = Modifier.weight(1f))
-        Button(onClick = { vm.select(input) }, modifier = Modifier.padding(top = 8.dp)) { Text("查看") }
+    val view = state.view
+    if (view == null) {
+        OutlinedButton(onClick = vm::disconnect, modifier = Modifier.fillMaxWidth()) { Text("登出 ${state.patientId}") }
+        return
     }
-    if (state.patientIds.isNotEmpty()) {
-        Text("可用代碼 ${state.patientIds.first()}～${state.patientIds.last()}（共 ${state.patientIds.size} 位）",
-            style = MaterialTheme.typography.bodySmall)
-    }
-    val view = state.view ?: return
     val done = view.totalCount > 0 && view.completedCount == view.totalCount
     val g = guidance(view.status, view.guidanceAvailable, view.errorCode, done)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,6 +139,6 @@ private fun PatientPanel(state: PatientIntegratedState, vm: PatientIntegratedVie
                     style = MaterialTheme.typography.bodySmall)
             }
         }
-        item { OutlinedButton(onClick = vm::disconnect, modifier = Modifier.fillMaxWidth()) { Text("斷開展示連線") } }
+        item { OutlinedButton(onClick = vm::disconnect, modifier = Modifier.fillMaxWidth()) { Text("登出 ${view.patientId}") } }
     }
 }

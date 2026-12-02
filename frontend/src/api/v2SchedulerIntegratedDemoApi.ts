@@ -70,6 +70,43 @@ export interface IntegratedDemoView {
   progress: IntegratedProgress | null
 }
 
+/** V2.1 U1: one exam of the logged-in patient. Station and times are null while no applied plan gives guidance. */
+export interface IntegratedSelfExam extends IntegratedExam {
+  state: 'PENDING' | 'COMPLETED'
+  stationId: string | null
+  stationName: string | null
+  startSec: number | null
+  endSec: number | null
+  completedSec: number | null
+}
+
+/**
+ * V2.1 U1: the patient-scoped read model of `GET /integrated/me` (the same one the Patient App reads from
+ * `/integrated/mobile/me`). The server picks the patient from the login; it never contains another patient.
+ */
+export interface IntegratedSelf {
+  dataClass: 'SYNTHETIC'
+  publicationStatus: 'NOT_PUBLISHED'
+  epochAt: string
+  status: IntegratedDemoStatus
+  errorCode: string | null
+  planVersion: string | null
+  guidanceAvailable: boolean
+  patientId: string
+  patientName: string
+  completedCount: number
+  totalCount: number
+  next: IntegratedAssignment | null
+  exams: IntegratedSelfExam[]
+  declinedOptional: IntegratedExam[]
+  solverStatus: string | null
+  javaValidation: string | null
+  progress: IntegratedProgress | null
+}
+
+/** Synthetic patient account names: P followed by three digits, exactly as the server accepts them. */
+export const syntheticPatientAccount = /^P[0-9]{3}$/
+
 type Request = (path: string, signal: AbortSignal, headers?: HeadersInit) => Promise<unknown>
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const string = (value: unknown): value is string => typeof value === 'string' && value.length > 0
@@ -107,6 +144,41 @@ function assignment(value: unknown): value is IntegratedAssignment {
     && integer(value.startSec) && integer(value.endSec) && value.startSec < value.endSec
 }
 
+const nullableInteger = (value: unknown) => value === null || integer(value)
+
+function selfExam(value: unknown, guidance: boolean): value is IntegratedSelfExam {
+  if (!exam(value) || !record(value) || !['stationId', 'stationName'].every(key => nullableText(value[key]))
+    || !['startSec', 'endSec', 'completedSec'].every(key => nullableInteger(value[key]))) return false
+  const placed = value.stationId !== null && value.stationName !== null && value.startSec !== null && value.endSec !== null
+    && (value.startSec as number) < (value.endSec as number)
+  const unplaced = value.stationId === null && value.stationName === null && value.startSec === null && value.endSec === null
+  if (value.state === 'COMPLETED') return placed && value.completedSec !== null
+  return value.state === 'PENDING' && value.completedSec === null && (guidance ? placed || unplaced : unplaced)
+}
+
+/** Validates the patient-scoped model and that it belongs to the account that asked for it. */
+export function readSelf(value: unknown, account: string, invalid: () => Error): IntegratedSelf {
+  if (!record(value) || value.dataClass !== 'SYNTHETIC' || value.publicationStatus !== 'NOT_PUBLISHED'
+    || !instant(value.epochAt) || !statuses.some(status => status === value.status)
+    || !['errorCode', 'planVersion', 'solverStatus', 'javaValidation'].every(key => nullableText(value[key]))
+    || typeof value.guidanceAvailable !== 'boolean' || value.guidanceAvailable !== (value.status === 'ACTIVE')
+    || value.patientId !== account || !syntheticPatientAccount.test(account) || !string(value.patientName)
+    || !integer(value.completedCount) || !integer(value.totalCount) || value.completedCount > value.totalCount
+    || !Array.isArray(value.exams) || value.exams.length !== value.totalCount
+    || !value.exams.every(item => selfExam(item, value.guidanceAvailable as boolean))
+    || !(value.declinedOptional === undefined || value.declinedOptional === null
+      || (Array.isArray(value.declinedOptional) && value.declinedOptional.every(exam)))
+    || !(value.next === null || (assignment(value.next) && value.next.patientId === account))) throw invalid()
+  const exams = value.exams as IntegratedSelfExam[]
+  const next = value.next as IntegratedAssignment | null
+  if (new Set(exams.map(item => item.taskId)).size !== exams.length
+    || exams.filter(item => item.state === 'COMPLETED').length !== value.completedCount
+    || (next !== null && (!value.guidanceAvailable
+      || !exams.some(item => item.state === 'PENDING' && item.taskId === next.taskId)))) throw invalid()
+  return {...(value as unknown as IntegratedSelf), declinedOptional:(value.declinedOptional ?? []) as IntegratedExam[],
+    progress:readProgress(value.progress, invalid)}
+}
+
 export function createIntegratedDemoApi(request: Request, submit: Request, invalidResponse: () => Error) {
   function readView(value: unknown): IntegratedDemoView {
     if (!record(value) || value.dataClass !== 'SYNTHETIC' || value.publicationStatus !== 'NOT_PUBLISHED'
@@ -139,6 +211,10 @@ export function createIntegratedDemoApi(request: Request, submit: Request, inval
   return {
     async view(signal: AbortSignal) {
       return readView(await request(base, signal))
+    },
+    /** V2.1 U1: the logged-in synthetic patient's own visit; `account` is the login it must belong to. */
+    async me(account: string, signal: AbortSignal) {
+      return readSelf(await request(base + '/me', signal), account, invalidResponse)
     },
     async initial(signal: AbortSignal) {
       return readView(await submit(base + '/initial', signal))

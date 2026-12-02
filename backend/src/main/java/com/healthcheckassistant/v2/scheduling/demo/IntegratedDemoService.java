@@ -211,6 +211,9 @@ final class IntegratedDemoService {
                 progressView());
     }
 
+    /** V2.1 U1: whether a synthetic patient account belongs to this cohort. */
+    boolean hasPatient(String patientId) { return fixture.patient(patientId) != null; }
+
     synchronized MobileDirectory directory() {
         return new MobileDirectory("SYNTHETIC", "NOT_PUBLISHED",
                 fixture.visits.stream().map(Visit::patientId).toList(), fixture.stations());

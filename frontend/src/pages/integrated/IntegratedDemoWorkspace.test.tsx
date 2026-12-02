@@ -107,17 +107,6 @@ it('shares an applied version across roles and shows the replan after WS2', asyn
   await user.click(await screen.findByRole('button', {name:'套用於本次展示'}))
   await screen.findByText('version-1')
 
-  await user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name:'受檢者'}))
-  expect(screen.getByLabelText('目前網址').textContent).toBe('/patient')
-  expect(within(nav).getByRole('link', {name:'受檢者'}).getAttribute('aria-current')).toBe('page')
-  expect(within(nav).getByRole('link', {name:'管理後台'}).hasAttribute('aria-current')).toBe(false)
-  expect(screen.getByRole('heading', {name:'我的健檢進度'})).toBeTruthy()
-  expect(screen.getByRole('region', {name:'待完成項目'})).toBeTruthy()
-  expect(screen.getByRole('region', {name:'已完成項目'})).toBeTruthy()
-  expect(within(screen.getByRole('region', {name:'下一站建議'})).getByText('X 光站')).toBeTruthy()
-  expect(screen.getByText(/08:00:30/)).toBeTruthy()
-  expect(screen.queryByRole('button', {name:'產生初始排程'})).toBeNull()
-
   await user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name:'工作人員'}))
   expect(screen.getByLabelText('目前網址').textContent).toBe('/staff')
   expect(screen.getByRole('heading', {name:'工作人員作業'})).toBeTruthy()
@@ -128,21 +117,23 @@ it('shares an applied version across roles and shows the replan after WS2', asyn
   await user.click(await screen.findByRole('button', {name:'確定完成此站點'}))
   await screen.findByText('正在重排，暫停下一站指引。')
 
-  await user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name:'受檢者'}))
-  expect(screen.queryByText(/預計檢查時間/)).toBeNull()
-  const pending = screen.getByRole('region', {name:'待完成項目'})
-  expect(within(pending).getByText('血液檢查')).toBeTruthy()
-  expect(within(pending).getByText('心電圖')).toBeTruthy()
-  expect(within(screen.getByRole('region', {name:'已完成項目'})).getByText('胸部 X 光')).toBeTruthy()
   setView(completed)
   await screen.findByText('version-2', {}, {timeout:2_500})
-  expect(within(screen.getByRole('region', {name:'下一站建議'})).getByText('抽血站')).toBeTruthy()
-  expect(screen.getByText(/08:01:35/)).toBeTruthy()
   await user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name:'管理後台'}))
   const row = within(screen.getByRole('table')).getByRole('row', {name:/P001/})
   expect(row.textContent).toContain('1 / 3')
   expect(screen.getByText('version-2')).toBeTruthy()
   expect(screen.getByText(/SYNTHETIC \/ NOT_PUBLISHED/)).toBeTruthy()
+
+  // V2.1 U1: the patient page is not part of the staff workspace; it asks for the patient's own login.
+  await user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name:'受檢者'}))
+  // The router navigates in a transition, so the URL changes once the lazily loaded patient page is ready.
+  expect(await screen.findByRole('heading', {name:'受檢者登入'}, {timeout:3_000})).toBeTruthy()
+  expect(screen.getByLabelText('目前網址').textContent).toBe('/patient')
+  expect(within(nav).getByRole('link', {name:'受檢者'}).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByLabelText('合成受檢者代碼')).toBeNull()
+  expect(screen.queryByRole('button', {name:'產生初始排程'})).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
 }, 15_000)
 
 it('opens the existing analysis page from the admin advanced tools', async () => {
@@ -157,16 +148,6 @@ it('opens the existing analysis page from the admin advanced tools', async () =>
   expect(within(nav).getByRole('link', {name:'管理後台'}).getAttribute('aria-current')).toBe('page')
 })
 
-it('hides previous assignments after a failed replan and preserves completion', async () => {
-  const {open, connect, setView} = setup()
-  setView({...completed, status:'REPLAN_FAILED', errorCode:'CHECK_FAILED', assignments:[]})
-  open('/patient')
-  await connect()
-  expect(await screen.findByText('重排失敗，暫停下一站指引。')).toBeTruthy()
-  expect(within(screen.getByRole('region', {name:'已完成項目'})).getByText('胸部 X 光')).toBeTruthy()
-  expect(screen.queryByText(/08:01:35/)).toBeNull()
-  expect(screen.queryByRole('button', {name:'重試重排'})).toBeNull()
-})
 
 it('redirects the previous integrated link to its canonical role', async () => {
   const {open} = setup()
@@ -186,7 +167,7 @@ it('keeps the demo disabled unless the opt-in exactly matches', () => {
 it('refuses a response that claims publication', async () => {
   const {open, connect, setView} = setup()
   setView({...applied, publicationStatus:'PUBLISHED'})
-  open('/patient')
+  open('/admin')
   await connect()
   expect((await screen.findByRole('alert')).textContent).toContain('排程服務傳回無效的資料')
   expect(screen.queryByText('version-1')).toBeNull()
@@ -242,11 +223,15 @@ it('keeps the existing staff WS1 and WS2 endpoints and request bodies when the o
 
 // Opt in against a freshly started, isolated synthetic backend. The bridge emulates
 // Vite's same-origin proxy and the browser cookie jar for Node's fetch.
+// V2.1 U1: patients are read with their own synthetic account (shared demo password) instead of a roster.
 it.skipIf(!process.env.HC_SYNTHETIC_ROLES_PORT)('reads the real Python replan on all three canonical routes', async () => {
   const port = process.env.HC_SYNTHETIC_ROLES_PORT
   const username = process.env.HC_SYNTHETIC_ROLES_USER
   const password = process.env.HC_SYNTHETIC_ROLES_PASSWORD
-  if (!port || !/^[0-9]{2,5}$/.test(port) || !username || !password) throw new Error('Missing loopback demo settings')
+  const patientPassword = process.env.HC_SYNTHETIC_ROLES_PATIENT_PASSWORD
+  if (!port || !/^[0-9]{2,5}$/.test(port) || !username || !password || !patientPassword) {
+    throw new Error('Missing loopback demo settings')
+  }
   vi.stubEnv('DEV', true)
   vi.stubEnv('VITE_SCHEDULER_INTEGRATED_ENABLED', 'true')
 
@@ -296,17 +281,18 @@ it.skipIf(!process.env.HC_SYNTHETIC_ROLES_PORT)('reads the real Python replan on
   const go = (name: string) => user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name}))
 
   expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11)
-  const next = () => screen.getByRole('region', {name:'下一站建議'})
-  async function selectPatient(id: string) {
-    await user.selectOptions(screen.getByLabelText('合成受檢者代碼'), id)
-    await user.click(screen.getByRole('button', {name:'查看進度'}))
+  async function own(id: string) {
+    const response = await nativeFetch('http://127.0.0.1:' + port + prefix + '/integrated/me', {headers:{
+      Accept:'application/json', Origin:'http://127.0.0.1:5173', Authorization:'Basic ' + btoa(id + ':' + patientPassword)}})
+    if (!response.ok) throw new Error('Patient ' + id + ' login failed ' + response.status)
+    const self = await response.json()
+    expect(self.patientId).toBe(id)
+    return self as {next: {stationId: string} | null; exams: {state: string}[]}
   }
   async function runVisit(id: string, fromVersion: string | undefined) {
-    await go('受檢者')
-    await selectPatient(id)
-    const detail = await within(next()).findByText(/· S[0-9]{3}$/, {}, {timeout:8_000})
-    const station = detail.textContent?.match(/S[0-9]{3}$/)?.[0]
-    if (!station) throw new Error('Missing verified station')
+    await waitFor(async () => expect((await own(id)).next).not.toBeNull(), {timeout:8_000})
+    const station = (await own(id)).next?.stationId
+    if (!station || !/^S[0-9]{3}$/.test(station)) throw new Error('Missing verified station')
     expect(version()).toBe(fromVersion)
     await go('工作人員')
     await user.clear(screen.getByLabelText('病歷號'))
@@ -326,9 +312,8 @@ it.skipIf(!process.env.HC_SYNTHETIC_ROLES_PORT)('reads the real Python replan on
   expect(patientRow('P001').textContent).toContain('1 / 3')
   expect(patientRow('P002').textContent).toContain('0 / 4')
   const secondRevision = await runVisit('P002', firstRevision)
-  await go('受檢者')
-  await selectPatient('P002')
-  expect(within(screen.getByRole('region', {name:'已完成項目'})).getByText(/完成於/)).toBeTruthy()
+  expect((await own('P002')).exams.filter(exam => exam.state === 'COMPLETED')).toHaveLength(1)
+  expect((await own('P001')).exams.filter(exam => exam.state === 'COMPLETED')).toHaveLength(1)
   await go('管理後台')
   expect(patientRow('P001').textContent).toContain('1 / 3')
   expect(patientRow('P002').textContent).toContain('1 / 4')
@@ -337,7 +322,7 @@ it.skipIf(!process.env.HC_SYNTHETIC_ROLES_PORT)('reads the real Python replan on
   expect(version()).toBe(secondRevision)
 }, 45_000)
 
-it('keeps the selected patient’s next station and completed exams separate while showing a shared station queue', async () => {
+it('shows a shared station queue to staff while each patient keeps their own visit', async () => {
   const {user, open, connect, setView} = setup()
   const otherFirst = {...first, patientId:'P002', taskId:'B1', examName:'合成聽力檢查', startSec:65, endSec:85}
   const otherSecond = {...second, patientId:'P002', taskId:'B2', examName:'合成視力檢查', startSec:140, endSec:160}
@@ -345,19 +330,10 @@ it('keeps the selected patient’s next station and completed exams separate whi
   const other = {...person, patientId:'P002', patientName:'合成受檢乙', exams:[otherFirst, otherSecond, otherThird]}
   setView({...completed, patients:[completed.patients[0], other], totalCount:6,
     assignments:[otherFirst, ...completed.assignments, otherSecond, otherThird]})
-  open('/patient')
+  open('/staff')
   await connect()
-  await screen.findByText('合成受檢甲')
-  expect(within(screen.getByRole('region', {name:'下一站建議'})).getByText('抽血站')).toBeTruthy()
-  expect(screen.queryByText('合成聽力檢查')).toBeNull()
-  await user.selectOptions(screen.getByLabelText('合成受檢者代碼'), 'P002')
-  await user.click(screen.getByRole('button', {name:'查看進度'}))
-  expect(await screen.findByText('合成受檢乙')).toBeTruthy()
-  expect(within(screen.getByRole('region', {name:'下一站建議'})).getByText(/合成聽力檢查/)).toBeTruthy()
-  expect(within(screen.getByRole('region', {name:'已完成項目'})).getByText('尚無已完成項目')).toBeTruthy()
   const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
-  await user.click(within(nav).getByRole('link', {name:'工作人員'}))
-  await user.type(screen.getByLabelText('站點代碼'), 'S001')
+  await user.type(await screen.findByLabelText('站點代碼'), 'S001')
   const queue = within(screen.getByRole('region', {name:'站點安排'}))
   expect(queue.getAllByText('P001').length).toBeGreaterThan(0)
   expect(queue.getAllByText('P002').length).toBeGreaterThan(0)
@@ -369,7 +345,7 @@ it('keeps the selected patient’s next station and completed exams separate whi
 it('rejects an assignment attributed to the wrong patient', async () => {
   const {open, connect, setView} = setup()
   setView({...applied, assignments:[{...first, patientId:'P002'}, second, third]})
-  open('/patient')
+  open('/admin')
   await connect()
   expect((await screen.findByRole('alert')).textContent).toContain('排程服務傳回無效的資料')
   expect(screen.queryByText('version-1')).toBeNull()
