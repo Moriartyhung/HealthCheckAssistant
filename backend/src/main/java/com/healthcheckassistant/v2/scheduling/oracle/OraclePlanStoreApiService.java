@@ -124,7 +124,8 @@ final class OraclePlanStoreApiService {
         if (state.active() == null) throw new V2ApiException(409, "PLAN_NOT_ACTIVE", "此場次尚無已套用的排程");
         if (slot == null) throw failure(Outcome.NOT_IN_PLAN);
         String version = planVersion != null ? planVersion : state.active().version();
-        int actual = actualSec(clock);
+        var simulated = directory.simulatedActualSec(sessionId, slot, action == Action.START);
+        int actual = simulated.isPresent() ? simulated.getAsInt() : actualSec(clock);
 
         String hash = sha256(action + "|" + sessionId + "|" + taskId + "|" + expected + "|" + (planVersion == null ? "" : planVersion));
         String actor = actor(principal);

@@ -53,6 +53,18 @@ class IntegratedMobileApiTest {
     private static final String CSRF = "X-HC-SCHEDULER-CSRF";
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired org.springframework.context.ApplicationContext context;
+
+    /** V2.1 A2: without V2_DEMO_PLANSTORE_ENABLED the integrated demo has no plan-store API, write chain or CSRF path. */
+    @Test
+    void noPlanStoreApiWithoutItsOwnSwitch() throws Exception {
+        assertFalse(context.containsBean("demoPlanStoreApiService"));
+        assertFalse(context.containsBean("integratedDemoPlanStore"));
+        assertFalse(context.containsBean("planStoreWriteChain"));
+        mvc.perform(get("/api/v2/plan-store/csrf").with(httpBasic(USERNAME, PASSWORD))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v2/sessions/9007199254740993/plan-state").with(httpBasic(USERNAME, PASSWORD)))
+                .andExpect(status().isNotFound());
+    }
 
     @Test
     void mobilePathsKeepLoginLoopbackAndCsrfAndRefuseBrowsers() throws Exception {

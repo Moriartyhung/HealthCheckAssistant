@@ -11,8 +11,8 @@ export interface PlannedEndpoint {
 
 /** V2.1 待完成、尚未實作的功能；不得標示為取消。 */
 export const PENDING_V21 = 'V2.1 待完成（未取消）'
-/** P1–P4 只在 Plan-Store profile 提供；A2 起本機展示 profile 也提供。 */
-export const PLAN_STORE_PROFILE = 'Plan-Store profile（scheduler-oracle-test 且 HC_PLANSTORE_ORACLE_ENABLED=true）；A2 起本機展示 profile 也提供'
+/** P1–P4 只在 Plan-Store 模式提供：Oracle 測試模式，或 A2 起的本機展示模式。 */
+export const PLAN_STORE_PROFILE = 'Plan-Store 模式（scheduler-oracle-test 且 HC_PLANSTORE_ORACLE_ENABLED=true；或 A2 起 v2-local-dev 整合展示加上 V2_DEMO_PLANSTORE_ENABLED=true）'
 
 export const V2_ENDPOINTS = {
   rulesets: {id: 'A01–A08', method: 'GET', path: '/api/v2/rulesets/**', backendImplemented: true, frontendAvailable: true, note: '規則與定義查詢'},

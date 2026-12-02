@@ -21,6 +21,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -81,6 +82,8 @@ final class IntegratedDemoService {
     private final SchedulerDemoWorker worker;
     private final Map<String, Completion> completions = new LinkedHashMap<>();
     private final Set<String> usedCodes = new HashSet<>();
+    /** A completion happened while other work was in progress; its replan starts when the last one completes. */
+    private boolean replanWaiting;
     private Status status = Status.NEW;
     private Plan applied;
     private InitialCandidate candidate;
@@ -319,8 +322,7 @@ final class IntegratedDemoService {
         if (pending.isEmpty() || !pending.get(0).equals(slot)) throw conflict("STALE_PLAN");
 
         // WS1 is a qualification check. WS2 simulates one completed occurrence on the verified timeline.
-        int completedAt = fixture.cohort ? slot.endSec()
-                : Math.min(fixture.horizon, slot.endSec() + SIMULATED_OVERRUN_SEC);
+        int completedAt = simulatedCompletionSec(slot);
         // Write first: memory changes only after the store accepted both events. The synthetic demo has no device
         // clock, so the start is simulated at the planned start and recorded as its own event (never as the plan).
         var planned = new PlanStore.Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec());
@@ -340,16 +342,95 @@ final class IntegratedDemoService {
             case REPLAYED, KEY_REUSED -> throw conflict("CODE_ALREADY_USED");
             default -> throw conflict("STALE_PLAN");
         }
+        recordCompletion(slot, completedAt, code, patient);
+        return new Ws2CompleteResponse(true, "展示檢查完成狀態已更新");
+    }
+
+    /** The simulated actual end of one occurrence: the planned end (cohort) or a fixed overrun (single patient). */
+    private int simulatedCompletionSec(Slot slot) {
+        return fixture.cohort ? slot.endSec() : Math.min(fixture.horizon, slot.endSec() + SIMULATED_OVERRUN_SEC);
+    }
+
+    /**
+     * Memory follows a completion the store accepted (WS2 or P3). A replan is never started around a started task: the
+     * replan input carries completions only, so it could move a task that is already in progress and the store would
+     * refuse to activate it. While any task is in progress the replan waits; the completion of the last one starts it.
+     */
+    private void recordCompletion(Slot slot, int completedAt, String key, String patientToClear) {
         completions.put(slot.taskId(), new Completion(slot, completedAt));
-        usedCodes.add(code);
-        confirmations.remove(patient);
+        usedCodes.add(key);
+        if (patientToClear != null) confirmations.remove(patientToClear);
         observationRevision++;
         if (completions.size() == fixture.selectedCount) {
             status = Status.COMPLETE;
+        } else if (!store.load(scope).inProgress().isEmpty()) {
+            replanWaiting = true;
         } else {
             queueReplan();
         }
-        return new Ws2CompleteResponse(true, "展示檢查完成狀態已更新");
+    }
+
+    // ---------------------------------------------------------------- V2.1 A2: plan-store API (P1–P4) on this state
+
+    String sessionId() { return fixture.sessionId; }
+
+    OffsetDateTime epoch() { return fixture.epoch; }
+
+    boolean ownsTask(String taskId) { return fixture.initial.tasks().containsKey(taskId); }
+
+    /** The same simulated times as WS2: a start at the planned start, a completion as {@link #simulatedCompletionSec}. */
+    int simulatedSec(PlanStore.Slot planned, boolean start) {
+        return start ? planned.startSec()
+                : simulatedCompletionSec(new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec()));
+    }
+
+    /** P1/P4 read the store this instance writes; its revision is the one every command must present. */
+    PlanStore.State storedState() { return store.load(scope); }
+
+    /** True while a completion is waiting for in-progress work before its replan can start. */
+    synchronized boolean replanWaiting() { return replanWaiting; }
+
+    /** P2. Only the visit's next planned task, only while guidance is active; replays are left to the store. */
+    synchronized PlanStore.Result apiStart(PlanStore.Start start, long expectedRevision) {
+        var refusal = apiGate(start.taskId());
+        if (refusal != null) return new PlanStore.Result(refusal, revision);
+        var result = store.start(scope, start, expectedRevision);
+        if (result.outcome() == PlanStore.Outcome.APPLIED) revision = result.revision();
+        return result;
+    }
+
+    /** P3. Same rules as {@link #apiStart}; an accepted completion updates memory exactly like WS2. */
+    synchronized PlanStore.Result apiComplete(PlanStore.Completion completion, long expectedRevision) {
+        var refusal = apiGate(completion.taskId());
+        if (refusal != null) return new PlanStore.Result(refusal, revision);
+        var result = store.complete(scope, completion, expectedRevision);
+        if (result.outcome() == PlanStore.Outcome.APPLIED) {
+            revision = result.revision();
+            var planned = completion.slot();
+            var slot = new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec());
+            String owner = fixture.owner(slot.taskId()).patientId();
+            var confirmation = confirmations.get(owner);
+            boolean clear = confirmation != null && confirmation.slot().taskId().equals(slot.taskId());
+            recordCompletion(slot, completion.completedSec(), completion.requestKey(), clear ? owner : null);
+        }
+        return result;
+    }
+
+    /**
+     * Refusal before the store is asked, or null to let the store decide. Work already started or completed always goes
+     * to the store, so replays answer REPLAYED and repeats ALREADY_STARTED / ALREADY_COMPLETED. New work needs active
+     * guidance and must be the visit's first pending task of the applied plan (the order WS1 enforces); otherwise the
+     * caller is told to reload (STALE_PLAN).
+     */
+    private PlanStore.Outcome apiGate(String taskId) {
+        if (completions.containsKey(taskId)) return null;
+        if (store.load(scope).inProgress().stream().anyMatch(open -> open.taskId().equals(taskId))) return null;
+        if (status != Status.ACTIVE || applied == null) return PlanStore.Outcome.STALE_PLAN;
+        var visit = fixture.owner(taskId);
+        if (visit == null) return PlanStore.Outcome.NOT_IN_PLAN;
+        var next = pending(visit);
+        if (next.isEmpty() || !next.get(0).taskId().equals(taskId)) return PlanStore.Outcome.STALE_PLAN;
+        return null;
     }
 
     synchronized View retry() {
@@ -359,6 +440,7 @@ final class IntegratedDemoService {
     }
 
     private void queueReplan() {
+        replanWaiting = false;
         var baseline = applied;
         var completed = new LinkedHashMap<>(completions);
         long revision = observationRevision;

@@ -6,10 +6,10 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.security.authentication.ProviderManager;
@@ -36,7 +36,8 @@ import java.util.regex.Pattern;
 
 /**
  * Stage 07B W2: the only way into the plan-store write commands ({@code POST .../tasks/{taskId}/start|complete}).
- * Exists only with profile {@value PlanStoreWriteIdentity#PROFILE} and {@code HC_PLANSTORE_ORACLE_ENABLED=true}; otherwise
+ * Exists only in a {@link PlanStoreApiMode} mode: profile {@value PlanStoreWriteIdentity#PROFILE} and
+ * {@code HC_PLANSTORE_ORACLE_ENABLED=true}, or (V2.1 A2) the synthetic demo mode; otherwise
  * those POSTs fall to the existing read-only V2 chain, which denies them.
  *
  * <ul>
@@ -52,8 +53,7 @@ import java.util.regex.Pattern;
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
-@Profile(PlanStoreWriteIdentity.PROFILE)
-@ConditionalOnProperty(name = PlanStoreWriteIdentity.ENABLE, havingValue = "true")
+@Conditional(PlanStoreApiMode.Enabled.class)
 public class PlanStoreWriteSecurityConfiguration {
     static final String CSRF_PATH = "/api/v2/plan-store/csrf";
     static final String CSRF_COOKIE = "HC_V2_PLANSTORE_CSRF";
