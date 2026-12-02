@@ -1,6 +1,6 @@
 # V2.1 A3｜P5／P6 在本機展示 profile
 
-狀態：`IMPLEMENTED / PENDING_REGRESSION`（2026-12-02，分支 `feature/v2-demo-replan`，接在 A2 `feature/v2-demo-plan-store` 之後）。
+狀態：`DONE / PASS`（2026-12-02 20:45 驗收，分支 `feature/v2-demo-replan`，接在 A2 `feature/v2-demo-plan-store` 的 `4c4c8bb` 之後；實作 commit `9ba7d90`）。
 
 ## 1. 結果
 
@@ -44,4 +44,11 @@
 
 100 人的 P5／P6 人工測試，排在 D1 展示排練一起進行。
 
-結果：見同一分支的 A3 驗收 commit。
+結果（2026-12-02，Windows，離線，第一次執行即全部通過）：
+
+| 項目 | 結果 |
+| --- | --- |
+| A3＋A2 測試組（含兩個真實求解 10 人流程） | 85 個測試，0 失敗、0 略過 |
+| Java 全回歸 | 118 個測試類別、1,520 個測試：0 失敗、0 錯誤、3 略過（原本就略過）；其中 `IntegratedDemoReplanTest` 3、`IntegratedDemoReplanRealFlowTest` 1、`IntegratedDemoPlanStoreApiTest` 3、`IntegratedDemoPlanStoreRealFlowTest` 1、`IntegratedDemoPlanStoreTest` 4、`IntegratedMobileApiTest` 3 |
+| Oracle IT | 全部略過，沒有任何 Oracle 連線 |
+| Web | 30 個測試檔，287 通過、1 略過；建置通過 |
