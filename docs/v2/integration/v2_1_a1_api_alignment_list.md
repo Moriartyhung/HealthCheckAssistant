@@ -1,6 +1,6 @@
 # V2.1 A1｜API 契約對齊修改清單（待 PR #18 Merge 後執行）
 
-狀態：`IMPLEMENTED / PENDING_REGRESSION`（2026-12-01，分支 `feature/v2-api-alignment`，以 `main`＝`d89b8bf` 為基礎）。第 1–8 節是執行前的清單（16:30 準備）；實際結果與差異見第 9 節。
+狀態：`DONE / PASS`（2026-12-02 20:06 驗收，分支 `feature/v2-api-alignment`，以 `main`＝`d89b8bf` 為基礎；實作 commit `2f3896f`）。第 1–8 節是執行前的清單（2026-12-01 16:30 準備）；實際結果與差異見第 9 節。
 
 原則：
 - 只把已存在的後端 API 接到正確的路徑與格式。
@@ -115,7 +115,19 @@ Web 端點登錄表（`plannedEndpoints.ts`）新增 `endpointStatus()`，把每
 
 - 不連線 Oracle，不重跑 5D-2、06D-2、W1–W3-HTTP；沒有修改後端程式；正式 OraclePlanStore 維持停用。
 - 掃描三個用戶端：已經沒有以 executionId 開始或完成檢查的路徑。Android `StaffV2Api` 仍保留 M4、D04、D08 的宣告，但沒有任何程式呼叫。
-- 測試結果：見同一分支的 A1 驗收 commit。
+- 驗收結果（2026-12-02 20:06，Windows，離線；commit `2f3896f`）：
+
+  | 項目 | 結果 |
+  | --- | --- |
+  | Web `npm test` | 30 個測試檔全數通過；287 通過、1 略過（原本就略過）、0 失敗。其中 `planStoreApi.test.ts` 17、`contract.test.ts` 5（含 OpenAPI 對齊）、`isolation.test.ts` 11、`VisitWorkspace.test.tsx` 14 |
+  | Web `npm run build` | 通過（`tsc -b` 與 `vite build`） |
+  | Staff App | 單元測試 56 通過、0 失敗（其中 `PlanStoreContractTest` 10）；Debug APK 35,974,437 bytes；Release（unsigned）編譯通過 |
+  | Patient App | 單元測試 42 通過、0 失敗（其中 `PlanStoreExecutionsContractTest` 3）；Debug APK 11,679,797 bytes；Release（unsigned）編譯通過 |
+  | 路徑掃描 | 以 executionId 開始或完成檢查的路徑：0 |
+  | 範圍檢查 | 只修改用戶端與本文件；`backend/` 沒有任何修改 |
+  | iOS | 未建置（沒有 macOS／Xcode），列為**未驗證** |
+
+- 第一次和第二次執行各發現測試或編譯錯誤（測試檔缺少右括號、Demo 引用了含 HTTP 實作的模組、OpenAPI 比對沒有區分方法、JUnit 測試方法不是 void、TypeScript 型別收窄、測試把「未取消」誤判為「取消」），修正後第三次執行全部通過；修正都已包含在 `2f3896f`。
 
 ### 9.4 A2 的準備情況
 
