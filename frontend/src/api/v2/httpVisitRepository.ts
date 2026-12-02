@@ -1,12 +1,15 @@
 /**
  * VisitRepository 的正式實作。
  * - 場次（S01）與規則定義（A03／A05／A06）已有後端 API：透過既有、由頁面持有帳密的 reader 真的呼叫。
- * - Visit／Task 後端唯讀已實作但 Web 尚未開放；Execution／名冊尚無後端 API：呼叫前直接拋出 NOT_AVAILABLE，不送任何請求，也不會改用 Demo 資料。
+ * - Visit／Task 後端唯讀已實作但 Web 尚未開放；開始／完成（P2／P3）與執行紀錄（P4）後端已實作但 Web 尚未開放，
+ *   若提供 PlanStoreClient 會轉交給它（它本身依 V2_ENDPOINTS 把關，未開放時不送請求）。
+ * - 報到、排入、中止、登記、結束受檢、名冊屬 V2.1 待完成：呼叫前直接拋出 NOT_AVAILABLE，不送任何請求，也不會改用 Demo 資料。
  */
 import type {createV2Reader} from '../v2ReadonlyApi'
 import type {createV2SessionReader} from '../v2SessionApi'
 import type {Checkpoint, ExamDefinition, Offering, V2Session} from '../../types/v2Visit'
 import {V2_ENDPOINTS} from './plannedEndpoints'
+import type {PlanStoreClient} from './planStoreApi'
 import {fromHttpStatus, notAvailable, V2ApiError} from './v2Errors'
 import type {VisitRepository} from './visitRepository'
 
@@ -27,7 +30,7 @@ function normalize(error: unknown): V2ApiError {
   return fromHttpStatus(status)
 }
 
-export function createHttpVisitRepository(sessions: SessionReader, rules: RulesReader): VisitRepository {
+export function createHttpVisitRepository(sessions: SessionReader, rules: RulesReader, planStore?: PlanStoreClient): VisitRepository {
   // 已讀過的場次（任何頁面或單筆查詢）；只用來取 versionCode，不作為選取依據。
   const cache = new Map<string, V2Session>()
   async function getSession(sessionId: string) {
@@ -83,8 +86,8 @@ export function createHttpVisitRepository(sessions: SessionReader, rules: RulesR
     createVisit: () => unavailable('createVisit'),
     checkIn: () => unavailable('checkIn'),
     queueTask: () => unavailable('queueTask'),
-    startExecution: () => unavailable('startExecution'),
-    completeExecution: () => unavailable('completeExecution'),
+    startTask: command => planStore ? planStore.startTask(command) : unavailable('startTask'),
+    completeTask: command => planStore ? planStore.completeTask(command) : unavailable('completeTask'),
     abortExecution: () => unavailable('abortExecution'),
     finishVisit: () => unavailable('finishVisit'),
   }

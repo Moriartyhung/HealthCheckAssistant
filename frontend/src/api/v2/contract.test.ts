@@ -9,6 +9,9 @@ import visitDraft from '../../../../docs/v2/phase-02f/examples/visit-draft.json'
 import taskDraft from '../../../../docs/v2/phase-02f/examples/task-draft.json'
 import executionDraft from '../../../../docs/v2/phase-02f/examples/execution-draft.json'
 import preparationExample from '../../../../docs/v2/phase-02f/examples/preparation-report.json'
+import openapi from '../../../../mobile-app/openapi.json'
+import {V2_ENDPOINTS} from './plannedEndpoints'
+import {PLAN_STORE_FIELDS} from './planStoreApi'
 import {createV2SessionReader} from '../v2SessionApi'
 import {
   EXAM_KINDS, EXECUTION_FIELDS, EXECUTION_STATUSES, FASTING_MODES, FLOW_MODES, FLOW_ROLES, RULESET_STATUSES, SESSION_STATUSES,
@@ -57,4 +60,29 @@ it('validates the real preparation-report example with the production reader', a
   for (const check of report.checks) expect(Object.keys(check).sort()).toEqual([...contract.fields.preparationCheck].sort())
   expect(report.checks.every(check => contract.enums.preparationCheckStatus.includes(check.status))).toBe(true)
   expect(vi.mocked(fetch).mock.calls[0][0]).toBe(`/api/v2/sessions/${preparationExample.sessionId}/preparation-report`)
+})
+
+it('keeps mobile-app/openapi.json aligned with the P1–P4 registry and lists no unimplemented V2 path', () => {
+  const paths = openapi.paths as unknown as Record<string, Record<string, unknown>>
+  const v2 = Object.keys(paths).filter(path => path.startsWith('/api/v2/')).sort()
+  const planStore = [V2_ENDPOINTS.planState, V2_ENDPOINTS.listExecutions, V2_ENDPOINTS.planStoreCsrf, V2_ENDPOINTS.startTask, V2_ENDPOINTS.completeTask]
+  expect(v2).toEqual(planStore.map(item => item.path).sort())
+  for (const item of planStore) expect(Object.keys(paths[item.path])).toEqual([item.method.toLowerCase()])
+  // 未實作的端點可能和已實作的端點共用路徑（D04 POST 與 P4 GET 都是 /api/v2/tasks/{taskId}/executions），所以以「方法＋路徑」比對。
+  const operations = v2.flatMap(path => Object.keys(paths[path]).map(method => `${method.toUpperCase()} ${path}`))
+  const unimplemented = Object.values(V2_ENDPOINTS).filter(item => !item.backendImplemented).map(item => `${item.method} ${item.path}`)
+  expect(operations.filter(operation => unimplemented.includes(operation))).toEqual([])
+  const schemas = openapi.components.schemas as unknown as Record<string, {properties: Record<string, unknown>}>
+  expect(Object.keys(schemas.V2PlanStateResponse.properties)).toEqual([...PLAN_STORE_FIELDS.planState])
+  expect(Object.keys(schemas.V2PlanView.properties)).toEqual([...PLAN_STORE_FIELDS.plan])
+  expect(Object.keys(schemas.V2PlanSlot.properties)).toEqual([...PLAN_STORE_FIELDS.slot])
+  expect(Object.keys(schemas.V2ExecutionView.properties)).toEqual([...PLAN_STORE_FIELDS.execution])
+  expect(Object.keys(schemas.V2TaskExecutionsResponse.properties)).toEqual([...PLAN_STORE_FIELDS.taskExecutions])
+  expect(Object.keys(schemas.V2PlanStoreCommandResponse.properties)).toEqual([...PLAN_STORE_FIELDS.command])
+  for (const action of ['start', 'complete']) {
+    const post = paths[`/api/v2/sessions/{sessionId}/tasks/{taskId}/${action}`].post as {requestBody?: unknown; parameters: {name: string; required: boolean}[]}
+    expect(post.requestBody).toBeUndefined()
+    expect(post.parameters.map(item => [item.name, item.required])).toEqual([
+      ['sessionId', true], ['taskId', true], ['Idempotency-Key', true], ['X-HC-State-Rev', true], ['X-HC-Plan-Version', false], ['X-HC-V2-CSRF', true]])
+  }
 })

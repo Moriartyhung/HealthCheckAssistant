@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vitest'
 import {sessionFixture} from '../../test/sessionFixture'
 import {createHttpVisitRepository} from './httpVisitRepository'
-import {V2_ENDPOINTS} from './plannedEndpoints'
+import {endpointStatus, PENDING_V21, V2_ENDPOINTS} from './plannedEndpoints'
 import {V2ApiError} from './v2Errors'
 
 type Readers = Parameters<typeof createHttpVisitRepository>
@@ -40,8 +40,10 @@ it('rejects every not-yet-implemented Visit／Task／Execution call without send
   const calls: [string, () => Promise<unknown>][] = [
     ['patients', () => repo.listPatients()], ['listVisits', () => repo.listVisits('1')], ['getVisit', () => repo.getVisit('1')], ['listTasks', () => repo.listTasks('1')],
     ['listExecutions', () => repo.listExecutions('1')], ['createVisit', () => repo.createVisit('1', {patientId: 'X', occurrenceNo: '1', releaseAt: null, dueAt: null, mobilityProfile: null, demandSourceRef: null, examRequirements: []})],
-    ['checkIn', () => repo.checkIn('1')], ['queueTask', () => repo.queueTask('1', '2')], ['startExecution', () => repo.startExecution('1')],
-    ['completeExecution', () => repo.completeExecution('1')], ['abortExecution', () => repo.abortExecution('1', 'x')], ['finishVisit', () => repo.finishVisit('1')],
+    ['checkIn', () => repo.checkIn('1')], ['queueTask', () => repo.queueTask('1', '2')],
+    ['startTask', () => repo.startTask({sessionId: '1', taskId: '2', guard: {stateRev: 3, planVersion: null}})],
+    ['completeTask', () => repo.completeTask({sessionId: '1', taskId: '2', guard: {stateRev: 3, planVersion: null}})],
+    ['abortExecution', () => repo.abortExecution('1', 'x')], ['finishVisit', () => repo.finishVisit('1')],
   ]
   for (const [key, call] of calls) {
     const error = await call().then(() => null, (e: unknown) => e)
@@ -60,7 +62,41 @@ it.each([[401, 'UNAUTHENTICATED'], [403, 'FORBIDDEN'], [404, 'NOT_FOUND'], [409,
 
 it('marks only the backend endpoints that really exist as implemented', () => {
   const implemented = Object.entries(V2_ENDPOINTS).filter(([, value]) => value.backendImplemented).map(([key]) => key)
-  expect(implemented).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport', 'listVisits', 'listTasks'])
+  expect(implemented).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport', 'listVisits', 'listTasks',
+    'planState', 'listExecutions', 'planStoreCsrf', 'startTask', 'completeTask'])
+})
+
+it('separates the three endpoint states and keeps every unimplemented feature as pending V2.1 work, never cancelled', () => {
+  const byStatus = (status: string) => Object.entries(V2_ENDPOINTS).filter(([, value]) => endpointStatus(value) === status).map(([key]) => key)
+  expect(byStatus('AVAILABLE')).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport'])
+  expect(byStatus('NOT_ENABLED')).toEqual(['listVisits', 'listTasks', 'planState', 'listExecutions', 'planStoreCsrf', 'startTask', 'completeTask'])
+  const pending = byStatus('NOT_IMPLEMENTED')
+  expect(pending.sort()).toEqual(['abortExecution', 'checkIn', 'createVisit', 'finishVisit', 'getVisit', 'patients', 'queueTask'])
+  for (const key of pending) expect(V2_ENDPOINTS[key as keyof typeof V2_ENDPOINTS].note).toContain(PENDING_V21)
+  // 只允許「未取消」；不得把任何功能標成已取消。
+  expect(JSON.stringify(V2_ENDPOINTS)).not.toMatch(/(?<!未)取消|cancelled/i)
+})
+
+it('registers the real P1–P4 paths: task-keyed bodyless commands, no execution-keyed start／complete', () => {
+  expect(V2_ENDPOINTS.planState.path).toBe('/api/v2/sessions/{sessionId}/plan-state')
+  expect(V2_ENDPOINTS.listExecutions.path).toBe('/api/v2/tasks/{taskId}/executions')
+  expect([V2_ENDPOINTS.startTask.method, V2_ENDPOINTS.startTask.path]).toEqual(['POST', '/api/v2/sessions/{sessionId}/tasks/{taskId}/start'])
+  expect([V2_ENDPOINTS.completeTask.method, V2_ENDPOINTS.completeTask.path]).toEqual(['POST', '/api/v2/sessions/{sessionId}/tasks/{taskId}/complete'])
+  const implementedPaths = Object.values(V2_ENDPOINTS).filter(value => value.backendImplemented).map(value => value.path)
+  expect(implementedPaths.some(path => /\/executions\/\{executionId\}\/(start|complete)/.test(path))).toBe(false)
+})
+
+it('forwards task commands to a plan-store client when one is given', async () => {
+  const command = {sessionId: '1', taskId: '2', guard: {stateRev: 3, planVersion: 'v-1'}}
+  const result = {sessionId: '1', taskId: '2', outcome: 'APPLIED' as const, revision: 4, actualSec: 10}
+  const planStore = {planState: vi.fn(), taskExecutions: vi.fn(), startTask: vi.fn(async () => result), completeTask: vi.fn(async () => result)}
+  const [sessions, rules] = readers()
+  const repo = createHttpVisitRepository(sessions, rules, planStore)
+  expect(await repo.startTask(command)).toEqual(result)
+  expect(await repo.completeTask(command)).toEqual(result)
+  expect(planStore.startTask).toHaveBeenCalledWith(command)
+  expect(planStore.completeTask).toHaveBeenCalledWith(command)
+  expect(fetchSpy).not.toHaveBeenCalled()
 })
 
 it('keeps backend paging metadata, reads later pages and loads a session outside the current page by id', async () => {

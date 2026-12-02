@@ -2,11 +2,12 @@ import {useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link} from 'react-router-dom'
 import {canRegisterVisit} from '../../../api/v2/sessionGates'
+import {operable} from '../../../api/v2/plannedEndpoints'
 import {Button} from '../../../components/ui/button'
 import {VARIANT_CODES} from '../../../types/v2Visit'
 import type {ExamRequirementInput, VariantCode, VisitDetail} from '../../../types/v2Visit'
 import {flowRoleText, variantText} from './labels'
-import {ErrorMessage, SessionLookupNotice, SessionPicker, SessionSummary, usePatients, useSelectedSession, useSimSuffix} from './shared'
+import {ErrorMessage, PendingNotice, SessionLookupNotice, SessionPicker, SessionSummary, usePatients, useSelectedSession, useSimSuffix} from './shared'
 import {useVisitWorkspace, visitKey} from './visitContext'
 
 interface Choice { selected: boolean; required: boolean; variantCode: VariantCode }
@@ -48,7 +49,7 @@ export function VisitRegisterPage() {
   })
   const rosterAvailable = !!patients.data
   const patientName = patients.data?.find(item => item.patientId === patientId)?.patientName
-  const ready = allowed && validPatientId(patientId) && requirements.length > 0 && /^[1-9][0-9]{0,8}$/.test(occurrence)
+  const ready = operable(mode, 'createVisit') && allowed && validPatientId(patientId) && requirements.length > 0 && /^[1-9][0-9]{0,8}$/.test(occurrence)
   function reset() {setCreated(null); setPatientId(''); setOccurrence('1'); setMobility(''); setChoices({}); register.reset()}
 
   return <>
@@ -105,6 +106,7 @@ export function VisitRegisterPage() {
         {services.length > 0 && <p className="v2-visit-hint">{mode === 'demo'
           ? `系統會自動加入：${services.map(item => `${item.examName}（${flowRoleText[item.flowRole] ?? item.flowRole}）`).join('、')}。此為暫定規則，尚未獲後端核定。`
           : `首站／末站服務（${services.map(item => item.examName).join('、')}）是否由伺服器自動補齊尚未核定，送出後以伺服器回應為準。`}</p>}
+        <PendingNotice keys={['createVisit']}/>
         <Button type="submit" disabled={!ready}>下一步：確認登記內容</Button>
       </fieldset>
     </form>}

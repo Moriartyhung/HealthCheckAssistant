@@ -18,7 +18,8 @@ public protocol PatientV2Repository: Sendable {
     func listTaskPage(visitId: String, page: Int, size: Int) async throws -> V2TaskList
     /// Aggregates all pages; rejects observable metadata drift and duplicate IDs.
     func listTasks(visitId: String) async throws -> [V2Task]
-    /// 【草案】D01 GET /api/v2/tasks/{taskId}/executions（未實作）。
+    /// Demo 畫面用的執行紀錄（草案格式）。正式 P4 GET /api/v2/tasks/{taskId}/executions 的格式是 `V2TaskExecutions`，
+    /// 後端已實作（Plan-Store profile），iOS 尚未串接。
     func listExecutions(taskId: String) async throws -> [V2Execution]
 }
 
@@ -59,7 +60,7 @@ public struct RemotePatientV2Repository: PatientV2Repository {
 
     public func listPatients() async throws -> [DemoPatient] {
         _ = try authorized()
-        throw V2Error.notImplemented(endpoint: "受檢者名冊（未規劃）")
+        throw V2Error.notImplemented(endpoint: "#11 受檢者名冊（V2.1 待完成）")
     }
 
     public func findVisits(patientId: String) async throws -> [V2Visit] {
@@ -81,7 +82,7 @@ public struct RemotePatientV2Repository: PatientV2Repository {
 
     public func listExecutions(taskId: String) async throws -> [V2Execution] {
         _ = try authorized()
-        throw V2Error.notImplemented(endpoint: "D01 GET /api/v2/tasks/{taskId}/executions")
+        throw V2Error.notImplemented(endpoint: "P4 \(V2PlanStoreEndpoints.taskExecutions)（後端已實作；iOS 尚未串接）")
     }
 }
 

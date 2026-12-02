@@ -115,4 +115,17 @@ class StaffV2DemoTest {
         assertTrue(release.contains("const val AVAILABLE: Boolean = false"))
         assertFalse(release.contains("StaffV2DemoScreen"))
     }
+
+    @Test fun startAndCompleteByTaskIdFollowTheP2P3Shape() = runBlocking {
+        val r = repo()
+        assertEquals("EXECUTION_NOT_QUEUED", rejected { r.startTask("DEMO-S2", "DEMO-T3", null) })
+        assertEquals("TASK_NOT_IN_SESSION", rejected { r.completeTask("DEMO-S1", "DEMO-T4", null) })
+        val done = r.completeTask("DEMO-S2", "DEMO-T4", null)
+        assertEquals(listOf("DEMO-S2", "DEMO-T4", "APPLIED"), listOf(done.sessionId, done.taskId, done.outcome))
+        assertEquals(TaskStatus.COMPLETED, r.listTasks("DEMO-V1").first { it.taskId == "DEMO-T4" }.status)
+        r.queueTask("DEMO-T3", "DEMO-O3")
+        assertEquals("EXECUTION_NOT_IN_PROGRESS", rejected { r.completeTask("DEMO-S2", "DEMO-T3", null) })
+        assertEquals("APPLIED", r.startTask("DEMO-S2", "DEMO-T3", null).outcome)
+        assertEquals(TaskStatus.IN_PROGRESS, r.listTasks("DEMO-V1").first { it.taskId == "DEMO-T3" }.status)
+    }
 }

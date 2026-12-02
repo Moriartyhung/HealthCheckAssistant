@@ -50,7 +50,9 @@ class ScenarioStaffV2Repository(
     override suspend fun listExecutions(taskId: String) = read { delegate.listExecutions(taskId) }
     override suspend fun checkIn(visitId: String) = command { delegate.checkIn(visitId) }
     override suspend fun queueTask(taskId: String, offeringId: String) = command { delegate.queueTask(taskId, offeringId) }
-    override suspend fun startExecution(executionId: String) = command { delegate.startExecution(executionId) }
-    override suspend fun completeExecution(executionId: String) = command { delegate.completeExecution(executionId) }
+    override suspend fun planState(sessionId: String) = read { delegate.planState(sessionId) }
+    override suspend fun taskExecutions(taskId: String) = read { delegate.taskExecutions(taskId) }
+    override suspend fun startTask(sessionId: String, taskId: String, guard: V2TaskGuard?) = command { delegate.startTask(sessionId, taskId, guard) }
+    override suspend fun completeTask(sessionId: String, taskId: String, guard: V2TaskGuard?) = command { delegate.completeTask(sessionId, taskId, guard) }
     override suspend fun abortExecution(executionId: String, reason: String) = command { delegate.abortExecution(executionId, reason) }
 }

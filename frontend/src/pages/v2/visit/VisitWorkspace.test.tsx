@@ -15,10 +15,10 @@ configure({asyncUtilTimeout: 5000})
 const SLOW = 30_000
 afterEach(() => {cleanup(); vi.unstubAllGlobals()})
 
-function renderWith(repository: VisitRepository, path = '/w?session=DEMO-S2') {
+function renderWith(repository: VisitRepository, path = '/w?session=DEMO-S2', mode: 'demo' | 'official' = 'official') {
   vi.stubGlobal('fetch', vi.fn())
   const client = new QueryClient({defaultOptions: {queries: {retry: false}, mutations: {retry: false}}})
-  return render(<QueryClientProvider client={client}><VisitWorkspaceContext.Provider value={{repository, basePath: '/w', mode: 'official'}}>
+  return render(<QueryClientProvider client={client}><VisitWorkspaceContext.Provider value={{repository, basePath: '/w', mode}}>
     <MemoryRouter initialEntries={[path]}><Routes><Route path="/w/*" element={<VisitWorkspaceRoutes/>}/></Routes></MemoryRouter>
   </VisitWorkspaceContext.Provider></QueryClientProvider>)
 }
@@ -73,7 +73,8 @@ it('searches, filters and paginates the visit list', async () => {
 
 it('shows a conflict returned by a station command instead of pretending success', async () => {
   const user = userEvent.setup()
-  renderWith(failing({queueTask: () => Promise.reject(fromHttpStatus(409, {code: 'STALE_ROW_VERSION'}))}), '/w/station?session=DEMO-S2')
+  // 排入（D04）在正式模式屬 V2.1 待完成、按鈕停用；錯誤顯示以 Demo 模式驗證。
+  renderWith(failing({queueTask: () => Promise.reject(fromHttpStatus(409, {code: 'STALE_ROW_VERSION'}))}), '/w/station?session=DEMO-S2', 'demo')
   await screen.findByRole('option', {name: /抽血站/})
   await user.selectOptions(screen.getByLabelText('站點'), 'DEMO-C3')
   await user.type(screen.getByLabelText('受檢者登記編號'), 'DEMO-V1')
@@ -82,6 +83,26 @@ it('shows a conflict returned by a station command instead of pretending success
   const alert = await screen.findByText('資料衝突：')
   expect(alert.closest('[role="alert"]')?.textContent).toContain('STALE_ROW_VERSION')
   expect(screen.queryByText('排隊中')).toBeNull()
+}, SLOW)
+
+it('disables station commands that are not open in official mode and never calls them', async () => {
+  const queueTask = vi.fn(), startTask = vi.fn(), completeTask = vi.fn(), abortExecution = vi.fn()
+  const user = userEvent.setup()
+  renderWith(failing({queueTask, startTask, completeTask, abortExecution}), '/w/station?session=DEMO-S2')
+  const note = await screen.findByRole('note', {name: '尚未開放的操作'})
+  expect(note.textContent).toContain('開始檢查（P2／D05）：後端已實作，尚未啟用')
+  expect(note.textContent).toContain('完成檢查（P3／D07）：後端已實作，尚未啟用')
+  expect(note.textContent).toContain('排入站點（D04）：尚未實作（V2.1 待完成（未取消））')
+  expect(note.textContent).toContain('中止檢查（D08）：尚未實作（V2.1 待完成（未取消））')
+  await screen.findByRole('option', {name: /抽血站/})
+  await user.selectOptions(screen.getByLabelText('站點'), 'DEMO-C3')
+  await user.type(screen.getByLabelText('受檢者登記編號'), 'DEMO-V1')
+  await user.click(screen.getByRole('button', {name: '查詢'}))
+  const queue = await screen.findByRole('button', {name: '排入此站'})
+  expect((queue as HTMLButtonElement).disabled).toBe(true)
+  await user.click(queue)
+  for (const call of [queueTask, startTask, completeTask, abortExecution]) expect(call).not.toHaveBeenCalled()
+  expect(fetch).not.toHaveBeenCalled()
 }, SLOW)
 
 /** 25 個場次（超過一頁 20 筆）的測試替身：listSessions 依頁回傳、getSession 依 ID 查詢。 */

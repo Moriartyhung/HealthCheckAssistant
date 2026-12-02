@@ -95,7 +95,34 @@ class InMemoryStaffV2Repository(
         return created
     }
 
-    override suspend fun startExecution(executionId: String): V2Execution {
+    /**
+     * P2／P3 以 taskId 為鍵：找出此項目目前的執行再轉給 Demo 站點流程。Demo 沒有 Plan-Store，不檢查 guard，
+     * revision 回報 Demo 場次自己的 stateRev。
+     */
+    override suspend fun startTask(sessionId: String, taskId: String, guard: V2TaskGuard?): V2TaskCommandResult {
+        val e = activeOf(sessionId, taskId, ExecutionStatus.QUEUED, "EXECUTION_NOT_QUEUED", "此項目沒有「排隊中」的執行，請先排入本站。")
+        val started = startExecution(e.executionId)
+        check(started.taskId == taskId)
+        return V2TaskCommandResult(sessionId, taskId, "APPLIED", session(sessionId).stateRev.toLong(), 0)
+    }
+
+    override suspend fun completeTask(sessionId: String, taskId: String, guard: V2TaskGuard?): V2TaskCommandResult {
+        val e = activeOf(sessionId, taskId, ExecutionStatus.IN_PROGRESS, "EXECUTION_NOT_IN_PROGRESS", "只有「檢查中」可以完成。")
+        completeExecution(e.executionId)
+        return V2TaskCommandResult(sessionId, taskId, "APPLIED", session(sessionId).stateRev.toLong(), 0)
+    }
+
+    /** Demo 沒有 Plan-Store 計畫；P1／P4 的正式格式只由正式 Repository 提供。 */
+    override suspend fun planState(sessionId: String): V2PlanState = throw V2Error.NotEnabled("P1 plan-state（Demo 不提供）")
+    override suspend fun taskExecutions(taskId: String): V2TaskExecutions = throw V2Error.NotEnabled("P4 task executions（Demo 不提供）")
+
+    private fun activeOf(sessionId: String, taskId: String, status: String, code: String, message: String): V2Execution {
+        if (task(taskId).sessionId != sessionId) throw V2RuleException("TASK_NOT_IN_SESSION", "此檢查項目不屬於指定的場次。")
+        return executions.firstOrNull { it.taskId == taskId && it.status == status } ?: throw V2RuleException(code, message)
+    }
+
+    /** Demo 站點流程（以 executionId 操作）；只供 Demo 與其測試使用。 */
+    suspend fun startExecution(executionId: String): V2Execution {
         val e = execution(executionId)
         requireExecutable(e.sessionId)
         if (e.status != ExecutionStatus.QUEUED) throw V2RuleException("EXECUTION_NOT_QUEUED", "只有「排隊中」可以開始。")
@@ -105,7 +132,7 @@ class InMemoryStaffV2Repository(
         return updated
     }
 
-    override suspend fun completeExecution(executionId: String): V2Execution {
+    suspend fun completeExecution(executionId: String): V2Execution {
         val e = execution(executionId)
         requireExecutable(e.sessionId)
         if (e.status != ExecutionStatus.IN_PROGRESS) throw V2RuleException("EXECUTION_NOT_IN_PROGRESS", "只有「檢查中」可以完成。")

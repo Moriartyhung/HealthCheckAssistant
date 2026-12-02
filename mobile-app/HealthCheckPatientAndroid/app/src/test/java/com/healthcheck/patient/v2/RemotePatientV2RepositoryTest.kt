@@ -2,7 +2,7 @@ package com.healthcheck.patient.v2
 
 import com.healthcheck.patient.v2.data.V2Collection
 import com.healthcheck.patient.v2.data.V2Error
-import com.healthcheck.patient.v2.data.V2Execution
+import com.healthcheck.patient.v2.data.V2TaskExecutions
 import com.healthcheck.patient.v2.data.V2ExamDefinition
 import com.healthcheck.patient.v2.data.V2Session
 import com.healthcheck.patient.v2.data.V2SessionPage
@@ -13,7 +13,7 @@ import com.healthcheck.patient.v2.data.remote.PatientV2Api
 import com.healthcheck.patient.v2.data.remote.RemotePatientV2Repository
 import com.healthcheck.patient.v2.data.remote.V2VisitPage
 import com.healthcheck.patient.v2.data.remote.V2TaskPage
-import com.healthcheck.patient.v2.data.remote.V2Page
+
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
@@ -32,7 +32,7 @@ class RemotePatientV2RepositoryTest {
         override suspend fun examDefinitions(authorization: String, versionCode: String): Response<V2Collection<V2ExamDefinition>> { calls++; throw AssertionError("not used") }
         override suspend fun listVisits(authorization: String, sessionId: String, page: Int, size: Int): Response<V2VisitPage> { calls++; throw AssertionError("planned endpoint must not be called") }
         override suspend fun listTasks(authorization: String, visitId: String, page: Int, size: Int): Response<V2TaskPage> { calls++; throw AssertionError("planned endpoint must not be called") }
-        override suspend fun listExecutions(authorization: String, taskId: String): Response<V2Page<V2Execution>> { calls++; throw AssertionError("planned endpoint must not be called") }
+        override suspend fun listExecutions(authorization: String, taskId: String): Response<V2TaskExecutions> { calls++; throw AssertionError("planned endpoint must not be called") }
     }
 
     private inline fun <reified E : V2Error> expect(noinline block: suspend () -> Unit): E = runBlocking {
@@ -52,14 +52,24 @@ class RemotePatientV2RepositoryTest {
         assertEquals(false, built)
     }
 
-    @Test fun plannedEndpointsAreRejectedBeforeAnyRequest() {
+    @Test fun notEnabledAndPendingEndpointsAreRejectedBeforeAnyRequest() {
         val api = FakeApi { throw AssertionError() }
         val repo = RemotePatientV2Repository({ "Bearer test-only" }) { api }
-        expect<V2Error.NotImplemented> { repo.findVisits("P") }
-        expect<V2Error.NotImplemented> { repo.listTasks("1") }
-        expect<V2Error.NotImplemented> { repo.listExecutions("1") }
+        // 後端已實作、App 尚未啟用（A1 預設）
+        expect<V2Error.NotEnabled> { repo.findVisits("P") }
+        expect<V2Error.NotEnabled> { repo.listTasks("1") }
+        expect<V2Error.NotEnabled> { repo.listExecutions("1") }
+        expect<V2Error.NotEnabled> { repo.taskExecutions("1") }
+        // V2.1 待完成（未取消）
         expect<V2Error.NotImplemented> { repo.listPatients() }
         assertEquals(0, api.calls)
+    }
+
+    @Test fun taskExecutionsWithoutTrustedAuthNeverConnects() {
+        var built = false
+        val repo = RemotePatientV2Repository(NoTrustedV2Auth, planStoreEnabled = true) { built = true; FakeApi { throw AssertionError() } }
+        expect<V2Error.AuthUnavailable> { repo.taskExecutions("1") }
+        assertEquals(false, built)
     }
 
     @Test fun implementedEndpointMapsHttpAndNetworkFailures() {

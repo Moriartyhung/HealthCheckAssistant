@@ -29,6 +29,9 @@ class InMemoryPatientV2Repository : PatientV2Repository {
     override suspend fun listExecutions(taskId: String): List<V2Execution> =
         executions.filter { it.taskId == taskId }.sortedBy { it.attemptNo.toBigInteger() }
 
+    /** Demo 沒有 Plan-Store；P4 正式格式只由正式 Repository 提供。 */
+    override suspend fun taskExecutions(taskId: String): V2TaskExecutions = throw V2Error.NotEnabled("P4 task executions（Demo 不提供）")
+
     private fun requireSession(sessionId: String) {
         require(sessions.any { it.sessionId == sessionId }) { "找不到此 Demo 場次" }
     }
