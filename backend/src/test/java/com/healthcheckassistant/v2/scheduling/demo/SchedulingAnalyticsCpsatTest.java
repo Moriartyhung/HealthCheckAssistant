@@ -51,8 +51,6 @@ class SchedulingAnalyticsCpsatTest {
         var first = (ObjectNode) proposal.path("assignments").get(0);
         first.put("endSec", first.path("endSec").longValue() + 1);
         assertEquals("ASSIGNMENT_WINDOW", AnalyticsBaselineVerifier.validate(scenario.input(), proposal).code());
-
-        JSON.writerWithDefaultPrettyPrinter().writeValue(Path.of("target", "scheduling-analytics-010.json").toFile(), report);
     }
 
     private static PythonSubprocessSolverAdapter adapter(String script) {

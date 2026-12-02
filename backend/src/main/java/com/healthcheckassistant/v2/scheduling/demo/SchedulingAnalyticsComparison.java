@@ -51,7 +51,7 @@ final class SchedulingAnalyticsComparison {
 
     Report run(DemoScenarioCatalog.Scenario scenario) throws InterruptedException {
         String startedAt = Instant.now().toString();
-        var baseline = runBaseline(scenario);
+        var baseline = runBaseline(scenario, Duration.ofSeconds(10));
         var limits = scenario.input().at("/payload/run/solverLimits");
         long wallTime = limits.path("wallTimeSec").longValue();
         var strategies = new ArrayList<Strategy>();
@@ -64,10 +64,10 @@ final class SchedulingAnalyticsComparison {
                 "EARLIEST_LEGAL_SLOT_WITH_ARRIVAL_PRIORITY", baseline, List.copyOf(strategies));
     }
 
-    private Baseline runBaseline(DemoScenarioCatalog.Scenario scenario) throws InterruptedException {
+    Baseline runBaseline(DemoScenarioCatalog.Scenario scenario, Duration timeout) throws InterruptedException {
         String hash = scenario.evidence().inputHash();
         try {
-            byte[] reply = dispatch.solve(SchedulerContractHashes.canonical(scenario.input()), Duration.ofSeconds(10));
+            byte[] reply = dispatch.solve(SchedulerContractHashes.canonical(scenario.input()), timeout);
             var proposal = JSON.readTree(reply);
             if (proposal == null || !proposal.path("inputHash").asText().equals(hash)) {
                 return unavailableBaseline(hash, "CHECK_FAILED", "REJECTED", "RESULT_BINDING_MISMATCH");
@@ -83,14 +83,14 @@ final class SchedulingAnalyticsComparison {
             var assignments = proposal.get("assignments");
             return new Baseline("COMPLETE", "PASSED", "PASSED", null, hash,
                     metrics(scenario, assignments), assignments, proposal.get("omissions"), empty());
-        } catch (TimeoutException timeout) {
+        } catch (TimeoutException timedOut) {
             return unavailableBaseline(hash, "TIMEOUT", "NOT_RUN", "BASELINE_TIMEOUT");
         } catch (SolverAdapter.Unavailable | IOException unavailable) {
             return unavailableBaseline(hash, "ERROR", "NOT_RUN", "BASELINE_EXECUTION_FAILED");
         }
     }
 
-    private Strategy runStrategy(DemoScenarioCatalog.Scenario scenario, String strategy,
+    Strategy runStrategy(DemoScenarioCatalog.Scenario scenario, String strategy,
                                  SchedulingAnalyticsMetrics baseline, Duration timeout) throws InterruptedException {
         String hash = scenario.evidence().inputHash();
         try {
@@ -98,7 +98,9 @@ final class SchedulingAnalyticsComparison {
             byte[] reply = cpsat.solve(initial.input(), timeout);
             var status = initial.verifier().boundStatus(reply);
             if (List.of("UNKNOWN", "INFEASIBLE").contains(status.status())) {
-                return unavailableStrategy(strategy, hash, status.status(), "NOT_RUN", null, status.runtimeSec());
+                String error = "INFEASIBLE".equals(status.status()) && baseline != null
+                        ? "ANALYTICS_INFEASIBILITY_CONTRADICTION" : null;
+                return unavailableStrategy(strategy, hash, status.status(), "NOT_RUN", error, status.runtimeSec());
             }
             if (!List.of("OPTIMAL", "FEASIBLE").contains(status.status())) {
                 return unavailableStrategy(strategy, hash, status.status(), "NOT_RUN", status.status(), status.runtimeSec());
