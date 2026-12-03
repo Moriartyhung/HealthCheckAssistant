@@ -177,6 +177,7 @@
   position: absolute;
   top: 2px;
   height: 20px;
+  min-height: 0;
   display: block;
   padding: 1px 3px;
   border: 0;
