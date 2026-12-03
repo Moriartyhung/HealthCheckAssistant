@@ -13,6 +13,7 @@ export interface AnalyticsScenario {
   visitCount: number
   horizonSec: number
   solverBudgetSec: number
+  allowedSolverBudgetsSec?: number[]
 }
 
 export interface AnalyticsSaved {
@@ -86,6 +87,9 @@ export interface AnalyticsReport {
     fixtureInputHash?: string
     environment?: {operatingSystem: string; architecture: string; javaVersion: string; pythonAndOrTools: string}
   }
+  elapsedSec?: number | null
+  stationLabels?: Record<string, string>
+  taskNames?: Record<string, string>
   taskLabels: Record<string, string>
   visitLabels: Record<string, string>
 }
@@ -166,7 +170,10 @@ function experiment(value: unknown) {
 function report(value: unknown): value is AnalyticsReport {
   if (!object(value) || !identifier(value.scenarioId) || !mode(value.mode) || !date(value.recordedAt)
     || (value.source !== 'LIVE' && value.source !== 'SAVED') || !integer(value.horizonSec) || !value.horizonSec
-    || !hash(value.inputHash) || !labels(value.taskLabels) || !labels(value.visitLabels) || !experiment(value.experiment)) return false
+    || !hash(value.inputHash) || !labels(value.taskLabels) || !labels(value.visitLabels) || !experiment(value.experiment)
+    || (value.stationLabels !== undefined && !labels(value.stationLabels))
+    || (value.taskNames !== undefined && !labels(value.taskNames))
+    || (value.elapsedSec != null && (typeof value.elapsedSec !== 'number' || !Number.isFinite(value.elapsedSec) || value.elapsedSec < 0))) return false
   const {baseline, horizonSec, inputHash, solverLimits, strategies} = value
   return object(solverLimits) && integer(solverLimits.wallTimeSec) && integer(solverLimits.numWorkers)
     && integer(solverLimits.randomSeed) && nullableNumber(solverLimits.maxDeterministicTime)
@@ -187,6 +194,10 @@ function report(value: unknown): value is AnalyticsReport {
 function scenario(value: unknown): value is AnalyticsScenario {
   return object(value) && identifier(value.id) && integer(value.visitCount) && value.visitCount > 0
     && integer(value.horizonSec) && value.horizonSec > 0 && integer(value.solverBudgetSec) && value.solverBudgetSec > 0
+    && (value.allowedSolverBudgetsSec === undefined || (Array.isArray(value.allowedSolverBudgetsSec)
+      && value.allowedSolverBudgetsSec.includes(value.solverBudgetSec)
+      && value.allowedSolverBudgetsSec.every(budget => integer(budget) && budget > 0 && budget <= 90)
+      && new Set(value.allowedSolverBudgetsSec).size === value.allowedSolverBudgetsSec.length))
 }
 
 function saved(value: unknown): value is AnalyticsSaved {
@@ -228,9 +239,15 @@ export function createSchedulerAnalyticsApi(request: Request, submit: Submit, pa
         || value.mode !== savedRecord.mode) throw invalid()
       return value
     },
-    async run(scenarioId: string, runMode: AnalyticsMode, signal: AbortSignal, onProgress: (snapshot: AnalyticsJob) => void) {
+    async save(jobId: string, signal: AbortSignal) {
+      const value = await submit(`/analytics/jobs/${encodeURIComponent(jobId)}/save`, signal)
+      if (!saved(value)) throw invalid()
+      return value
+    },
+    async run(scenarioId: string, runMode: AnalyticsMode, signal: AbortSignal, onProgress: (snapshot: AnalyticsJob) => void,
+              solverBudgetSec?: number) {
       let value = await submit('/analytics/jobs', signal, {'Content-Type':'application/json'},
-        JSON.stringify({scenarioId, mode: runMode}))
+        JSON.stringify({scenarioId, mode: runMode, solverBudgetSec}))
       if (!job(value, scenarioId, runMode)) throw invalid()
       let snapshot = value
       const id = snapshot.id
@@ -242,6 +259,7 @@ export function createSchedulerAnalyticsApi(request: Request, submit: Submit, pa
         snapshot = value
         onProgress(snapshot)
       }
+      if (snapshot.report && solverBudgetSec !== undefined && snapshot.report.solverLimits.wallTimeSec !== solverBudgetSec) throw invalid()
       return snapshot
     },
   }

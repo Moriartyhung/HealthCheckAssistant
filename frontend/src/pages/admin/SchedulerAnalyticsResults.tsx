@@ -1,14 +1,18 @@
-import {useMemo, useState} from 'react'
-import {CalendarDays, ChartNoAxesGantt, Clock3, Scale} from 'lucide-react'
-import type {AnalyticsAssignment, AnalyticsMetric, AnalyticsMetrics, AnalyticsReport, AnalyticsStrategy,
+import {useId, useState} from 'react'
+import type {KeyboardEvent, ReactNode} from 'react'
+import {CalendarDays, ChartNoAxesGantt, Clock3, Download, Scale} from 'lucide-react'
+import type {AnalyticsMetric, AnalyticsMetrics, AnalyticsReport, AnalyticsStrategy,
   AnalyticsValidation} from '../../api/v2SchedulerAnalyticsApi'
 import {analyticsStrategies} from '../../api/v2SchedulerAnalyticsApi'
 import {strategyLabels} from '../../api/v2SchedulerDemoApi'
-import type {SchedulerAssignment, SchedulerGroup, SchedulerStrategy} from '../../api/v2SchedulerDemoApi'
+import type {SchedulerStrategy} from '../../api/v2SchedulerDemoApi'
 import {Button} from '../../components/ui/button'
-import {Card, CardContent} from '../../components/ui/card'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../../components/ui/table'
-import {SchedulerTimeline} from './SchedulerTimeline'
+import {SchedulerAnalyticsGantt} from './SchedulerAnalyticsGantt'
+import {analyticsTimeLabel, formatAnalyticsTime} from './schedulerAnalyticsTime'
+import type {AnalyticsTimeUnit} from './schedulerAnalyticsTime'
+import {analyticsSvgProvenance, downloadAnalyticsSvg, escapeAnalyticsSvg} from './schedulerAnalyticsSvg'
+import './schedulerAnalyticsResults.css'
 
 type Value = number | string | null | undefined
 const figures = new Intl.NumberFormat('zh-TW', {maximumFractionDigits: 2})
@@ -34,7 +38,17 @@ const extraMetrics: {key: AnalyticsMetric; label: string}[] = [
 ]
 
 const numberText = (value: Value) => value == null ? '—' : figures.format(Number(value))
-const withUnit = (value: Value, unit = '秒') => value == null ? '不適用' : `${numberText(value)} ${unit}`
+const withUnit = (value: Value, unit: AnalyticsTimeUnit) =>
+  value == null ? '不適用' : `${formatAnalyticsTime(value, unit)} ${analyticsTimeLabel(unit)}`
+
+const resultTabs = [
+  {key:'overview', label:'成效總覽'},
+  {key:'strategies', label:'策略比較'},
+  {key:'gantt', label:'排程甘特圖'},
+  {key:'stations', label:'站點分析'},
+  {key:'evidence', label:'求解證據'},
+] as const
+type ResultTab = typeof resultTabs[number]['key']
 
 function evidence(row: AnalyticsStrategy | undefined) {
   if (!row) return {label:'未測量', tone:'neutral'}
@@ -67,59 +81,95 @@ function statusCell(row: AnalyticsStrategy | undefined) {
   return <span className={`analytics-status-chip analytics-tone-${status.tone}`}>{status.label}</span>
 }
 
-function valueCell(metrics: AnalyticsMetrics | null | undefined, key: AnalyticsMetric) {
-  return numberText(metrics?.[key])
+function valueCell(metrics: AnalyticsMetrics | null | undefined, key: AnalyticsMetric, unit: AnalyticsTimeUnit) {
+  const value = metrics?.[key]
+  return value == null ? '—' : key === 'tardyVisits' ? numberText(value) : formatAnalyticsTime(value, unit)
 }
 
-function timelineData(assignments: AnalyticsAssignment[], report: AnalyticsReport) {
-  const byVisit = new Map<string, SchedulerGroup>()
-  const byStation = new Map<string, SchedulerGroup>()
-  function append(groups: Map<string, SchedulerGroup>, id: string, label: string, item: SchedulerAssignment) {
-    const group = groups.get(id)
-    if (group) group.assignments.push(item)
-    else groups.set(id, {id, label, assignments:[item]})
-  }
-  for (const item of assignments) {
-    const assignment = {...item, examCode:report.taskLabels[item.taskId] ?? item.taskId}
-    append(byVisit, item.visitId, report.visitLabels[item.visitId] ?? item.visitId, assignment)
-    append(byStation, item.checkpointId, `站點 ${item.checkpointId}`, assignment)
-  }
-  const sorted = (groups: Map<string, SchedulerGroup>) => [...groups.values()]
-    .sort((a, b) => a.label.localeCompare(b.label, 'zh-TW', {numeric:true}))
-  return {byVisit:sorted(byVisit), byStation:sorted(byStation)}
+type ChartRow = {label: string; before: Value; after: Value; max: number}
+type ChartValueFormat = (value: Value) => string
+const series = [{key:'before', kind:'baseline', label:'一般派工', color:'#a88959'},
+  {key:'after', kind:'solver', label:'CP-SAT', color:'#478168'}] as const
+
+function ChartLegend() {
+  return <ul className="analytics-chart-legend" aria-label="圖例">
+    {series.map(item => <li key={item.key}><span className="analytics-chart-dot" data-series={item.kind}/>{item.label}</li>)}
+  </ul>
 }
 
-function ChartBar({label, value, max, kind}: {label: string; value: Value; max: number; kind: 'baseline' | 'solver'}) {
-  const fraction = value == null ? 0 : 100 * Number(value) / max
-  return <div className={`analytics-bar-row analytics-bar-${kind}`}>
-    <span className="analytics-bar-label">{label}</span>
-    <span className="analytics-bar-track" aria-hidden="true">
-      <span style={{width:`${fraction}%`}}/>
-    </span>
-    <span className="analytics-bar-value">{withUnit(value)}</span>
+function fraction(value: Value, max: number) {
+  return value == null ? 0 : Math.min(1, Math.max(0, Number(value) / max))
+}
+
+function ChartBars({row, format}: {row: ChartRow; format: ChartValueFormat}) {
+  return <div className="analytics-chart-item" role="group" aria-label={row.label}>
+    <strong>{row.label}</strong>
+    {series.map(item => <div key={item.key} className={`analytics-bar-row analytics-bar-${item.kind}`}>
+      <span>{item.label}</span>
+      <span className="analytics-bar-track" aria-hidden="true">
+        <span style={{width:`${100 * fraction(row[item.key], row.max)}%`}}/>
+      </span>
+      <span className="analytics-bar-value">{format(row[item.key])}</span>
+    </div>)}
   </div>
 }
 
-function MetricChart({before, after, selected}: {
-  before: AnalyticsMetrics | null; after: AnalyticsMetrics | null | undefined; selected: SchedulerStrategy
+function exportChart(title: string, suffix: string, rows: ChartRow[], format: ChartValueFormat,
+                     report: AnalyticsReport, result: AnalyticsStrategy | undefined, rawUnit: string) {
+  const provenance = analyticsSvgProvenance(report, result)
+  const width = 820
+  const headerHeight = 87 + provenance.length * 19
+  const height = headerHeight + rows.length * 72 + 24
+  const xml = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    `<title>${escapeAnalyticsSvg(title)}</title>`,
+    `<metadata>${escapeAnalyticsSvg(JSON.stringify({scenarioId:report.scenarioId, inputHash:report.inputHash,
+      source:report.source, recordedAt:report.recordedAt, mode:report.mode, solverLimits:report.solverLimits,
+      solverStatus:result?.solverStatus, javaValidation:result?.javaValidation, strategy:result?.strategy,
+      hardConstraintValidation:result?.hardConstraintValidation, runtimeSec:result?.runtimeSec,
+      elapsedSec:report.elapsedSec, rawUnit, rows}))}</metadata>`,
+    `<rect width="${width}" height="${height}" fill="#fffdf7"/>`,
+    '<g fill="#243e35" font-family="system-ui, Microsoft JhengHei, sans-serif">',
+    `<text x="24" y="37" font-size="24" font-weight="700">${escapeAnalyticsSvg(title)}</text>`,
+    ...provenance.map((line, index) =>
+      `<text x="24" y="${61 + index * 19}" font-size="13">${escapeAnalyticsSvg(line)}</text>`),
+  ]
+  rows.forEach((row, index) => {
+    const y = headerHeight + index * 72
+    xml.push(`<text x="24" y="${y + 13}" font-size="15" font-weight="700">${escapeAnalyticsSvg(row.label)}</text>`)
+    series.forEach((item, seriesIndex) => {
+      const line = y + 35 + seriesIndex * 20
+      const value = row[item.key]
+      xml.push(`<text x="24" y="${line}" font-size="13">${item.label}</text>`,
+        `<rect x="104" y="${line - 9}" width="500" height="9" rx="4" fill="#eeeee5"/>`,
+        `<rect x="104" y="${line - 9}" width="${500 * fraction(value, row.max)}" height="9" rx="4" fill="${item.color}"/>`,
+        `<text x="625" y="${line}" font-size="13">${escapeAnalyticsSvg(format(value))}</text>`)
+    })
+  })
+  xml.push('</g></svg>')
+  downloadAnalyticsSvg(`${report.scenarioId}-${report.mode.toLowerCase()}-${result?.strategy ?? 'baseline'}-${suffix}.svg`, xml.join(''))
+}
+
+function MetricChart({report, result, selected, unit}: {
+  report: AnalyticsReport; result: AnalyticsStrategy | undefined; selected: SchedulerStrategy; unit: AnalyticsTimeUnit
 }) {
+  const rows = metricFields.map(({key, label}) => {
+    const before = report.baseline.metrics?.[key], after = result?.metrics?.[key]
+    return {label, before, after, max: Math.max(1, Number(before ?? 0), Number(after ?? 0))}
+  })
+  const format = (value: Value) => withUnit(value, unit)
   return <section aria-label="共同指標比較圖" className="analytics-subpanel analytics-chart">
     <div className="analytics-subhead">
       <div><h3>共同指標比較圖</h3><p className="hint">目前策略　{strategyLabels[selected]}</p></div>
-      <ul className="analytics-chart-legend" aria-label="圖例">
-        <li><span className="analytics-chart-dot" data-series="baseline"/>一般派工</li>
-        <li><span className="analytics-chart-dot" data-series="solver"/>CP-SAT</li>
-      </ul>
-    </div>
-    {metricFields.map(({key, label}) => {
-      const from = before?.[key], to = after?.[key]
-      const max = Math.max(1, Number(from ?? 0), Number(to ?? 0))
-      return <div className="analytics-chart-item" key={key} role="group" aria-label={label}>
-        <strong>{label}</strong>
-        <ChartBar label="一般派工" value={from} max={max} kind="baseline"/>
-        <ChartBar label="CP-SAT" value={to} max={max} kind="solver"/>
+      <div className="analytics-chart-actions">
+        <ChartLegend/>
+        <Button variant="outline" type="button" disabled={rows.every(row => row.before == null && row.after == null)}
+          onClick={() => exportChart('共同指標比較圖', 'metrics', rows, format, report, result, 'seconds')}>
+          <Download size={15} aria-hidden="true"/>匯出比較圖 SVG
+        </Button>
       </div>
-    })}
+    </div>
+    {rows.map(row => <ChartBars key={row.label} row={row} format={format}/>)}
   </section>
 }
 
@@ -129,34 +179,56 @@ function Points({value}: {value: Value}) {
   return <span className="analytics-numeric">{difference > 0 ? '+' : difference < 0 ? '−' : ''}{figures.format(Math.abs(difference))} 個百分點</span>
 }
 
-function StationComparison({baseline, result}: {baseline: AnalyticsMetrics | null; result: AnalyticsStrategy | undefined}) {
-  const before = baseline?.stationUtilizationPercent ?? {}
+function StationComparison({report, result}: {report: AnalyticsReport; result: AnalyticsStrategy | undefined}) {
+  const before = report.baseline.metrics?.stationUtilizationPercent ?? {}
   const after = result?.metrics?.stationUtilizationPercent ?? {}
   const stations = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort((a,b) => a.localeCompare(b, 'zh-TW', {numeric:true}))
+  const rows = stations.map(station => {
+    const name = report.stationLabels?.[station]
+    return {station, label: name && name !== station ? `${name}（${station}）` : station,
+      before:before[station], after:after[station], max:100}
+  })
+  const format = (value: Value) => value == null ? '不適用' : `${numberText(value)}%`
   return <section className="analytics-subpanel" aria-label="各站點利用率">
     <div className="analytics-subhead"><div><h3>各站點利用率</h3><p className="hint">差異為 CP-SAT 減去一般派工。</p></div></div>
-    {stations.length ? <Table aria-label="各站點利用率比較">
-      <TableHeader><TableRow><TableHead scope="col">站點</TableHead><TableHead scope="col">一般派工</TableHead>
-        <TableHead scope="col">CP-SAT</TableHead><TableHead scope="col">差異</TableHead></TableRow></TableHeader>
-      <TableBody>{stations.map(station => <TableRow key={station}>
-        <TableHead scope="row" className="analytics-station-name">{station}</TableHead>
-        <TableCell>{before[station] == null ? '不適用' : `${numberText(before[station])}%`}</TableCell>
-        <TableCell>{after[station] == null ? '不適用' : `${numberText(after[station])}%`}</TableCell>
-        <TableCell><Points value={result?.utilizationChangePoints[station]}/></TableCell>
-      </TableRow>)}</TableBody>
-    </Table> : <p className="hint">目前沒有可比較的站點利用率。</p>}
+    <p className="hint analytics-station-note">利用率為實際排入的資源秒數除以容量時窗提供的可用資源秒數，再乘 100%。同一檢查工作量與容量時窗下，即使順序或場次完工時間改變，利用率仍可能相同。</p>
+    {rows.length ? <>
+      <div className="analytics-station-grid">
+        <section aria-label="站點利用率比較圖" className="analytics-chart analytics-station-chart">
+          <div className="analytics-subhead"><div><h4>站點利用率比較圖</h4><ChartLegend/></div>
+            <Button variant="outline" type="button"
+              onClick={() => exportChart('站點利用率比較圖', 'stations', rows, format, report, result, 'percent')}>
+              <Download size={15} aria-hidden="true"/>匯出站點圖 SVG
+            </Button>
+          </div>
+          {rows.map(row => <ChartBars key={row.station} row={row} format={format}/>)}
+        </section>
+        <div>
+          <Table aria-label="各站點利用率比較">
+            <TableHeader><TableRow><TableHead scope="col">站點</TableHead><TableHead scope="col">一般派工</TableHead>
+              <TableHead scope="col">CP-SAT</TableHead><TableHead scope="col">差異</TableHead></TableRow></TableHeader>
+            <TableBody>{rows.map(row => <TableRow key={row.station}>
+              <TableHead scope="row" className="analytics-station-name">{row.label}</TableHead>
+              <TableCell>{format(row.before)}</TableCell>
+              <TableCell>{format(row.after)}</TableCell>
+              <TableCell><Points value={result?.utilizationChangePoints[row.station]}/></TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
+        </div>
+      </div>
+    </> : <p className="hint">目前沒有可比較的站點利用率。</p>}
   </section>
 }
 
-function SolverEvidence({result}: {result: AnalyticsStrategy | undefined}) {
+function SolverEvidence({result, unit}: {result: AnalyticsStrategy | undefined; unit: AnalyticsTimeUnit}) {
   const selection = result?.selected
   const source = selection?.source === 'GENERAL_DISPATCH' ? '一般派工' : selection?.source === 'CP_SAT' ? 'CP-SAT' : '沒有可選排程'
   return <div className="analytics-evidence-grid">
     <section className="analytics-subpanel" aria-label="原始 CP-SAT 求解證據">
       <div className="analytics-subhead"><h3>原始 CP-SAT 求解證據</h3>{statusCell(result)}</div>
       <dl className="analytics-evidence-details">
-        <div><dt>目標值</dt><dd>{withUnit(result?.objectiveValue)}</dd></div>
-        <div><dt>最佳界限</dt><dd>{withUnit(result?.bestBound)}</dd></div>
+        <div><dt>目標值</dt><dd>{withUnit(result?.objectiveValue, unit)}</dd></div>
+        <div><dt>最佳界限</dt><dd>{withUnit(result?.bestBound, unit)}</dd></div>
         <div><dt>相對差距</dt><dd>{result?.relativeGap == null ? '不適用' : `${(Number(result.relativeGap) * 100).toFixed(2)}%`}</dd></div>
         <div><dt>求解耗時</dt><dd>{result?.runtimeSec == null ? '不適用' : `${Number(result.runtimeSec).toFixed(3)} 秒`}</dd></div>
         <div><dt>Java 獨立驗算</dt><dd>{result ? validationLabels[result.javaValidation] : '不適用'}</dd></div>
@@ -167,26 +239,51 @@ function SolverEvidence({result}: {result: AnalyticsStrategy | undefined}) {
     <section className="analytics-subpanel analytics-fallback" aria-label="保底選擇">
       <div className="analytics-subhead"><h3>保底選擇</h3></div>
       <strong>{source}</strong>
-      <p className="analytics-fallback-objective">{withUnit(selection?.objective)}</p>
+      <p className="analytics-fallback-objective">{withUnit(selection?.objective, unit)}</p>
       <p className="hint">從通過驗算的排程選擇目標值較低者，平手時選 CP-SAT。比較表與圖表保留原始求解結果。</p>
     </section>
   </div>
 }
 
-export function SchedulerAnalyticsResults({report, visitCount, recordLabel}: {
-  report: AnalyticsReport; visitCount: number | undefined; recordLabel: string | null
+export function SchedulerAnalyticsResults({report, visitCount, recordLabel, unit}: {
+  report: AnalyticsReport; visitCount: number | undefined; recordLabel: string | null; unit: AnalyticsTimeUnit
 }) {
+  const tabId = useId()
+  const [activeTab, setActiveTab] = useState<ResultTab>('overview')
+  const [openedGantt, setOpenedGantt] = useState(false)
   const [strategy, setStrategy] = useState<SchedulerStrategy>(report.strategies[0]?.strategy ?? analyticsStrategies[0])
   const current = report.strategies.find(row => row.strategy === strategy)
   const baseline = report.baseline
   const objective = objectiveFields[strategy]
   const improvement = changeText(current?.improvementPercent[objective.key])
   const baseObjective = current?.baselineObjective ?? baseline.metrics?.[objective.key]
-  const extent = Math.max(1, Number(baseline.metrics?.makespanSec ?? 0), Number(current?.metrics?.makespanSec ?? 0))
-  const baseTimeline = useMemo(() => timelineData(report.baseline.assignments, report), [report])
-  const solverTimeline = useMemo(() => timelineData(current?.assignments ?? [], report), [current, report])
   const limits = report.solverLimits
   const mode = report.mode === 'WARM' ? '暖啟動' : '冷啟動'
+
+  function showTab(tab: ResultTab) {
+    setActiveTab(tab)
+    if (tab === 'gantt') setOpenedGantt(true)
+  }
+
+  function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
+    const from = resultTabs.findIndex(tab => tab.key === activeTab)
+    let to: number
+    switch (event.key) {
+      case 'ArrowLeft': to = (from + resultTabs.length - 1) % resultTabs.length; break
+      case 'ArrowRight': to = (from + 1) % resultTabs.length; break
+      case 'Home': to = 0; break
+      case 'End': to = resultTabs.length - 1; break
+      default: return
+    }
+    event.preventDefault()
+    showTab(resultTabs[to].key)
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')[to]?.focus()
+  }
+
+  function panel(tab: ResultTab, children: ReactNode) {
+    return <div role="tabpanel" className="analytics-result-panel" id={`${tabId}-panel-${tab}`}
+      aria-labelledby={`${tabId}-tab-${tab}`} tabIndex={0} hidden={activeTab !== tab}>{children}</div>
+  }
 
   return <div className="analytics-results">
     <div className="analytics-provenance" data-source={report.source}>
@@ -200,10 +297,11 @@ export function SchedulerAnalyticsResults({report, visitCount, recordLabel}: {
         <summary>實驗條件</summary>
         <dl className="analytics-provenance-details">
           <div><dt>每次求解預算</dt><dd>{limits.wallTimeSec} 秒</dd></div>
+          {report.elapsedSec != null && <div><dt>整批實際完成時間</dt><dd>{numberText(report.elapsedSec)} 秒</dd></div>}
           <div><dt>Seed</dt><dd>{limits.randomSeed}</dd></div>
           <div><dt>Worker</dt><dd>{limits.numWorkers}</dd></div>
           <div><dt>確定性時間上限</dt><dd>{numberText(limits.maxDeterministicTime)}</dd></div>
-          <div><dt>場次時間範圍</dt><dd>{numberText(report.horizonSec)} 秒</dd></div>
+          <div><dt>場次時間範圍</dt><dd>{withUnit(report.horizonSec, unit)}</dd></div>
           {report.experiment?.repetition !== undefined && <div><dt>實驗次序</dt><dd>第 {report.experiment.repetition} 次</dd></div>}
           {report.experiment?.environment && <>
             <div><dt>作業環境</dt><dd>{report.experiment.environment.operatingSystem} · {report.experiment.environment.architecture}</dd></div>
@@ -217,76 +315,82 @@ export function SchedulerAnalyticsResults({report, visitCount, recordLabel}: {
       </details>
     </div>
     <div className="analytics-results-header">
-      <h3>成效摘要</h3>
+      <div role="tablist" className="analytics-result-tabs" aria-label="分析結果" onKeyDown={navigateTabs}>
+        {resultTabs.map(tab => <button type="button" role="tab" key={tab.key} id={`${tabId}-tab-${tab.key}`}
+          aria-controls={`${tabId}-panel-${tab.key}`} aria-selected={activeTab === tab.key}
+          tabIndex={activeTab === tab.key ? 0 : -1} onClick={() => showTab(tab.key)}>{tab.label}</button>)}
+      </div>
       <label>目前查看策略
         <select value={strategy} onChange={event => setStrategy(event.target.value as SchedulerStrategy)}>
           {analyticsStrategies.map(key => <option key={key} value={key}>{strategyLabels[key]}</option>)}
         </select>
       </label>
     </div>
-    <div className="analytics-kpis">
-      <article className={`analytics-kpi analytics-kpi-focus analytics-tone-${improvement.tone}`}>
-        <p><Scale size={16} aria-hidden="true"/>{objective.label}改善率</p>
-        <strong>{improvement.label}</strong>
-        <small>{improvement.detail}</small>
-      </article>
-      <article className="analytics-kpi">
-        <p><Clock3 size={16} aria-hidden="true"/>一般派工</p>
-        <strong>{withUnit(baseObjective)}</strong>
-        <small>Java 驗算{validationLabels[baseline.javaValidation]}</small>
-      </article>
-      <article className="analytics-kpi">
-        <p><ChartNoAxesGantt size={16} aria-hidden="true"/>原始 CP-SAT</p>
-        <strong>{withUnit(current?.objectiveValue)}</strong>
-        <small>{evidence(current).label}</small>
-      </article>
-    </div>
-    {baseline.unassignedTaskIds.length > 0 && <p className="hint">一般派工尚欠 {baseline.unassignedTaskIds.length} 項指派，改善率不適用。</p>}
-    {baseline.errorCode && <p className="hint">一般派工狀態　{baseline.status}（{baseline.errorCode}）</p>}
-    <section className="analytics-subpanel" aria-label="一般派工與四種策略比較">
-      <div className="analytics-subhead"><div><h3>一般派工與四種策略比較</h3><p className="hint">時間單位為秒。改善率依各策略的最佳化目標計算。</p></div></div>
-      <Table aria-label="一般派工與四種策略比較" className="analytics-comparison-table">
-        <TableHeader><TableRow><TableHead scope="col">排程方式</TableHead><TableHead scope="col">原始求解狀態</TableHead>
-          {metricFields.map(field => <TableHead scope="col" key={field.key}>{field.label}</TableHead>)}
-          <TableHead scope="col">目標改善率</TableHead></TableRow></TableHeader>
-        <TableBody>
-          <TableRow>
-            <TableCell className="analytics-baseline-label">一般派工</TableCell>
-            <TableCell>Java 驗算{validationLabels[baseline.javaValidation]}</TableCell>
-            {metricFields.map(field => <TableCell key={field.key}>{valueCell(baseline.metrics, field.key)}</TableCell>)}
-            <TableCell>基準</TableCell>
-          </TableRow>
-          {analyticsStrategies.map(key => {
-            const result = report.strategies.find(row => row.strategy === key)
-            return <TableRow key={key} data-active={key === strategy}>
-              <TableCell><Button variant="outline" aria-pressed={key === strategy} onClick={() => setStrategy(key)}>{strategyLabels[key]}</Button></TableCell>
-              <TableCell>{statusCell(result)}</TableCell>
-              {metricFields.map(field => <TableCell key={field.key}>{valueCell(result?.metrics, field.key)}</TableCell>)}
-              <TableCell><Delta value={result?.improvementPercent[objectiveFields[key].key]}/></TableCell>
+    {panel('overview', <>
+      <h3>成效摘要</h3>
+      <div className="analytics-kpis">
+        <article className={`analytics-kpi analytics-kpi-focus analytics-tone-${improvement.tone}`}>
+          <p><Scale size={16} aria-hidden="true"/>{objective.label}改善率</p>
+          <strong>{improvement.label}</strong>
+          <small>{improvement.detail}</small>
+        </article>
+        <article className="analytics-kpi">
+          <p><Clock3 size={16} aria-hidden="true"/>一般派工</p>
+          <strong>{withUnit(baseObjective, unit)}</strong>
+          <small>Java 驗算{validationLabels[baseline.javaValidation]}</small>
+        </article>
+        <article className="analytics-kpi">
+          <p><ChartNoAxesGantt size={16} aria-hidden="true"/>原始 CP-SAT</p>
+          <strong>{withUnit(current?.objectiveValue, unit)}</strong>
+          <small>{evidence(current).label}</small>
+        </article>
+      </div>
+      {baseline.unassignedTaskIds.length > 0 && <p className="hint">一般派工尚欠 {baseline.unassignedTaskIds.length} 項指派，改善率不適用。</p>}
+      {baseline.errorCode && <p className="hint">一般派工狀態　{baseline.status}（{baseline.errorCode}）</p>}
+    </>)}
+    {panel('strategies', <>
+      <section className="analytics-subpanel" aria-label="一般派工與四種策略比較">
+        <div className="analytics-subhead"><div><h3>一般派工與四種策略比較</h3><p className="hint">時間單位為{analyticsTimeLabel(unit)}。改善率依各策略的最佳化目標計算。</p></div></div>
+        <Table aria-label="一般派工與四種策略比較" className="analytics-comparison-table">
+          <TableHeader><TableRow><TableHead scope="col">排程方式</TableHead><TableHead scope="col">原始求解狀態</TableHead>
+            {metricFields.map(field => <TableHead scope="col" key={field.key}>{field.label}</TableHead>)}
+            <TableHead scope="col">目標改善率</TableHead></TableRow></TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableCell className="analytics-baseline-label">一般派工</TableCell>
+              <TableCell>Java 驗算{validationLabels[baseline.javaValidation]}</TableCell>
+              {metricFields.map(field => <TableCell key={field.key}>{valueCell(baseline.metrics, field.key, unit)}</TableCell>)}
+              <TableCell>基準</TableCell>
             </TableRow>
-          })}
-        </TableBody>
-      </Table>
-    </section>
-    <div className="analytics-chart-grid">
-      <MetricChart before={baseline.metrics} after={current?.metrics} selected={strategy}/>
-      <section className="analytics-subpanel" aria-label="其他共同指標">
-        <div className="analytics-subhead"><div><h3>其他共同指標</h3><p className="hint">{strategyLabels[strategy]}</p></div></div>
-        <Table aria-label="其他共同指標比較">
-          <TableHeader><TableRow><TableHead scope="col">指標</TableHead><TableHead scope="col">一般派工</TableHead>
-            <TableHead scope="col">CP-SAT</TableHead><TableHead scope="col">改善率</TableHead></TableRow></TableHeader>
-          <TableBody>{extraMetrics.map(({key, label}) => <TableRow key={key}>
-            <TableCell>{label}</TableCell><TableCell>{valueCell(baseline.metrics, key)}</TableCell>
-            <TableCell>{valueCell(current?.metrics, key)}</TableCell><TableCell><Delta value={current?.improvementPercent[key]}/></TableCell>
-          </TableRow>)}</TableBody>
+            {analyticsStrategies.map(key => {
+              const result = report.strategies.find(row => row.strategy === key)
+              return <TableRow key={key} data-active={key === strategy}>
+                <TableCell><Button variant="outline" aria-pressed={key === strategy} onClick={() => setStrategy(key)}>{strategyLabels[key]}</Button></TableCell>
+                <TableCell>{statusCell(result)}</TableCell>
+                {metricFields.map(field => <TableCell key={field.key}>{valueCell(result?.metrics, field.key, unit)}</TableCell>)}
+                <TableCell><Delta value={result?.improvementPercent[objectiveFields[key].key]}/></TableCell>
+              </TableRow>
+            })}
+          </TableBody>
         </Table>
       </section>
-    </div>
-    <SolverEvidence result={current}/>
-    <div className="analytics-timelines" role="group" aria-label="一般派工與 CP-SAT 甘特圖">
-      <SchedulerTimeline result={baseTimeline} extent={extent} title="一般派工甘特圖"/>
-      <SchedulerTimeline key={strategy} result={solverTimeline} extent={extent} title="CP-SAT 甘特圖"/>
-    </div>
-    <StationComparison baseline={baseline.metrics} result={current}/>
+      <div className="analytics-chart-grid">
+        <MetricChart report={report} result={current} selected={strategy} unit={unit}/>
+        <section className="analytics-subpanel" aria-label="其他共同指標">
+          <div className="analytics-subhead"><div><h3>其他共同指標</h3><p className="hint">{strategyLabels[strategy]}</p></div></div>
+          <Table aria-label="其他共同指標比較">
+            <TableHeader><TableRow><TableHead scope="col">指標</TableHead><TableHead scope="col">一般派工</TableHead>
+              <TableHead scope="col">CP-SAT</TableHead><TableHead scope="col">改善率</TableHead></TableRow></TableHeader>
+            <TableBody>{extraMetrics.map(({key, label}) => <TableRow key={key}>
+              <TableCell>{label}</TableCell><TableCell>{valueCell(baseline.metrics, key, unit)}</TableCell>
+              <TableCell>{valueCell(current?.metrics, key, unit)}</TableCell><TableCell><Delta value={current?.improvementPercent[key]}/></TableCell>
+            </TableRow>)}</TableBody>
+          </Table>
+        </section>
+      </div>
+    </>)}
+    {panel('gantt', openedGantt && <SchedulerAnalyticsGantt report={report} result={current} unit={unit}/>)}
+    {panel('stations', <StationComparison report={report} result={current}/>)}
+    {panel('evidence', <SolverEvidence result={current} unit={unit}/>)}
   </div>
 }

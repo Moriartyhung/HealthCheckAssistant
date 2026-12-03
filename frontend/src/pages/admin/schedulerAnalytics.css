@@ -336,3 +336,39 @@
   .analytics-provenance details { grid-column: 2 / -1; }
   .analytics-provenance > div > span { display: block; margin-inline-start: 0; }
 }
+
+.analytics-result-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.analytics-result-controls label { min-inline-size: 9rem; }
+.analytics-file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.analytics-progress { border-inline-start: 4px solid #33765d; }
+.analytics-progress[data-status="COMPLETED"] { background: #eef7ec; }
+.analytics-progress[data-status="FAILED"] { background: #fff2e9; border-inline-start-color: #a45134; }
+.analytics-batch-progress,
+.analytics-phase-progress {
+  appearance: none;
+  display: block;
+  border: 0;
+  border-radius: 2rem;
+  overflow: hidden;
+  background: #d6e4dc;
+}
+.analytics-batch-progress { margin-block: 9px; }
+.analytics-batch-progress::-webkit-progress-bar { background: #d6e4dc; }
+.analytics-batch-progress::-webkit-progress-value { background: #33765d; border-radius: 2rem; }
+.analytics-batch-progress::-moz-progress-bar { background: #33765d; border-radius: 2rem; }
+.analytics-phase-progress {
+  background: repeating-linear-gradient(120deg, #7da895 0 8px, #d5e7dc 8px 16px);
+  background-size: 37px 100%;
+  animation: analytics-phase-motion 1s linear infinite;
+}
+.analytics-phase-progress::-webkit-progress-bar { background: transparent; }
+@keyframes analytics-phase-motion { to { background-position: 37px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .analytics-phase-progress { animation: none; }
+}

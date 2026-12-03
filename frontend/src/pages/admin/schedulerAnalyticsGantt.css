@@ -1,0 +1,219 @@
+.analytics-gantt {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.analytics-gantt-toolbar,
+.analytics-gantt-switch,
+.analytics-gantt-zoom,
+.analytics-gantt-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.analytics-gantt-toolbar {
+  justify-content: space-between;
+}
+
+.analytics-gantt-switch [aria-pressed="true"] {
+  color: #194c39;
+  background: #e5f0e6;
+  border-color: #86ac96;
+}
+
+.analytics-gantt-zoom input {
+  width: 84px;
+  accent-color: var(--analytics-green, #386b4e);
+}
+
+.analytics-gantt-zoom span,
+.analytics-gantt-pagination span {
+  color: var(--analytics-muted, #486255);
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-gantt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 10px 12px;
+  margin: 0;
+  border: 1px solid #dee9dd;
+  border-radius: 9px;
+  background: #f3f7ef;
+  list-style: none;
+  font-size: .84rem;
+}
+
+.analytics-gantt-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.analytics-gantt-legend li span {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.analytics-gantt-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.analytics-gantt-panel {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--analytics-border, #d7e3d5);
+  border-radius: 11px;
+  background: white;
+}
+
+.analytics-gantt-panel h3 {
+  margin: 0 0 10px;
+  font-size: 1.03rem;
+}
+
+.analytics-gantt-missing {
+  margin: -4px 0 4px;
+}
+
+.analytics-gantt-scroll {
+  max-height: 350px;
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.analytics-gantt-scroll:focus-visible {
+  outline: 2px solid #386b4e;
+  outline-offset: 2px;
+}
+
+.analytics-gantt-track {
+  width: calc(110px + var(--analytics-gantt-plot));
+  min-width: 100%;
+}
+
+.analytics-gantt-row {
+  position: relative;
+  min-height: calc(var(--analytics-gantt-lanes, 1) * 24px + 6px);
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+  padding-right: 6px;
+  border-bottom: 1px solid #e7ece4;
+}
+
+.analytics-gantt-row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 5px 6px;
+  background: white;
+  color: #274738;
+  font-size: .8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.analytics-gantt-axis {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-items: center;
+  background: #f1f6ee;
+}
+
+.analytics-gantt-axis .analytics-gantt-row-label {
+  background: #f1f6ee;
+  font-weight: 650;
+}
+
+.analytics-gantt-axis small {
+  margin-inline-start: 2px;
+  font-size: .72rem;
+}
+
+.analytics-gantt-ticks {
+  position: relative;
+  min-height: 20px;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-gantt-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.analytics-gantt-ticks span:first-child {
+  transform: none;
+}
+
+.analytics-gantt-ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+.analytics-gantt-slots {
+  padding-block: 3px;
+  background: repeating-linear-gradient(to right, #e1e8df 0 1px, transparent 1px 25%);
+}
+
+.analytics-gantt-lane {
+  position: relative;
+  height: 24px;
+}
+
+.analytics-gantt-slot {
+  position: absolute;
+  top: 2px;
+  height: 20px;
+  display: block;
+  padding: 1px 3px;
+  border: 0;
+  border-radius: 3px;
+  color: white;
+  font-size: .72rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-align: start;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.analytics-gantt-slot:hover,
+.analytics-gantt-slot:focus-visible {
+  z-index: 1;
+  outline: 2px solid #172d23;
+  outline-offset: 1px;
+}
+
+.analytics-gantt-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 9px 12px;
+  border: 1px solid #d2e1d4;
+  border-radius: 9px;
+  background: #eef5e9;
+  font-size: .87rem;
+}
+
+.analytics-gantt-pagination {
+  justify-content: center;
+}
+
+@media (max-width: 780px) {
+  .analytics-gantt-panes { grid-template-columns: minmax(0, 1fr); }
+}
