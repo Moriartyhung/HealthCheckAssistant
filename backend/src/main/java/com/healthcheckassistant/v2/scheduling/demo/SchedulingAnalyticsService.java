@@ -46,6 +46,7 @@ final class SchedulingAnalyticsService implements AutoCloseable {
         Status status = Status.QUEUED;
         int completedCount;
         String activity;
+        final long created = System.nanoTime();
         long stageStarted;
         Long solverBudgetSec;
         long finished;
@@ -59,7 +60,8 @@ final class SchedulingAnalyticsService implements AutoCloseable {
         }
 
         Job snapshot() {
-            double elapsed = status == Status.RUNNING ? Math.max(0, System.nanoTime() - stageStarted) / 1_000_000_000.0 : 0;
+            double elapsed = status == Status.RUNNING ? secondsBetween(stageStarted, System.nanoTime())
+                    : finished == 0 ? 0 : secondsBetween(created, finished);
             return new Job(id, scenario.label().id(), mode, status, completedCount, TOTAL_STAGES, activity, elapsed,
                     solverBudgetSec, report, errorCode);
         }
@@ -101,12 +103,13 @@ final class SchedulingAnalyticsService implements AutoCloseable {
         return catalog.saved(id);
     }
 
-    synchronized Job submit(String owner, String scenarioId, Mode mode) {
+    synchronized Job submit(String owner, String scenarioId, Mode mode, Integer budgetSec) {
         if (closed) throw unavailable();
-        var scenario = catalog.scenario(scenarioId);
+        var scenario = catalog.scenario(scenarioId, budgetSec);
         prune();
         if (active != null) {
-            if (active.owner.equals(owner) && active.scenario.label().id().equals(scenarioId) && active.mode == mode) {
+            if (active.owner.equals(owner) && active.scenario.label().id().equals(scenarioId) && active.mode == mode
+                    && SchedulingAnalyticsCatalog.budget(active.scenario) == SchedulingAnalyticsCatalog.budget(scenario)) {
                 return active.snapshot();
             }
             throw new V2ApiException(429, "ANALYTICS_BUSY", "目前已有成效分析工作，請稍後再試");
@@ -126,12 +129,28 @@ final class SchedulingAnalyticsService implements AutoCloseable {
     }
 
     synchronized Job get(String owner, String id) {
+        return ownedJob(owner, id).snapshot();
+    }
+
+    SchedulingAnalyticsCatalog.SavedInfo save(String owner, String id) {
+        final ObjectNode report;
+        synchronized (this) {
+            var work = ownedJob(owner, id);
+            if (work.status != Status.COMPLETED || !(work.report instanceof ObjectNode completedReport)) {
+                throw new V2ApiException(409, "ANALYTICS_JOB_NOT_COMPLETED", "工作完成後才能保存實驗結果");
+            }
+            report = completedReport;
+        }
+        return catalog.save(id, report);
+    }
+
+    private Work ownedJob(String owner, String id) {
         prune();
         var work = jobs.get(id);
         if (work == null || !work.owner.equals(owner)) {
             throw new V2ApiException(404, "JOB_NOT_FOUND", "找不到成效分析工作");
         }
-        return work.snapshot();
+        return work;
     }
 
     private void execute(Work work) {
@@ -194,6 +213,7 @@ final class SchedulingAnalyticsService implements AutoCloseable {
         report.set("baseline", json.valueToTree(baseline));
         report.set("taskLabels", json.valueToTree(SchedulingAnalyticsCatalog.taskLabels(scenario)));
         report.set("visitLabels", json.valueToTree(SchedulingAnalyticsCatalog.visitLabels(scenario)));
+        catalog.addDisplayLabels(report, scenario.label().id());
         return report;
     }
 
@@ -249,12 +269,19 @@ final class SchedulingAnalyticsService implements AutoCloseable {
         work.activity = null;
         work.solverBudgetSec = null;
         work.finished = System.nanoTime();
+        if (report instanceof ObjectNode object) {
+            object.put("elapsedSec", secondsBetween(work.created, work.finished));
+        }
         active = null;
     }
 
     private void prune() {
         long now = System.nanoTime();
         jobs.values().removeIf(job -> job != active && now - job.finished >= RETENTION_NS);
+    }
+
+    private static double secondsBetween(long start, long end) {
+        return Math.max(0, end - start) / 1_000_000_000.0;
     }
 
     private static V2ApiException unavailable() {

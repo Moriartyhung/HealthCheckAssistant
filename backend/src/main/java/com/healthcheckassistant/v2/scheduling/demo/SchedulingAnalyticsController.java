@@ -61,12 +61,25 @@ class SchedulingAnalyticsController {
         String owner = actor(request);
         var command = command(request);
         return ResponseEntity.accepted().cacheControl(CacheControl.noStore())
-                .body(service.getObject().submit(owner, command.scenarioId(), command.mode()));
+                .body(service.getObject().submit(owner, command.scenarioId(), command.mode(), command.solverBudgetSec()));
     }
 
     @GetMapping("/jobs/{id}")
     ResponseEntity<SchedulingAnalyticsService.Job> job(@PathVariable String id, HttpServletRequest request) {
         return ok(service.getObject().get(actor(request), id));
+    }
+
+    @PostMapping("/jobs/{id}/save")
+    ResponseEntity<SchedulingAnalyticsCatalog.SavedInfo> save(@PathVariable String id, HttpServletRequest request) {
+        String owner = actor(request);
+        try {
+            if (request.getQueryString() != null || request.getInputStream().read() >= 0) {
+                throw V2ApiException.invalid();
+            }
+        } catch (IOException invalid) {
+            throw V2ApiException.invalid();
+        }
+        return ok(service.getObject().save(owner, id));
     }
 
     private Command command(HttpServletRequest request) {
@@ -78,12 +91,16 @@ class SchedulingAnalyticsController {
             if (bytes.length > MAX_BODY_BYTES) throw V2ApiException.invalid();
             var body = json.reader().with(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
                     .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(bytes);
-            if (body == null || !body.isObject() || body.size() != 2
+            if (body == null || !body.isObject() || body.size() != (body.has("solverBudgetSec") ? 3 : 2)
                     || !body.path("scenarioId").isTextual() || !body.path("mode").isTextual()) {
                 throw V2ApiException.invalid();
             }
+            JsonNode budget = body.get("solverBudgetSec");
+            if (budget != null && (!budget.isIntegralNumber() || !budget.canConvertToInt())) {
+                throw V2ApiException.invalid();
+            }
             return new Command(body.path("scenarioId").textValue(),
-                    SchedulingAnalyticsService.Mode.valueOf(body.path("mode").textValue()));
+                    SchedulingAnalyticsService.Mode.valueOf(body.path("mode").textValue()), budget == null ? null : budget.intValue());
         } catch (IOException | IllegalArgumentException invalid) {
             throw V2ApiException.invalid();
         }
@@ -102,5 +119,5 @@ class SchedulingAnalyticsController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
     }
 
-    private record Command(String scenarioId, SchedulingAnalyticsService.Mode mode) {}
+    private record Command(String scenarioId, SchedulingAnalyticsService.Mode mode, Integer solverBudgetSec) {}
 }
