@@ -8,6 +8,7 @@ import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
 import com.healthcheckassistant.v2.security.V2TestEnvironmentInitializer;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -53,8 +55,13 @@ class SchedulingAnalyticsApiTest {
     private static final String TEN_WARM = """
             {"scenarioId":"integrated-scale-010","mode":"WARM"}
             """;
+    private static final String TEN_WARM_15 = """
+            {"scenarioId":"integrated-scale-010","mode":"WARM","solverBudgetSec":15}
+            """;
     private static final String SAVED_R1 = "ten-warm-30s-r1";
     private static final String SAVED_R2 = "ten-warm-30s-r2";
+
+    @TempDir static Path archiveDirectory;
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
@@ -78,6 +85,8 @@ class SchedulingAnalyticsApiTest {
                 .andExpect(jsonPath("$.length()").value(4)).andReturn().getResponse().getContentAsByteArray());
         assertEquals(List.of(10, 30, 50, 100), scenarios.valueStream().map(row -> row.path("visitCount").asInt()).toList());
         assertEquals(List.of(5, 10, 20, 90), scenarios.valueStream().map(row -> row.path("solverBudgetSec").asInt()).toList());
+        assertEquals(List.of(5, 15, 20, 30, 60, 90),
+                scenarios.get(2).path("allowedSolverBudgetsSec").valueStream().map(JsonNode::asInt).toList());
         mvc.perform(get(DEMO + "/scenarios").with(httpBasic(USERNAME, PASSWORD)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(5));
     }
@@ -91,6 +100,10 @@ class SchedulingAnalyticsApiTest {
             mvc.perform(command(invalid, token)).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         }
+        mvc.perform(command(TEN_WARM_15.replace("15", "180"), token)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SOLVER_BUDGET_UNSUPPORTED"));
+        mvc.perform(command(TEN_WARM_15.replace("15", "15.0"), token)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         mvc.perform(command("{\"scenarioId\":\"made-up-fixture\",\"mode\":\"COLD\"}", token))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SCENARIO_NOT_FOUND"));
         mvc.perform(get(API + "/jobs/00000000-0000-4000-8000-000000000000").with(httpBasic(USERNAME, PASSWORD)))
@@ -158,7 +171,7 @@ class SchedulingAnalyticsApiTest {
 
     @Test void reportsRealWorkUnitsDeduplicatesAndKeepsFallbackSeparateFromSolverFailures() throws Exception {
         var token = csrf();
-        String id = submit(TEN_WARM, token).path("id").asText();
+        String id = submit(TEN_WARM_15, token).path("id").asText();
         try {
             assertTrue(controls.entered.await(8, TimeUnit.SECONDS));
             var running = job(id);
@@ -166,11 +179,13 @@ class SchedulingAnalyticsApiTest {
             assertEquals(1, running.path("completedCount").asInt());
             assertEquals(5, running.path("totalCount").asInt());
             assertEquals("MIN_TOTAL_WAITING_TIME", running.path("activity").asText());
-            assertEquals(5, running.path("solverBudgetSec").asInt());
+            assertEquals(15, running.path("solverBudgetSec").asInt());
             assertTrue(running.path("elapsedSec").isNumber());
             assertTrue(running.path("report").isNull());
 
-            assertEquals(id, submit(TEN_WARM, token).path("id").asText());
+            assertEquals(id, submit(TEN_WARM_15, token).path("id").asText());
+            mvc.perform(command(TEN_WARM, token)).andExpect(status().isTooManyRequests());
+            mvc.perform(saveCommand(id, token)).andExpect(status().isConflict());
             mvc.perform(command("{\"scenarioId\":\"integrated-scale-010\",\"mode\":\"COLD\"}", token))
                     .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("ANALYTICS_BUSY"));
             mvc.perform(get(API + "/jobs/" + id).with(user("other-owner").roles("V2_READ", "V2_PREVIEW")))
@@ -199,6 +214,23 @@ class SchedulingAnalyticsApiTest {
             assertTrue(result.path("assignments").isEmpty());
         }
         assertEquals(4, controls.calls.get());
+        assertEquals(15, finished.at("/report/solverLimits/wallTimeSec").asInt());
+        assertTrue(finished.at("/report/elapsedSec").asDouble() > 0);
+        assertNotEquals(new SchedulingAnalyticsCatalog(archiveDirectory).scenario("integrated-scale-010").evidence().inputHash(),
+                finished.at("/report/inputHash").asText());
+        mvc.perform(post(API + "/jobs/" + id + "/save").with(httpBasic(USERNAME, PASSWORD)).header("Origin", ORIGIN))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(API + "/jobs/" + id + "/save").with(user("other-owner").roles("V2_READ", "V2_PREVIEW"))
+                        .header("Origin", ORIGIN).cookie(token.cookie()).header("X-HC-SCHEDULER-CSRF", token.token()))
+                .andExpect(status().isNotFound());
+        var saved = read(mvc.perform(saveCommand(id, token)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+        assertEquals("live-" + id, saved.path("id").asText());
+        mvc.perform(saveCommand(id, token)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value("live-" + id));
+        mvc.perform(get(API + "/saved/live-" + id).with(httpBasic(USERNAME, PASSWORD)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.source").value("SAVED"))
+                .andExpect(jsonPath("$.originalSource").value("LIVE"))
+                .andExpect(jsonPath("$.solverLimits.wallTimeSec").value(15));
         String rerun = submit(TEN_WARM, token).path("id").asText();
         assertNotEquals(id, rerun);
         assertEquals("COMPLETED", await(rerun).path("status").asText());
@@ -229,6 +261,11 @@ class SchedulingAnalyticsApiTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
+    private MockHttpServletRequestBuilder saveCommand(String id, Csrf csrf) {
+        return post(API + "/jobs/" + id + "/save").with(httpBasic(USERNAME, PASSWORD)).header("Origin", ORIGIN)
+                .cookie(csrf.cookie()).header("X-HC-SCHEDULER-CSRF", csrf.token());
+    }
+
     private JsonNode submit(String body, Csrf csrf) throws Exception {
         return read(mvc.perform(command(body, csrf)).andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsByteArray());
@@ -257,7 +294,7 @@ class SchedulingAnalyticsApiTest {
 
         @Bean @Primary SchedulingAnalyticsService testSchedulingAnalyticsService(ObjectMapper json, Controls controls) {
             SolverAdapter unavailable = (request, budget) -> { throw new SolverAdapter.Unavailable(); };
-            return new SchedulingAnalyticsService(new SchedulingAnalyticsCatalog(), controls::baseline,
+            return new SchedulingAnalyticsService(new SchedulingAnalyticsCatalog(archiveDirectory), controls::baseline,
                     unavailable, controls::warm, json);
         }
     }
