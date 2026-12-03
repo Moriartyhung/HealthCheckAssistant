@@ -19,17 +19,17 @@ const figures = new Intl.NumberFormat('zh-TW', {maximumFractionDigits: 2})
 const timestamp = new Intl.DateTimeFormat('zh-TW', {timeZone:'Asia/Taipei', dateStyle:'medium', timeStyle:'medium'})
 const validationLabels: Record<AnalyticsValidation, string> = {PASSED:'通過', REJECTED:'拒絕', NOT_RUN:'未執行'}
 
-const objectiveFields: Record<SchedulerStrategy, {key: AnalyticsMetric; label: string}> = {
-  MIN_TOTAL_WAITING_TIME: {key:'totalWaitingSec', label:'總等待時間'},
-  MIN_MAKESPAN: {key:'makespanSec', label:'場次完工時間'},
-  MIN_MAX_WAITING_TIME: {key:'maxWaitingSec', label:'最長等待時間'},
-  MIN_TOTAL_TARDINESS: {key:'totalTardinessSec', label:'逾期時間'},
+const objectiveFields: Record<SchedulerStrategy, {key: AnalyticsMetric; label: string; meaning: string}> = {
+  MIN_TOTAL_WAITING_TIME: {key:'totalWaitingSec', label:'總等待時間', meaning:'全體受檢者的累計等待時間。'},
+  MIN_MAKESPAN: {key:'makespanSec', label:'場次完工時間', meaning:'從場次起點至最後一項檢查完成的時間。'},
+  MIN_MAX_WAITING_TIME: {key:'maxWaitingSec', label:'最長等待時間', meaning:'等待最久的受檢者之累計等待時間。'},
+  MIN_TOTAL_TARDINESS: {key:'totalTardinessSec', label:'總逾期時間', meaning:'全體受檢者超過各自截止時間的累計時間。'},
 }
 
 const metricFields: {key: AnalyticsMetric; label: string}[] = [
   {key:'averageWaitingSec', label:'平均等待時間'}, {key:'maxWaitingSec', label:'最長等待時間'},
-  {key:'makespanSec', label:'場次完工時間'}, {key:'totalTravelSec', label:'移動時間'},
-  {key:'totalTardinessSec', label:'逾期時間'},
+  {key:'makespanSec', label:'場次完工時間'}, {key:'totalTravelSec', label:'總移動時間'},
+  {key:'totalTardinessSec', label:'總逾期時間'},
 ]
 
 const extraMetrics: {key: AnalyticsMetric; label: string}[] = [
@@ -220,6 +220,22 @@ function StationComparison({report, result}: {report: AnalyticsReport; result: A
   </section>
 }
 
+function SolverEvidenceGuide() {
+  const [open, setOpen] = useState(false)
+  return <details className="analytics-subpanel analytics-evidence-guide" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>求解證據說明</summary>
+    {open && <dl>
+      <div><dt>OPTIMAL</dt><dd>已證明在目前情境及指定目標下的最佳解，且通過 Java 與硬限制驗算。</dd></div>
+      <div><dt>FEASIBLE</dt><dd>已取得符合限制的可行解，但尚未證明最佳。</dd></div>
+      <div><dt>UNKNOWN</dt><dd>在目前求解條件下未取得可供使用的解，不等於證明無解。</dd></div>
+      <div><dt>最佳界限</dt><dd>求解器目前建立的目標值界限。</dd></div>
+      <div><dt>相對差距</dt><dd>目前解與最佳界限之間的相對差異，不代表排程錯誤率。</dd></div>
+      <div><dt>Java 獨立驗算</dt><dd>驗證排程結果是否符合既有契約及硬限制，不等於證明數學最佳性。</dd></div>
+      <div><dt>保底選擇</dt><dd>從通過驗算的結果中選擇當前目標值較佳者。</dd></div>
+    </dl>}
+  </details>
+}
+
 function SolverEvidence({result, unit}: {result: AnalyticsStrategy | undefined; unit: AnalyticsTimeUnit}) {
   const selection = result?.selected
   const source = selection?.source === 'GENERAL_DISPATCH' ? '一般派工' : selection?.source === 'CP_SAT' ? 'CP-SAT' : '沒有可選排程'
@@ -242,6 +258,7 @@ function SolverEvidence({result, unit}: {result: AnalyticsStrategy | undefined; 
       <p className="analytics-fallback-objective">{withUnit(selection?.objective, unit)}</p>
       <p className="hint">從通過驗算的排程選擇目標值較低者，平手時選 CP-SAT。比較表與圖表保留原始求解結果。</p>
     </section>
+    <SolverEvidenceGuide/>
   </div>
 }
 
@@ -333,6 +350,7 @@ export function SchedulerAnalyticsResults({report, visitCount, recordLabel, unit
           <p><Scale size={16} aria-hidden="true"/>{objective.label}改善率</p>
           <strong>{improvement.label}</strong>
           <small>{improvement.detail}</small>
+          <small>{objective.meaning}</small>
         </article>
         <article className="analytics-kpi">
           <p><Clock3 size={16} aria-hidden="true"/>一般派工</p>

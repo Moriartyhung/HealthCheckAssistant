@@ -5,11 +5,43 @@ import {cleanup, render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {AnalyticsReport} from '../../api/v2SchedulerAnalyticsApi'
 import {SchedulerAnalyticsResults} from './SchedulerAnalyticsResults'
+import {formatAnalyticsTime} from './schedulerAnalyticsTime'
 
 const report = JSON.parse(readFileSync(
   '../backend/src/main/resources/scheduler-analytics-saved/ten-warm-30s-r2.json', 'utf8')) as AnalyticsReport
 
 afterEach(() => {cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals()})
+
+it('rounds hours and minutes for display without changing second precision', () => {
+  expect(formatAnalyticsTime(67.891, 'seconds')).toBe('67.891')
+  expect(formatAnalyticsTime(67.891, 'minutes')).toBe('1.13')
+  expect(formatAnalyticsTime(67.891, 'hours')).toBe('0.02')
+  expect(formatAnalyticsTime(5400, 'hours')).toBe('1.5')
+})
+
+it('defines the selected objective and distinguishes solver evidence from validation', async () => {
+  const user = userEvent.setup()
+  render(<SchedulerAnalyticsResults report={report} visitCount={10} recordLabel={null} unit="minutes"/>)
+  for (const [strategy, meaning] of [
+    ['MIN_TOTAL_WAITING_TIME', '全體受檢者的累計等待時間。'],
+    ['MIN_MAKESPAN', '從場次起點至最後一項檢查完成的時間。'],
+    ['MIN_MAX_WAITING_TIME', '等待最久的受檢者之累計等待時間。'],
+    ['MIN_TOTAL_TARDINESS', '全體受檢者超過各自截止時間的累計時間。'],
+  ]) {
+    await user.selectOptions(screen.getByLabelText('目前查看策略'), strategy)
+    expect(within(screen.getByRole('tabpanel')).getByText(meaning)).toBeTruthy()
+  }
+
+  await user.click(screen.getByRole('tab', {name:'策略比較'}))
+  expect(screen.getByRole('columnheader', {name:'總移動時間'})).toBeTruthy()
+  expect(within(screen.getByRole('tabpanel')).getByText('總移動時間', {selector:'strong'})).toBeTruthy()
+  await user.click(screen.getByRole('tab', {name:'求解證據'}))
+  await user.click(screen.getByText('求解證據說明'))
+  expect(await screen.findByText(/尚未證明最佳/)).toBeTruthy()
+  expect(screen.getByText(/不等於證明無解/)).toBeTruthy()
+  expect(screen.getByText(/不代表排程錯誤率/)).toBeTruthy()
+  expect(screen.getByText(/不等於證明數學最佳性/)).toBeTruthy()
+})
 
 it('changes units and result panels while retaining the selected strategy', async () => {
   const user = userEvent.setup()

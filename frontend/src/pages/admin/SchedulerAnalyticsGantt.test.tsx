@@ -84,4 +84,16 @@ describe('analytics-only Gantt', () => {
     expect(doc.querySelector('desc')?.textContent).toContain(report.inputHash)
     expect(doc.querySelector('desc')?.textContent).toContain('FEASIBLE')
   })
+
+  it('exposes the full station name in the row tooltip and appointment details', () => {
+    const {report, result} = fixture(2)
+    const name = '來源資料的完整健檢服務站點名稱'
+    render(<SchedulerAnalyticsGantt report={{...report, stationLabels:{'300':name}}} result={result} unit="minutes"/>)
+    fireEvent.click(screen.getByRole('button', {name:'依站點'}))
+    const left = within(screen.getByRole('region', {name:'一般派工甘特圖'}))
+    expect(left.getByText(`${name}（300）`).title).toBe(`${name}（300）`)
+    expect(screen.getByText(/將滑鼠移至站點名稱/)).toBeTruthy()
+    fireEvent.click(left.getByRole('button', {name:/抽血/}))
+    expect(screen.getByLabelText('檢查時段明細').textContent).toContain(`${name}（300）`)
+  })
 })

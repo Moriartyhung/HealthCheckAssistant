@@ -117,7 +117,8 @@ export function SchedulerAnalyticsGantt({report, result, unit}: {
         <Download size={16} aria-hidden="true"/> 匯出甘特圖 SVG
       </Button>
     </div>
-    <p className="hint">左右共用時間範圍、縮放與捲動。選取色條可查看完整檢查名稱及起訖時間。</p>
+    <p className="hint">左右共用時間範圍、縮放與捲動。選取色條可查看完整檢查名稱及起訖時間。
+      {grouping === 'station' && '將滑鼠移至站點名稱可查看完整名稱。'}</p>
     {kinds.length > 0 && <ul className="analytics-gantt-legend" aria-label="檢查類別圖例">
       {kinds.map(kind => <li key={kind.code}><span style={{backgroundColor:kind.color}} aria-hidden="true"/>{kind.name}</li>)}
     </ul>}

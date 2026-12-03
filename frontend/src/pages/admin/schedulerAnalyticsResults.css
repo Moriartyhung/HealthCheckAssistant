@@ -44,6 +44,26 @@
   min-width: 0;
 }
 
+.analytics-evidence-guide {
+  grid-column: 1 / -1;
+}
+
+.analytics-evidence-guide summary {
+  cursor: pointer;
+  color: var(--analytics-green);
+  font-weight: 650;
+}
+
+.analytics-evidence-guide dl {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: var(--text-support);
+}
+
+.analytics-evidence-guide dt { font-weight: 650; }
+.analytics-evidence-guide dd { margin: 0; color: var(--analytics-muted); }
+
 .analytics-chart-actions,
 .analytics-station-grid {
   display: flex;
