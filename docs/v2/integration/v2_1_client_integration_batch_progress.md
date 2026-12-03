@@ -46,7 +46,7 @@
 
 | 順序 | 任務 | 內容（依 `v2_1_product_completion_plan.md`） | 狀態 | Commit | 測試結果 |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Git 基礎確認與本文件 | 建立 `feature/v2-client-integration`、建立進度文件 | 完成 | 見 §4 | 不需要測試（只改文件） |
+| 0 | Git 基礎確認與本文件 | 建立 `feature/v2-client-integration`、建立進度文件 | 完成 | `4d86dfe`（見 §4） | 不需要測試（只改文件） |
 | 1 | **M2** Patient App（Android） | 顯示排程版本與「重排中」狀態；`PLAN_NOT_ACTIVE` 的提示與自動重試；以 U1 的受檢者登入為基礎 | 待提示詞 | — | — |
 | 2 | **W1** Web 改用 V2 API | 工作人員頁開始／完成改用 P2／P3、狀態取自 P1；管理頁重排用 P5、套用用 P6；Visit／Task 列表（C02／C04） | 待提示詞 | — | — |
 | 3 | **M1** Staff App（Android） | P2／P3 取代 `planned(...)` 佔位程式，站點佇列取自 P1；保留 100 人展示入口 | 待提示詞 | — | — |
@@ -56,7 +56,8 @@
 
 | 任務 | Commit | 說明 |
 | --- | --- | --- |
-| 0 | （見 `git log`：Start the client-integration batch progress record） | 新增本文件 |
+| 0 | `4d86dfe` | 新增本文件 |
+| 0 | 下一個 Commit（Record the batch baseline commit and CRLF note） | 補上 Commit 編號與換行符號注意事項 |
 
 ## 5. 自行決定的事項
 
@@ -71,6 +72,7 @@
 - 開發環境無法以 GitHub 認證查詢遠端，遠端狀態以本機最後一次 fetch 為準。
 - U1 驗收記錄過 Python 求解器子程序在 Windows 偶發失敗（`SOLVER_ERROR`、暫存資料夾無法刪除），與本批次無關；若重現，先重跑一次再判斷。
 - Codex X1 分支尚未出現在本機，最終整合審查時需要另外取得。
+- Windows 工作樹是 CRLF checkout。Claude 開發環境的 Git 讀不到 Windows 的 `core.autocrlf=true`，會把 `.gitattributes`、`.gitignore` 等檔案誤報為已修改（只差換行符號）。在開發環境執行 Git 時一律加 `-c core.autocrlf=true`；作者沿用 `June <attcggccatta@gmail.com>`，只用 `-c user.name/-c user.email` 指定，不修改任何 Git 設定。在 GitHub Desktop 看到的狀態不受影響。
 
 ## 7. 下一項任務
 
