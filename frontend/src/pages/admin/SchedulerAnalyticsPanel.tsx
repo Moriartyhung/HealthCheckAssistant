@@ -78,6 +78,8 @@ function AnalyticsWorkspace({api, expire}: {api: SchedulerAnalyticsApi; expire: 
   const [working, setWorking] = useState<'run' | 'load' | 'save' | null>(null)
   const [job, setJob] = useState<AnalyticsJob | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [exportingExcel, setExportingExcel] = useState(false)
+  const [excelError, setExcelError] = useState(false)
   const current = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -103,6 +105,20 @@ function AnalyticsWorkspace({api, expire}: {api: SchedulerAnalyticsApi; expire: 
 
   const effectiveBudget = customBudget ? Number(customBudget) : scenario?.solverBudgetSec
   const activeReportJob = job?.status === 'COMPLETED' && job.report === report ? job : null
+
+  async function exportExcel() {
+    if (!report || exportingExcel) return
+    setExportingExcel(true)
+    setExcelError(false)
+    try {
+      const {downloadSchedulingAnalyticsExcel} = await import('./schedulerAnalyticsExcel')
+      await downloadSchedulingAnalyticsExcel(report, displayedScenario?.visitCount, recordLabel ?? undefined)
+    } catch {
+      setExcelError(true)
+    } finally {
+      setExportingExcel(false)
+    }
+  }
 
   async function saveReport() {
     if (!activeReportJob || current.current) return
@@ -228,9 +244,13 @@ function AnalyticsWorkspace({api, expire}: {api: SchedulerAnalyticsApi; expire: 
           analyticsCsv(report), 'text/csv;charset=utf-8')}><Download size={16} aria-hidden="true"/>匯出 CSV</Button>
         <Button variant="outline" onClick={() => downloadAnalyticsFile(`${report.scenarioId}-${report.mode}.json`,
           JSON.stringify(report, null, 2), 'application/json;charset=utf-8')}><Download size={16} aria-hidden="true"/>匯出 JSON</Button>
+        <Button variant="outline" disabled={exportingExcel} onClick={() => void exportExcel()}>
+          <Download size={16} aria-hidden="true"/>{exportingExcel ? '正在產生 Excel…' : '匯出 Excel'}
+        </Button>
       </div>}
     </div>
     {saveNotice && <p className="hint" role="status">{saveNotice}</p>}
+    {excelError && <p className="v2-error" role="alert">無法匯出 Excel 報表。請再試一次。</p>}
     {report && <SchedulerAnalyticsResults key={`${report.source}:${report.recordedAt}:${recordLabel}`}
       report={report} visitCount={displayedScenario?.visitCount} recordLabel={recordLabel} unit={unit}/>}
   </div>

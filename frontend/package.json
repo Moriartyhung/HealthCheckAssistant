@@ -18,6 +18,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.4.0",
+    "exceljs": "4.4.0",
     "lucide-react": "^1.49.0",
     "msw": "^3.0.0",
     "qr-scanner": "^1.4.2",
