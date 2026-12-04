@@ -4,7 +4,9 @@
 
 .DESCRIPTION
   一次設定好整合展示需要的所有開關：讀取帳號（V2_READ＋V2_PREVIEW）、A2 寫入帳號（P1–P6，V2_READ＋V2_EXECUTION_WRITE）、
-  U1 受檢者帳號（P001～P0nn）、U2 求解進度（隨整合展示自動提供）、10／30／50／100 人場次。
+  U1 受檢者帳號（P001～P0nn）、U2 求解進度（隨整合展示自動提供）、10／30／50／100 人場次，
+  以及同一個後端上的最佳化成效分析（/admin/v2/scheduler-demo，API /api/v2/scheduler-demo/analytics/*）。
+  分析的本機保存紀錄放在 backend\.integration-private\scheduling-analytics（後端預設位置，不進 Git）。
 
   帳密規則：
   - 不寫進任何受 Git 追蹤的檔案，不輸出到畫面或日誌。
@@ -57,6 +59,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $stateDir = Join-Path $root 'backend\target\local-demo'
 $statePath = Join-Path $stateDir 'state.json'
+# 後端以 backend 為工作目錄執行，分析的 scheduler.analytics.savedDir 預設即為此目錄（相對路徑，任何電腦都適用）。
+$analyticsSavedDir = Join-Path $root 'backend\.integration-private\scheduling-analytics'
 $defaultCredentialFile = Join-Path $env:LOCALAPPDATA 'HealthCheckAssistant\local-demo-credentials.xml'
 if (-not $CredentialFile) { $CredentialFile = $defaultCredentialFile }
 $ascii = '^[\x21-\x7E]{12,256}$'
@@ -256,6 +260,7 @@ function Restore-Environment {
 }
 
 New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
+New-Item -ItemType Directory -Force -Path $analyticsSavedDir | Out-Null
 $backendLog = Join-Path $stateDir 'backend.log'
 $webLog = Join-Path $stateDir 'web.log'
 $started = @()
@@ -310,11 +315,13 @@ $checks = [ordered]@{
     '讀取帳號（管理員／工作人員畫面）' = (Invoke-Probe '/api/v2/scheduler-demo/integrated' $creds.Reader.UserName $readerPassword $null) -eq 200
     '寫入帳號（P1–P6）' = (Invoke-Probe '/api/v2/plan-store/csrf' $creds.Writer.UserName $writerPassword $null) -eq 200
     '讀取帳號沒有寫入權限' = (Invoke-Probe '/api/v2/plan-store/csrf' $creds.Reader.UserName $readerPassword $null) -in 401, 403
+    '最佳化成效分析（同一個後端）' = (Invoke-Probe '/api/v2/scheduler-demo/analytics/scenarios' $creds.Reader.UserName $readerPassword $null) -eq 200
 }
 if (-not $SinglePatient) {
     $checks['受檢者帳號 P001（Web）'] = (Invoke-Probe '/api/v2/scheduler-demo/integrated/me' 'P001' $patientPassword $null) -eq 200
     $checks['受檢者帳號 P001（App）'] = (Invoke-Probe '/api/v2/scheduler-demo/integrated/mobile/me' 'P001' $patientPassword @{ 'X-HC-Demo-Client' = 'android-synthetic' }) -eq 200
     $checks['受檢者不能看總覽'] = (Invoke-Probe '/api/v2/scheduler-demo/integrated' 'P001' $patientPassword $null) -eq 403
+    $checks['受檢者不能使用最佳化分析'] = (Invoke-Probe '/api/v2/scheduler-demo/analytics/scenarios' 'P001' $patientPassword $null) -in 401, 403
 }
 $allOk = $true
 foreach ($entry in $checks.GetEnumerator()) {
@@ -339,11 +346,14 @@ if ($WithWeb) {
     Write-Host '管理員 Web：  http://127.0.0.1:5173/admin'
     Write-Host '工作人員 Web：http://127.0.0.1:5173/staff'
     Write-Host '受檢者 Web：  http://127.0.0.1:5173/patient'
+    Write-Host '最佳化成效分析：http://127.0.0.1:5173/admin/v2/scheduler-demo'
 }
 Write-Host 'Android 模擬器的伺服器位址：http://10.0.2.2:8080/'
 Write-Host "帳號名稱：.\tools\Start-IntegratedSchedulingDemo.ps1 -ShowAccounts -Cohort $Cohort"
 Write-Host '停止服務：.\tools\Stop-IntegratedSchedulingDemo.ps1'
 Write-Host "日誌：$stateDir"
+$savedCount = @(Get-ChildItem -LiteralPath $analyticsSavedDir -Filter 'live-*.json' -File -ErrorAction SilentlyContinue).Count
+Write-Host "最佳化分析本機紀錄：$analyticsSavedDir（$savedCount 份；另有 3 份內建 10 人展示紀錄）"
 if (-not $allOk) { Write-Bad '部分檢查沒有通過，請看上方訊息。'; exit 2 }
 Write-Ok '全部檢查通過。'
 exit 0
