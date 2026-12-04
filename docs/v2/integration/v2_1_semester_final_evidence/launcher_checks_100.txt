@@ -1,0 +1,21 @@
+[..]   檢查 Java
+[OK]   Java 17（C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot）
+[..]   檢查求解用 Python（CPython 3.14.0＋OR-Tools 9.15.6755）
+[OK]   Python 求解環境（<專案根目錄>\backend\target\stage06-synthetic-runtime\venv\Script
+[..]   檢查連接埠
+[OK]   連接埠 8080、1 可用（1 是離線 JDBC 佔位，不會真的連線）
+[OK]   使用已儲存的展示帳密（<專案根目錄>\backend\target\v2_1_live_integration\e2e-credentials.
+[..]   啟動後端（100 人場次）
+[..]   等待後端就緒（第一次編譯約 1～3 分鐘）
+[OK]   後端已就緒：http://127.0.0.1:8080
+[OK]   讀取帳號（管理員／工作人員畫面）
+[OK]   寫入帳號（P1–P6）
+[OK]   讀取帳號沒有寫入權限
+[OK]   最佳化成效分析（同一個後端）
+[OK]   受檢者帳號 P001（Web）
+[OK]   受檢者帳號 P001（App）
+[OK]   受檢者不能看總覽
+[OK]   受檢者不能使用最佳化分析
+[OK]   全部檢查通過。
+[OK]   已停止 backend（PID 3208 及其子程序）。
+[OK]   展示服務已停止。
