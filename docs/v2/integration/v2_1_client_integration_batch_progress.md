@@ -2,21 +2,22 @@
 
 > 本批次唯一的進度紀錄（等同 `CLAUDE_V2_1_DEVELOPMENT_CONTEXT.md` §0 建議的 `V2_1_CLIENT_BATCH_PROGRESS.md`，沿用本路徑，不另建重複文件）。恢復開發時依序讀：`CLAUDE_V2_1_DEVELOPMENT_CONTEXT.md` → 本文件 → 當次提示詞 → `git status --short --branch`、`git log -1 --oneline`。
 
-- 更新時間（含時區）：2026-12-04 14:25 +08:00
+- 更新時間（含時區）：2026-12-04 15:00 +08:00
 - 本批次基底 SHA：`4572f2b38e43fd17b7f73826e562530f1e5aa56a`（U1 驗收文件）
 - 當前分支／HEAD：`feature/v2-client-integration`／本文件所在的最新提交（見「Git 與衝突」）
 - 工作區狀態：乾淨；只有未追蹤的 `Claude outputs/`（不是產品程式，不提交也不刪除）
 - 遠端確認時間／無法確認原因：未確認。開發環境執行 `git ls-remote` 無法取得 GitHub 認證，因此只引用本機 `origin/*` 參照（使用者最後一次 fetch 的結果），不宣稱遠端已即時核對
-- 當前提示詞：D／M1（完成）
-- 下一份提示詞：E 三端整合驗收
+- 當前提示詞：E（完成，批次結案）
+- 下一份提示詞：無（等待下一批開發計畫）
+- 結案報告：[`v2_1_client_batch_closing_report.md`](v2_1_client_batch_closing_report.md)
 
 | 任務 | 狀態 | Commit | 驗收證據／限制 |
 |---|---|---|---|
 | A | PASS | `4d86dfe`、`0ea0831`、`ea5ef28` | 新分支包含 A1–U1（ancestry 檢查見下）；工作區乾淨；只改文件，未跑測試（依 A 的驗收不需要） |
 | B / M2 | PARTIAL | `2f5e0a3` | 自動測試與 Debug APK PASS（58 項，0 失敗）；**模擬器實機操作未執行**（見「B／M2」），列為人工待驗收 |
 | C / W1 | PARTIAL | `4a0e553` | 受影響 Java 21 項、Web 全部 320 項（319 通過、1 既有略過）與建置 PASS；**10 人真實後端 Chrome 操作未執行**（見「C／W1」），列為人工待驗收 |
-| D / M1 | PARTIAL | M1 提交（標題 Run Staff App station work on P1–P6 with the write account (M1)） | Staff App 單元測試 70 項 0 失敗、Debug APK 確認為新產物、受影響 Java 15 項 PASS；**模擬器實機操作未執行**（見「D／M1」），列為人工待驗收 |
-| E | NOT_STARTED | — | — |
+| D / M1 | PARTIAL | `5f8a6c3` | Staff App 單元測試 70 項 0 失敗、Debug APK 確認為新產物、受影響 Java 15 項 PASS；**模擬器實機操作未執行**（見「D／M1」），列為人工待驗收 |
+| E | PASS（回歸與三端 API 實測）／畫面人工待驗收 | 結案提交（標題 Close the V2.1 client integration batch with full regression and live three-client results） | Java 1,526 項 0 失敗 3 略過；Python 481＋14＋1；Web 319 通過 1 略過與建置；Patient 58、Staff 70；10 人實測 31／31；100 人主要流程通過；一項 A2 展示模式缺陷（結案報告 §10-1） |
 
 ## 本次實作（A）
 
@@ -178,3 +179,12 @@ M2 未完成的只有 Patient App 模擬器操作，與 Web 無關，不影響 W
 - Android 建置方式：開發環境沒有 Android SDK 也連不到下載站，在使用者 Windows 上執行 `Claude outputs\` 的批次檔（檔案總管雙擊），讀同資料夾的 log。批次檔不設 `JAVA_HOME` 時，Gradle 使用 PATH 上的 Java。
 - 需要人工決定的事項：無。
 - 恢復時應先檢查：`git -c core.autocrlf=true status --short --branch`、`git log -3 --oneline`、本文件任務表的下一份提示詞。
+
+## E 三端整合驗收與結案（2026-12-04）
+
+結果、Commit、測試數字、已知缺陷與 PR 建議全部在 [`v2_1_client_batch_closing_report.md`](v2_1_client_batch_closing_report.md)；實測結果 JSON 在 [`v2_1_client_batch_evidence/`](v2_1_client_batch_evidence/)；可重複執行的實測工具在 `tools/v2_1_live_integration/`。
+
+- 完整回歸：Python、Java 離線全回歸、Web、兩個 App（Android 以 `--rerun` 強制重跑）全部通過，沒有本批次造成的失敗，沒有修改或刪除測試。
+- 三端 API 實測：以隨機一次性合成帳密啟動本機展示後端（不連 Oracle），10 人 31／31 通過；100 人執行一次，主要流程全部通過，2 項為腳本自身問題（已修正並在 10 人重跑驗證）。
+- 發現 A2 展示模式缺陷：兩項以上檢查同時進行、且完成順序與計畫結束時間相反時，延後的自動重排回 `INPUT_INVALID`（`REPLAN_FAILED`）。依批次規則不在結案輪修正，列入結案報告 §10-1，由專題負責人決定修正方式。
+- Codex 分支無法取得，衝突檢查未驗證；遠端狀態未確認。
