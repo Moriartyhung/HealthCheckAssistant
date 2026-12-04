@@ -57,6 +57,8 @@ class RemoteStaffV2RepositoryTest {
         override suspend fun planStoreCsrf(authorization: String): Response<V2CsrfToken> = planned()
         override suspend fun startTask(authorization: String, sessionId: String, taskId: String, idempotencyKey: String, stateRev: String, planVersion: String?, csrfToken: String, csrfCookie: String): Response<V2TaskCommandResult> = planned()
         override suspend fun completeTask(authorization: String, sessionId: String, taskId: String, idempotencyKey: String, stateRev: String, planVersion: String?, csrfToken: String, csrfCookie: String): Response<V2TaskCommandResult> = planned()
+        override suspend fun replan(authorization: String, sessionId: String, stateRev: String, csrfToken: String, csrfCookie: String): Response<com.healthcheck.staff.v2.data.V2ReplanCandidate> = planned()
+        override suspend fun activatePlan(authorization: String, sessionId: String, version: String, stateRev: String, csrfToken: String, csrfCookie: String): Response<com.healthcheck.staff.v2.data.V2PlanActivation> = planned()
         override suspend fun checkIn(authorization: String, visitId: String, body: CommandRequest): Response<V2Visit> = planned()
         override suspend fun queueTask(authorization: String, taskId: String, body: QueueRequest): Response<V2Execution> = planned()
         override suspend fun abort(authorization: String, executionId: String, body: AbortRequest): Response<V2Execution> = planned()

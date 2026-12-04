@@ -77,6 +77,8 @@ data class MobileStation(
 data class MobileDirectory(
     val dataClass: String?, val publicationStatus: String?, val patientIds: List<String>?,
     val stations: List<MobileStationRef>?,
+    /** V2.1 M1: the synthetic session P1–P6 address; null from servers older than M1. */
+    val sessionId: String? = null,
 ) {
     fun synthetic() = dataClass == "SYNTHETIC" && publicationStatus == "NOT_PUBLISHED"
 }

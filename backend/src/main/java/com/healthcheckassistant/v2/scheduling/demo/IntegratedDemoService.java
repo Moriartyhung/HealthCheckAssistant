@@ -72,7 +72,9 @@ final class IntegratedDemoService {
                          String planVersion, boolean guidanceAvailable, Station station, List<Assignment> assignments,
                          int completedHere, String solverStatus, String javaValidation, ProgressView progress) {}
     /** Identifiers needed to pick a synthetic visit or station; no names or progress. */
-    record MobileDirectory(String dataClass, String publicationStatus, List<String> patientIds, List<Station> stations) {}
+    /** V2.1 M1: {@code sessionId} (appended) lets the Staff App call P1–P6 for this synthetic session. */
+    record MobileDirectory(String dataClass, String publicationStatus, List<String> patientIds, List<Station> stations,
+                           String sessionId) {}
     private record Plan(String runId, String version, List<Slot> slots, String solverStatus) {
         Plan { slots = List.copyOf(slots); }
     }
@@ -218,7 +220,7 @@ final class IntegratedDemoService {
 
     synchronized MobileDirectory directory() {
         return new MobileDirectory("SYNTHETIC", "NOT_PUBLISHED",
-                fixture.visits.stream().map(Visit::patientId).toList(), fixture.stations());
+                fixture.visits.stream().map(Visit::patientId).toList(), fixture.stations(), fixture.sessionId);
     }
 
     synchronized MobilePatient patient(String patientId) {

@@ -2,20 +2,20 @@
 
 > 本批次唯一的進度紀錄（等同 `CLAUDE_V2_1_DEVELOPMENT_CONTEXT.md` §0 建議的 `V2_1_CLIENT_BATCH_PROGRESS.md`，沿用本路徑，不另建重複文件）。恢復開發時依序讀：`CLAUDE_V2_1_DEVELOPMENT_CONTEXT.md` → 本文件 → 當次提示詞 → `git status --short --branch`、`git log -1 --oneline`。
 
-- 更新時間（含時區）：2026-12-04 14:00 +08:00
+- 更新時間（含時區）：2026-12-04 14:25 +08:00
 - 本批次基底 SHA：`4572f2b38e43fd17b7f73826e562530f1e5aa56a`（U1 驗收文件）
 - 當前分支／HEAD：`feature/v2-client-integration`／本文件所在的最新提交（見「Git 與衝突」）
 - 工作區狀態：乾淨；只有未追蹤的 `Claude outputs/`（不是產品程式，不提交也不刪除）
 - 遠端確認時間／無法確認原因：未確認。開發環境執行 `git ls-remote` 無法取得 GitHub 認證，因此只引用本機 `origin/*` 參照（使用者最後一次 fetch 的結果），不宣稱遠端已即時核對
-- 當前提示詞：C／W1（完成）
-- 下一份提示詞：D／M1 Staff App
+- 當前提示詞：D／M1（完成）
+- 下一份提示詞：E 三端整合驗收
 
 | 任務 | 狀態 | Commit | 驗收證據／限制 |
 |---|---|---|---|
 | A | PASS | `4d86dfe`、`0ea0831`、`ea5ef28` | 新分支包含 A1–U1（ancestry 檢查見下）；工作區乾淨；只改文件，未跑測試（依 A 的驗收不需要） |
 | B / M2 | PARTIAL | `2f5e0a3` | 自動測試與 Debug APK PASS（58 項，0 失敗）；**模擬器實機操作未執行**（見「B／M2」），列為人工待驗收 |
-| C / W1 | PARTIAL | W1 提交（標題 Wire the Web staff and admin pages to P1–P6 and open C02／C04 (W1)） | 受影響 Java 21 項、Web 全部 320 項（319 通過、1 既有略過）與建置 PASS；**10 人真實後端 Chrome 操作未執行**（見「C／W1」），列為人工待驗收 |
-| D / M1 | NOT_STARTED | — | — |
+| C / W1 | PARTIAL | `4a0e553` | 受影響 Java 21 項、Web 全部 320 項（319 通過、1 既有略過）與建置 PASS；**10 人真實後端 Chrome 操作未執行**（見「C／W1」），列為人工待驗收 |
+| D / M1 | PARTIAL | M1 提交（標題 Run Staff App station work on P1–P6 with the write account (M1)） | Staff App 單元測試 70 項 0 失敗、Debug APK 確認為新產物、受影響 Java 15 項 PASS；**模擬器實機操作未執行**（見「D／M1」），列為人工待驗收 |
 | E | NOT_STARTED | — | — |
 
 ## 本次實作（A）
@@ -109,9 +109,48 @@ M2 未完成的只有 Patient App 模擬器操作，與 Web 無關，不影響 W
 | 開始按鈕規則 | 只對受檢者的下一項開放（後端 `apiGate` 的規則），避免讓工作人員按下一定被拒的按鈕 |
 | 網路中斷重送 | `TaskCommand` 新增選填 `idempotencyKey`；重送沿用同一個鍵，伺服器回 REPLAYED，不會重複記錄 |
 
+## D／M1 Staff App V2 整合（2026-12-04）
+
+### 實際功能
+
+| 範圍 | 內容 |
+|---|---|
+| 登入 | 100 人整合展示入口與原本的本機展示帳號登入不變；新增「寫入帳號（選填）」。填寫後：P1／P4 用展示讀取帳號，P2／P3／P5／P6 用專用寫入帳號（後端寫入鏈：`V2_READ`＋`V2_EXECUTION_WRITE`、只限本機、自己的 CSRF cookie）。寫入帳號不完整或與讀取帳號相同時不送任何請求。不填寫時，WS1／WS2 確認碼流程與畫面完全不變 |
+| P1 | 連線後每 2 秒讀 P1（與站點畫面、所選受檢者的個人畫面一起）；讀取失敗時清掉 P1，不留下過時的 revision |
+| P2／P3 | 站點畫面改為「站點作業（V2 P2／P3）」：每列顯示受檢者、檢查、預計時間、是否進行中。「開始」只對**所輸入或掃描的受檢者**的下一項開放（取自伺服器的 `next`，且該受檢者沒有進行中的檢查，與後端規則相同）；進行中的項目可直接「完成」。guard 取自最新 P1 的 revision 與計畫版本；一次只送一個命令；操作後立即重讀站點與 P1 |
+| P4 | 每列「紀錄」展開該檢查的執行紀錄（狀態、版本、開始／完成時間） |
+| 錯誤 | STALE_PLAN、PLAN_NOT_ACTIVE、ALREADY_STARTED／COMPLETED、NOT_STARTED、NOT_IN_PLAN、IDEMPOTENCY_KEY_REUSED、INVALID_TIME、FORBIDDEN、UNAUTHENTICATED 都以白話說明（括號保留代碼）；網路中斷時顯示錯誤並提供「重送」，沿用同一個 guard 與 Idempotency-Key，伺服器回 REPLAYED 時說明沒有重複記錄；失敗時不顯示成功訊息 |
+| 重排 | 站點狀態為 REPLANNING 時明確提示並停用開始／完成；排程未套用或重排失敗時停用並說明 |
+| P5／P6 | 依 A3 契約（P5／P6 是「工作人員明確下指令」的路徑，與 P2／P3 同一個寫入帳號與角色），站點畫面最下方有「動態重排（P5／P6）」卡：產生候選、顯示候選版本、基準版本與 revision、Solver（FEASIBLE 標示未證明最佳）、Java 驗算、與目前排程不同的項目數；候選失效時停用套用；422 求解失敗、409、429 以白話說明，原有排程不變。沒有新增或放寬任何權限 |
+| 同步 | 寫入一律經後端整合展示服務（A2），與 Web、Patient App 共用同一份計畫版本、revision 與完成紀錄 |
+
+### 修改檔案
+
+- 後端：`IntegratedDemoService.java`（`MobileDirectory` 最後新增 `sessionId`，向後相容）、測試 `IntegratedMobileApiTest.java`。
+- Staff App main：`v2/data/V2PlanStore.kt`（P5／P6 型別）、`remote/StaffV2Api.kt`（P5／P6 端點）、`remote/PlanStoreContract.kt`（P5／P6 回應驗證：只接受合成、未發布、Java 驗算 PASSED、時段不重複）、`remote/V2VisitTaskContract.kt`（註冊驗證）、`remote/RemoteStaffV2Repository.kt`（可指定冪等鍵的開始／完成、`replan`、`activatePlan`；`planStoreEnabled` 預設仍為 false，由呼叫端開啟）、`remote/V2Http.kt`（可放寬讀取逾時，P5 用 180 秒）。
+- Staff App debug：`integrated/StaffPlanStore.kt`（新增：連線、白話錯誤）、`integrated/StaffIntegratedViewModel.kt`、`integrated/StaffIntegratedScreen.kt`、`integrated/IntegratedModels.kt`（`MobileDirectory.sessionId`）。
+- 測試：新增 `testDebug/.../StaffPlanStoreTest.kt`（9 項）；`test/.../RemoteStaffV2RepositoryTest.kt` 的假 API 補上 P5／P6 兩個方法（呼叫即失敗，與其他未使用端點相同）。
+
+### 自行決定的事項及理由
+
+| 事項 | 決定 |
+|---|---|
+| 開始只對所選受檢者的下一項 | 行動端站點 API 沒有全場次的受檢者對應；依現場「先辨識受檢者再開始」的流程，取伺服器的 `next` 判斷，避免提供一定被拒的按鈕 |
+| 沿用正式 Repository | P1–P4 的 HTTP、CSRF cookie 與回應驗證已在 A1 實作並有契約測試；整合展示直接使用，不另寫一份 |
+| 介面不變 | `StaffV2Repository` 介面不改（Demo 實作不受影響）；冪等鍵與 P5／P6 只加在正式 Repository 類別 |
+| P5 讀取逾時 180 秒 | 100 人重排需要等待伺服器求解；逾時會被當成網路中斷而誤導 |
+| 寫入帳號選填 | 不為了展示放寬權限；沒有寫入帳號時沿用原流程 |
+
 ## 測試
 
 - A 只改文件，沒有執行測試。
+- D／M1，在使用者 Windows 主機執行 `Claude outputs\m1_all.bat`（先刪除舊的 `app-debug.apk`，避免 M2 遇過的增量封裝沒有覆寫的問題）：
+  - 第一次：Staff App 主程式編譯通過，`RemoteStaffV2RepositoryTest` 的假 API 缺少兩個新方法，測試編譯失敗；補上後第二次通過。
+  - `gradlew.bat --console=plain testDebugUnitTest assembleDebug`：EXIT=0。本次報告（10 個檔案，時間戳 2026-12-04T06:19Z）合計 **70 項：0 失敗、0 錯誤、0 跳過**（U1 時 61 項，新增 `StaffPlanStoreTest` 9 項）；`StaffIntegratedViewModelTest`（WS1／WS2）、`PlanStoreContractTest`、`RemoteStaffV2RepositoryTest` 照舊通過。
+  - Debug APK：35,907,480 bytes，修改時間為本次建置；`classes5.dex` 確認含 `StaffPlanStore`、`proposeReplan`、`activatePlan`。
+  - Java（`mvnw.cmd -B -Dtest=IntegratedMobileApiTest,IntegratedDemoTest,IntegratedDemoPlanStoreApiTest,IntegratedDemoReplanTest,IntegratedDemoPatientAccountTest test`，離線、不連 Oracle）：EXIT=0，**15 項 0 失敗**。
+- `StaffPlanStoreTest` 涵蓋：未選受檢者不能開始、只有所選受檢者的下一項能開始、別人的項目不能開始；P2／P3 的路徑、無本文、寫入帳號、CSRF token 與 cookie、revision、計畫版本、冪等鍵；開始後顯示進行中、可完成；P1 只用讀取帳號；STALE_PLAN 白話說明且沒有成功訊息；網路中斷不顯示成功、重送沿用同一個冪等鍵；P4 紀錄；P5 候選與 P6 套用；422 求解失敗不留候選；候選失效時不送 P6；未驗算或非合成的候選被拒；沒有寫入帳號時不送任何 P1–P6；寫入帳號不完整或與讀取帳號相同時不送請求；舊版後端沒有場次代碼時維持 WS1／WS2 並說明。都是 MockWebServer，不是真實後端。
+- **未驗收：** Android 模擬器實機操作（開始／完成後 Web 與 Patient App 看到新狀態）。原因同 W1：本機展示後端需要以互動方式輸入展示帳密與寫入帳密，Claude 在使用者電腦對終端機只能點擊、不能輸入，也不應代為輸入密碼。另外 A2 留下的待確認事項「模擬器經 `10.0.2.2` 連入時，後端看到的來源位址是否為本機」也要在實機確認（寫入鏈只接受本機來源；行動端讀取路徑已能經 `10.0.2.2` 使用，推測相同，但未驗證）。併入 E 階段。
 - C／W1，在使用者 Windows 主機以既有環境執行（批次檔與 log 在 `Claude outputs\`，不進 Git）：
   - Java（`w1_java.bat`，`mvnw.cmd -B -Dtest=IntegratedDemoPlanStoreApiTest,IntegratedDemoPlanStoreTest,IntegratedDemoPlanStoreRealFlowTest,IntegratedDemoReplanTest,IntegratedDemoReplanRealFlowTest,IntegratedMobileApiTest,IntegratedDemoTest,IntegratedDemoPatientAccountTest test`，清除 DB／Spring 環境變數、`DB_URL` 指向不存在的位址、使用既有合成 Python venv）：EXIT=0、BUILD SUCCESS，**21 項：0 失敗、0 錯誤、0 略過**，含兩個 10 人真實求解流程（A2、A3）。沒有連線 Oracle。
   - Web（`w1_web.bat`）：`npm run build` EXIT=0（含 `tsc -b`）；`npm test` EXIT=0，**33 個檔案、320 項：319 通過、1 略過**（原本就略過的選擇性真實後端測試）。新增 `IntegratedPlanStore.test.tsx` 6 項、`planStoreApi.test.ts` 新增 P5／P6／冪等重送 9 項、`httpVisitRepository.test.ts` 新增 C02／C04 1 項、`V2VisitsPage.test.tsx` 新增 1 項。
@@ -135,7 +174,7 @@ M2 未完成的只有 Patient App 模擬器操作，與 Web 無關，不影響 W
 
 ## 阻塞與接續
 
-- 未完成事項／風險：遠端狀態未即時核對；Codex 分支 E 階段才需要取得；U1 驗收曾出現 Windows 上 Python 求解器子程序偶發失敗，若重現先重跑一次再判斷；M2 模擬器操作待人工驗收（步驟見 B／M2 測試）；W1 的 10 人真實後端 Chrome 操作待人工驗收（併入 E）；Gradle 增量封裝可能不覆寫舊 APK，建置後要確認 APK 時間與內容。
+- 未完成事項／風險：遠端狀態未即時核對；Codex 分支 E 階段才需要取得；U1 驗收曾出現 Windows 上 Python 求解器子程序偶發失敗，若重現先重跑一次再判斷；M2 模擬器操作待人工驗收（步驟見 B／M2 測試）；W1 的 10 人真實後端 Chrome 操作待人工驗收（併入 E）；M1 的模擬器操作與 `10.0.2.2` 寫入來源位址待確認（併入 E）；Gradle 增量封裝可能不覆寫舊 APK，建置後要確認 APK 時間與內容。
 - Android 建置方式：開發環境沒有 Android SDK 也連不到下載站，在使用者 Windows 上執行 `Claude outputs\` 的批次檔（檔案總管雙擊），讀同資料夾的 log。批次檔不設 `JAVA_HOME` 時，Gradle 使用 PATH 上的 Java。
 - 需要人工決定的事項：無。
 - 恢復時應先檢查：`git -c core.autocrlf=true status --short --branch`、`git log -3 --oneline`、本文件任務表的下一份提示詞。

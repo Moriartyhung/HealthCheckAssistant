@@ -90,6 +90,8 @@ class IntegratedMobileApiTest {
         assertEquals("SYNTHETIC", directory.path("dataClass").asText());
         assertEquals("NOT_PUBLISHED", directory.path("publicationStatus").asText());
         assertFalse(directory.path("patientIds").isEmpty());
+        // V2.1 M1: the directory names the synthetic session so the Staff App can call P1–P6 for it.
+        assertTrue(directory.path("sessionId").asText().matches("[1-9][0-9]{0,18}"));
         assertFalse(directory.toString().contains("patientName"), "the directory holds identifiers only");
 
         // POST still needs the CSRF token, and the Web paths keep requiring their browser Origin.

@@ -65,3 +65,27 @@ object V2PlanStoreHeaders {
     const val CSRF = "X-HC-V2-CSRF"
     const val CSRF_COOKIE = "HC_V2_PLANSTORE_CSRF"
 }
+
+/** V2.1 A3 P5：伺服器求解並經 Java 驗算的重排候選（未套用、未發布）。 */
+data class V2ReplanCandidate(
+    val dataClass: String,
+    val publicationStatus: String,
+    val sessionId: String,
+    val outcome: String,
+    val baseRevision: Long,
+    val baseVersion: String?,
+    val candidateVersion: String,
+    val solverStatus: String?,
+    val javaValidation: String,
+    val slots: List<V2PlanSlot>,
+)
+
+/** V2.1 A3 P6：套用候選後的新版本與 revision。 */
+data class V2PlanActivation(
+    val dataClass: String,
+    val sessionId: String,
+    val outcome: String,
+    val version: String,
+    val parentVersion: String?,
+    val revision: Long,
+)

@@ -41,6 +41,30 @@ internal object PlanStoreWire {
         require(text(o, "outcome") in setOf("APPLIED", "REPLAYED")) { "Invalid outcome" }
     }
 
+    /** V2.1 M1：P5 只接受合成、未發布、Java 驗算通過、時段不重複的候選。 */
+    fun replan(json: JsonElement) {
+        val o = obj(json)
+        require(text(o, "dataClass") == "SYNTHETIC" && text(o, "publicationStatus") == "NOT_PUBLISHED") { "Not synthetic" }
+        id(o, "sessionId"); revision(o, "baseRevision")
+        require(text(o, "outcome") == "CANDIDATE_READY" && text(o, "javaValidation") == "PASSED") { "Not a verified candidate" }
+        require(PLAN_STORE_VERSION.matches(text(o, "candidateVersion"))) { "Invalid candidate version" }
+        val base = o.get("baseVersion")
+        if (base != null && !base.isJsonNull) require(PLAN_STORE_VERSION.matches(text(o, "baseVersion"))) { "Invalid base version" }
+        nullableText(o, "solverStatus")
+        val slots = list(o, "slots").map { obj(it) }
+        slots.forEach(::slot)
+        require(slots.map { text(it, "taskId") }.toSet().size == slots.size) { "Duplicate slot" }
+    }
+
+    /** V2.1 M1：P6 的回應。 */
+    fun activation(json: JsonElement) {
+        val o = obj(json)
+        require(text(o, "dataClass") == "SYNTHETIC" && text(o, "outcome") == "ACTIVATED") { "Not activated" }
+        id(o, "sessionId"); revision(o, "revision")
+        require(PLAN_STORE_VERSION.matches(text(o, "version"))) { "Invalid version" }
+        nullableText(o, "parentVersion")
+    }
+
     fun csrf(json: JsonElement) {
         val o = obj(json)
         require(text(o, "headerName") == "X-HC-V2-CSRF") { "Unexpected CSRF header" }
@@ -118,3 +142,9 @@ internal fun V2TaskCommandResult.requireTarget(sessionId: String, taskId: String
 internal fun planStoreCsrfCookie(setCookies: List<String>): String? = setCookies.asSequence()
     .map { it.substringBefore(';').trim() }
     .firstOrNull { it.startsWith("HC_V2_PLANSTORE_CSRF=") && it.length > "HC_V2_PLANSTORE_CSRF=".length }
+
+internal fun com.healthcheck.staff.v2.data.V2ReplanCandidate.requireSession(sessionId: String) =
+    also { if (this.sessionId != sessionId) throw V2Error.InvalidResponse() }
+
+internal fun com.healthcheck.staff.v2.data.V2PlanActivation.requireTarget(sessionId: String, version: String) =
+    also { if (this.sessionId != sessionId || this.version != version) throw V2Error.InvalidResponse() }

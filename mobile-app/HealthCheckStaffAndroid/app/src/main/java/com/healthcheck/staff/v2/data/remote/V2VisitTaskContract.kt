@@ -98,6 +98,12 @@ internal fun v2ContractGson(): Gson {
         .registerTypeAdapter(com.healthcheck.staff.v2.data.V2TaskCommandResult::class.java, JsonDeserializer { json, _, _ ->
             PlanStoreWire.command(json); plain.fromJson(json, com.healthcheck.staff.v2.data.V2TaskCommandResult::class.java)
         })
+        .registerTypeAdapter(com.healthcheck.staff.v2.data.V2ReplanCandidate::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.replan(json); plain.fromJson(json, com.healthcheck.staff.v2.data.V2ReplanCandidate::class.java)
+        })
+        .registerTypeAdapter(com.healthcheck.staff.v2.data.V2PlanActivation::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.activation(json); plain.fromJson(json, com.healthcheck.staff.v2.data.V2PlanActivation::class.java)
+        })
         .registerTypeAdapter(V2CsrfToken::class.java, JsonDeserializer { json, _, _ ->
             PlanStoreWire.csrf(json); plain.fromJson(json, V2CsrfToken::class.java)
         }).create()
