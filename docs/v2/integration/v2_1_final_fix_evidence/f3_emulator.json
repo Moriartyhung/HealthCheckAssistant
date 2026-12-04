@@ -1,0 +1,77 @@
+[
+    {
+        "step":  "F3-1 模擬器讀取（工作人員帳號）",
+        "ok":  true,
+        "detail":  "HTTP 200"
+    },
+    {
+        "step":  "F3-2 模擬器讀取（受檢者 P001）",
+        "ok":  true,
+        "detail":  "HTTP 200 P001"
+    },
+    {
+        "step":  "F3-0 初排與套用",
+        "ok":  true,
+        "detail":  "apply HTTP 200，狀態 ACTIVE，Solver OPTIMAL"
+    },
+    {
+        "step":  "F3-3 寫入帳號通過「僅限本機」檢查",
+        "ok":  true,
+        "detail":  "HTTP 200（模擬器經 10.0.2.2 連入，後端看到的來源是本機）"
+    },
+    {
+        "step":  "F3-4 讀取帳號不能寫入",
+        "ok":  true,
+        "detail":  "HTTP 403 FORBIDDEN"
+    },
+    {
+        "step":  "F3-5 受檢者不能使用工作人員寫入",
+        "ok":  true,
+        "detail":  "HTTP 401 UNAUTHENTICATED"
+    },
+    {
+        "step":  "F3-6 P2 開始（從模擬器）",
+        "ok":  true,
+        "detail":  "HTTP 200 APPLIED  任務 2000"
+    },
+    {
+        "step":  "F3-7 受檢者不能完成檢查",
+        "ok":  true,
+        "detail":  "HTTP 401 UNAUTHENTICATED"
+    },
+    {
+        "step":  "F3-8 P3 完成（從模擬器）",
+        "ok":  true,
+        "detail":  "HTTP 200 APPLIED "
+    },
+    {
+        "step":  "F3-9 完成後自動重排",
+        "ok":  true,
+        "detail":  "ACTIVE "
+    },
+    {
+        "step":  "F3-10 P5 重排候選（從模擬器）",
+        "ok":  true,
+        "detail":  "HTTP 200 OPTIMAL "
+    },
+    {
+        "step":  "F3-11 P6 套用（從模擬器）",
+        "ok":  true,
+        "detail":  "HTTP 200 ACTIVATED"
+    },
+    {
+        "step":  "F3-12 受檢者 App 路徑看到新版本",
+        "ok":  true,
+        "detail":  "1ab4b03eee06fa921ce1c61dc170cd3d91289d574cb4e85268f368a54d54870e"
+    },
+    {
+        "step":  "F3-APK patient 安裝與啟動",
+        "ok":  true,
+        "detail":  "Performing Streamed Install Success；前景 topResumedActivity=ActivityRecord{6962226 u0 com.healthcheck.patient/.MainActivity t21}"
+    },
+    {
+        "step":  "F3-APK staff 安裝與啟動",
+        "ok":  true,
+        "detail":  "Performing Streamed Install Success；前景 topResumedActivity=ActivityRecord{18949991 u0 com.healthcheck.staff/.MainActivity t22}"
+    }
+]

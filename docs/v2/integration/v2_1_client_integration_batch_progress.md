@@ -7,7 +7,7 @@
 - 當前分支／HEAD：`feature/v2-client-integration`／本文件所在的最新提交（見「Git 與衝突」）
 - 工作區狀態：乾淨；只有未追蹤的 `Claude outputs/`（不是產品程式，不提交也不刪除）
 - 遠端確認時間／無法確認原因：未確認。開發環境執行 `git ls-remote` 無法取得 GitHub 認證，因此只引用本機 `origin/*` 參照（使用者最後一次 fetch 的結果），不宣稱遠端已即時核對
-- 當前提示詞：E（完成，批次結案）
+- 當前提示詞：E（完成，批次結案）；之後的「本學期期末展示前最終修正」F1–F6 也已完成（見文末）
 - 下一份提示詞：無（等待下一批開發計畫）
 - 結案報告：[`v2_1_client_batch_closing_report.md`](v2_1_client_batch_closing_report.md)
 
@@ -188,3 +188,18 @@ M2 未完成的只有 Patient App 模擬器操作，與 Web 無關，不影響 W
 - 三端 API 實測：以隨機一次性合成帳密啟動本機展示後端（不連 Oracle），10 人 31／31 通過；100 人執行一次，主要流程全部通過，2 項為腳本自身問題（已修正並在 10 人重跑驗證）。
 - 發現 A2 展示模式缺陷：兩項以上檢查同時進行、且完成順序與計畫結束時間相反時，延後的自動重排回 `INPUT_INVALID`（`REPLAN_FAILED`）。依批次規則不在結案輪修正，列入結案報告 §10-1，由專題負責人決定修正方式。
 - Codex 分支無法取得，衝突檢查未驗證；遠端狀態未確認。
+
+## F 本學期期末展示前最終修正（2026-12-04）
+
+結案報告：[`v2_1_final_fixes_report.md`](v2_1_final_fixes_report.md)；操作指南：[`LOCAL_END_TO_END_TEST_GUIDE.md`](LOCAL_END_TO_END_TEST_GUIDE.md)。
+
+| 任務 | 狀態 | Commit | 驗收證據／限制 |
+|---|---|---|---|
+| F1 同時檢查反向完成的重排缺陷 | PASS | `355dbe9` | 單調場次模擬時間；新測試 7＋1；修正前 REPLAN_FAILED／INPUT_INVALID、修正後通過 |
+| F2 統一啟動腳本 | PASS | `5936b48` | 啟動器＋停止腳本；10／100 人實測都經由啟動器 |
+| F3 模擬器寫入與跨端連線 | 自動化 PASS／畫面人工待驗收 | `4edd588` | 模擬器內部經 10.0.2.2 實測 15／15；後端未修改 |
+| F4 完整回歸與 100 人 | PASS | `773017c`（實測腳本） | Java 1,534／0 失敗；Web 319＋1 略過；App 58／70；10 人 38／38；100 人 38／38 |
+| F5 操作指南 | PASS | 文件提交 | 繁體中文、可直接複製的 PowerShell |
+| F6 Git 與 PR 說明 | PASS（未 Push） | 文件提交 | PR 說明：[`v2_1_pr_description.md`](v2_1_pr_description.md) |
+
+本輪結束後停止新功能開發，`feature/v2-client-integration` 交由 Codex 進行最終整合。
