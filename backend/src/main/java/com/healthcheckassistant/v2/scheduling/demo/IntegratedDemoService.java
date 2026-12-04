@@ -30,6 +30,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
@@ -126,6 +127,13 @@ final class IntegratedDemoService {
     private final String scope;
     /** Revision of {@link #store} this instance last wrote or restored; every write is checked against it. */
     private long revision;
+    /**
+     * V2.1 F1: the session's simulated clock, in seconds from the fixture epoch. The synthetic demo has no device clock,
+     * so every start and completion (WS2, P2, P3) is recorded on this clock, and it only moves forward, whatever order
+     * staff finish concurrent work in. It is not the plan's time (assignments keep their planned times) and not the
+     * server's wall clock (U2 progress uses that); none of these is a clinical measurement.
+     */
+    private int simulatedNowSec;
 
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker) {
         this(initialSolver, analysis, worker, false);
@@ -179,9 +187,11 @@ final class IntegratedDemoService {
             var slot = done.completion().slot();
             if (!fixture.initial.tasks().containsKey(slot.taskId())) throw new IllegalStateException("Stored completion has an unknown task");
             completions.put(done.taskId(), new Completion(new Slot(slot.taskId(), slot.offeringId(), slot.startSec(),
-                    slot.endSec()), done.completion().completedSec()));
+                    slot.endSec()), done.start().startedSec(), done.completion().completedSec()));
             usedCodes.add(done.completion().requestKey());
+            advance(done.completion().completedSec());
         }
+        state.inProgress().forEach(open -> advance(open.startedSec()));
         // An open start (stopped between WS2's start and completion) stays pending; repeating WS1/WS2 completes it.
         observationRevision = completions.size();
         if (completions.size() == fixture.selectedCount) {
@@ -424,20 +434,22 @@ final class IntegratedDemoService {
         var pending = pending(fixture.patient(patient));
         if (pending.isEmpty() || !pending.get(0).equals(slot)) throw conflict("STALE_PLAN");
 
-        // WS1 is a qualification check. WS2 simulates one completed occurrence on the verified timeline.
-        int completedAt = simulatedCompletionSec(slot);
-        // Write first: memory changes only after the store accepted both events. The synthetic demo has no device
-        // clock, so the start is simulated at the planned start and recorded as its own event (never as the plan).
+        // WS1 is a qualification check. WS2 simulates one completed occurrence on the session's simulated clock (F1).
+        // Write first: memory changes only after the store accepted both events. The start is recorded as its own event
+        // (never as the plan); a start already recorded through P2 keeps its recorded time.
         var planned = new PlanStore.Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec());
         String payload = patient + '|' + station + '|' + expectedVersion + '|' + slot.taskId();
-        var started = store.start(scope, new PlanStore.Start(slot.taskId(), planned, slot.startSec(), expectedVersion,
+        int startedAt = openStart(slot.taskId()).orElse(simulatedStart(slot));
+        var started = store.start(scope, new PlanStore.Start(slot.taskId(), planned, startedAt, expectedVersion,
                 code + "#S", sha256("START|" + payload), "integrated-demo"), revision);
         switch (started.outcome()) {
             case APPLIED -> revision = started.revision();
-            case ALREADY_STARTED, REPLAYED -> { }
+            case ALREADY_STARTED, REPLAYED -> startedAt = openStart(slot.taskId()).orElse(startedAt);
             case KEY_REUSED -> throw conflict("CODE_ALREADY_USED");
             default -> throw conflict("STALE_PLAN");
         }
+        advance(startedAt);
+        int completedAt = simulatedEnd(slot, startedAt);
         var written = store.complete(scope, new PlanStore.Completion(slot.taskId(), planned, completedAt, expectedVersion,
                 code, sha256("COMPLETE|" + payload), "integrated-demo"), revision);
         switch (written.outcome()) {
@@ -445,23 +457,55 @@ final class IntegratedDemoService {
             case REPLAYED, KEY_REUSED -> throw conflict("CODE_ALREADY_USED");
             default -> throw conflict("STALE_PLAN");
         }
-        recordCompletion(slot, completedAt, code, patient);
+        recordCompletion(slot, startedAt, completedAt, code, patient);
         return new Ws2CompleteResponse(true, "展示檢查完成狀態已更新");
     }
 
-    /** The simulated actual end of one occurrence: the planned end (cohort) or a fixed overrun (single patient). */
+    /** The planned simulated end of one occurrence: the planned end (cohort) or a fixed overrun (single patient). */
     private int simulatedCompletionSec(Slot slot) {
         return fixture.cohort ? slot.endSec() : Math.min(fixture.horizon, slot.endSec() + SIMULATED_OVERRUN_SEC);
     }
+
+    /**
+     * V2.1 F1: the simulated start of a task. The planned start, unless the session clock is already past it or a hard
+     * precedence rule from a completed predecessor needs it later: a start is never recorded before an earlier event.
+     */
+    private int simulatedStart(Slot slot) {
+        return Math.max(Math.max(slot.startSec(), simulatedNowSec),
+                fixture.precedenceFloor(slot.taskId(), true, completions));
+    }
+
+    /**
+     * V2.1 F1: the simulated end of a task started at {@code startedAt}. The planned (A2) end when the work started on
+     * time; a delayed start keeps the planned duration; never before the session clock, and always after the start.
+     */
+    private int simulatedEnd(Slot slot, int startedAt) {
+        int at = Math.max(simulatedCompletionSec(slot), startedAt + (slot.endSec() - slot.startSec()));
+        at = Math.max(Math.max(at, simulatedNowSec), fixture.precedenceFloor(slot.taskId(), false, completions));
+        return Math.max(Math.min(at, fixture.horizon), startedAt + 1);
+    }
+
+    /** V2.1 F1: moves the session clock to an event the store accepted; it never moves back. */
+    private void advance(int at) { simulatedNowSec = Math.max(simulatedNowSec, at); }
+
+    /** V2.1 F1: the recorded start of a task that is in progress, if any. */
+    private OptionalInt openStart(String taskId) {
+        return store.load(scope).inProgress().stream().filter(open -> open.taskId().equals(taskId))
+                .mapToInt(PlanStore.Start::startedSec).findFirst();
+    }
+
+    /** V2.1 F1: the session's simulated clock (seconds from the fixture epoch). */
+    synchronized int simulatedNowSec() { return simulatedNowSec; }
 
     /**
      * Memory follows a completion the store accepted (WS2 or P3). A replan is never started around a started task: the
      * replan input carries completions only, so it could move a task that is already in progress and the store would
      * refuse to activate it. While any task is in progress the replan waits; the completion of the last one starts it.
      */
-    private void recordCompletion(Slot slot, int completedAt, String key, String patientToClear) {
+    private void recordCompletion(Slot slot, int startedAt, int completedAt, String key, String patientToClear) {
         apiCandidate = null; // a P5 candidate does not include this completion
-        completions.put(slot.taskId(), new Completion(slot, completedAt));
+        completions.put(slot.taskId(), new Completion(slot, startedAt, completedAt));
+        advance(completedAt);
         usedCodes.add(key);
         if (patientToClear != null) confirmations.remove(patientToClear);
         observationRevision++;
@@ -482,10 +526,13 @@ final class IntegratedDemoService {
 
     boolean ownsTask(String taskId) { return fixture.initial.tasks().containsKey(taskId); }
 
-    /** The same simulated times as WS2: a start at the planned start, a completion as {@link #simulatedCompletionSec}. */
-    int simulatedSec(PlanStore.Slot planned, boolean start) {
-        return start ? planned.startSec()
-                : simulatedCompletionSec(new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec()));
+    /**
+     * The same simulated times as WS2 (F1): what a start or completion of {@code planned} would be recorded at now.
+     * P2/P3 recompute it under this instance's lock when the command is applied ({@link #apiStart}, {@link #apiComplete}).
+     */
+    synchronized int simulatedSec(PlanStore.Slot planned, boolean start) {
+        var slot = new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec());
+        return start ? simulatedStart(slot) : simulatedEnd(slot, openStart(slot.taskId()).orElse(simulatedStart(slot)));
     }
 
     /** P1/P4 read the store this instance writes; its revision is the one every command must present. */
@@ -498,8 +545,16 @@ final class IntegratedDemoService {
     synchronized PlanStore.Result apiStart(PlanStore.Start start, long expectedRevision) {
         var refusal = apiGate(start.taskId());
         if (refusal != null) return new PlanStore.Result(refusal, revision);
-        var result = store.start(scope, start, expectedRevision);
-        if (result.outcome() == PlanStore.Outcome.APPLIED) revision = result.revision();
+        // F1: the time is taken on the session clock here, under the lock, so concurrent commands cannot record it
+        // out of order. The request key and payload hash are the caller's, so replays still answer REPLAYED.
+        var planned = start.slot();
+        int at = simulatedStart(new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec()));
+        var result = store.start(scope, new PlanStore.Start(start.taskId(), planned, at, start.planVersion(),
+                start.requestKey(), start.payloadHash(), start.actor()), expectedRevision);
+        if (result.outcome() == PlanStore.Outcome.APPLIED) {
+            revision = result.revision();
+            advance(at);
+        }
         return result;
     }
 
@@ -507,15 +562,20 @@ final class IntegratedDemoService {
     synchronized PlanStore.Result apiComplete(PlanStore.Completion completion, long expectedRevision) {
         var refusal = apiGate(completion.taskId());
         if (refusal != null) return new PlanStore.Result(refusal, revision);
-        var result = store.complete(scope, completion, expectedRevision);
+        // F1: completed on the session clock, after the recorded start; the order of completions does not matter.
+        var planned = completion.slot();
+        var slot = new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec());
+        var open = openStart(slot.taskId());
+        int at = open.isPresent() ? simulatedEnd(slot, open.getAsInt()) : completion.completedSec();
+        var result = store.complete(scope, new PlanStore.Completion(completion.taskId(), planned, at,
+                completion.planVersion(), completion.requestKey(), completion.payloadHash(), completion.actor()),
+                expectedRevision);
         if (result.outcome() == PlanStore.Outcome.APPLIED) {
             revision = result.revision();
-            var planned = completion.slot();
-            var slot = new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec());
             String owner = fixture.owner(slot.taskId()).patientId();
             var confirmation = confirmations.get(owner);
             boolean clear = confirmation != null && confirmation.slot().taskId().equals(slot.taskId());
-            recordCompletion(slot, completion.completedSec(), completion.requestKey(), clear ? owner : null);
+            recordCompletion(slot, open.orElseThrow(), at, completion.requestKey(), clear ? owner : null);
         }
         return result;
     }
@@ -694,7 +754,7 @@ final class IntegratedDemoService {
             String runId = version();
             byte[] draft = fixture.prepare(baseline.runId(), baseline.version(), runId, revision, baseline.slots(),
                     completed, last);
-            var pinned = fixture.evidence(draft, last.completedSec());
+            var pinned = fixture.evidence(draft, IntegratedDemoFixture.replanAt(completed));
             phase(id, Phase.SOLVING, null);
             var run = analysis.solve(draft, () -> evidence(baseline, revision, pinned), replanBudget());
             failure = run.outcome();

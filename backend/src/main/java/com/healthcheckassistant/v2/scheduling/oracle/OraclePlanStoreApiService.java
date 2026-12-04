@@ -133,7 +133,10 @@ final class OraclePlanStoreApiService {
                 ? store.start(sessionId, new PlanStore.Start(taskId, slot, actual, version, key, hash, actor), expected)
                 : store.complete(sessionId, new PlanStore.Completion(taskId, slot, actual, version, key, hash, actor), expected));
         return switch (result.outcome()) {
-            case APPLIED -> new CommandResponse(sessionId, taskId, Outcome.APPLIED.name(), result.revision(), actual);
+            // V2.1 F1: the synthetic demo takes the simulated time under its own lock when it applies the command, so the
+            // response reports what was recorded. Oracle mode has no simulated time and is unchanged.
+            case APPLIED -> new CommandResponse(sessionId, taskId, Outcome.APPLIED.name(), result.revision(),
+                    simulated.isPresent() ? recorded(action, sessionId, taskId) : actual);
             case REPLAYED -> new CommandResponse(sessionId, taskId, Outcome.REPLAYED.name(), result.revision(),
                     recorded(action, sessionId, taskId));
             case KEY_REUSED, ALREADY_STARTED, ALREADY_COMPLETED, NOT_STARTED, STALE_PLAN, NOT_IN_PLAN, INVALID_TIME,

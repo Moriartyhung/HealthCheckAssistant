@@ -75,7 +75,12 @@ final class IntegratedDemoFixture {
     record Exam(String id, String name) {}
     record ExamEntry(String taskId, String examId, String examName) {}
     record Slot(String taskId, String offeringId, int startSec, int endSec) {}
-    record Completion(Slot slot, int completedSec) {}
+    /**
+     * One completed occurrence on the session's simulated timeline (V2.1 F1): {@code startedSec} and
+     * {@code completedSec} are the recorded simulated event times, never the plan's times and never clinical
+     * measurements; {@code slot} stays the planned assignment the work was done under.
+     */
+    record Completion(Slot slot, int startedSec, int completedSec) {}
 
     record Visit(String id, String patientId, String name, List<ExamEntry> exams, List<ExamEntry> declined) {}
 
@@ -185,6 +190,32 @@ final class IntegratedDemoFixture {
         throw new IllegalStateException("Demo checkpoint has an unknown location");
     }
 
+    /**
+     * V2.1 F1: the replan cutoff is the latest recorded completion, so every observation the replan carries is at or
+     * before it whatever order the completions arrived in (before F1 the cutoff was the last completion received).
+     */
+    static int replanAt(Map<String, Completion> completed) {
+        return completed.values().stream().mapToInt(Completion::completedSec).max().orElseThrow();
+    }
+
+    /**
+     * V2.1 F1: the earliest simulated time {@code taskId}'s start (or end) may be recorded at so the fixture's hard
+     * precedence rules (minimum lag from a completed predecessor) still hold on the recorded history. The fixture rules
+     * are read, never changed; 0 when no completed predecessor constrains the task.
+     */
+    int precedenceFloor(String taskId, boolean start, Map<String, Completion> completions) {
+        int floor = 0;
+        for (var rule : payload.path("constraints")) {
+            if (!taskId.equals(rule.path("toTaskId").asText())
+                    || !(start ? "START" : "END").equals(rule.path("toAnchor").asText())) continue;
+            var from = completions.get(rule.path("fromTaskId").asText());
+            if (from == null) continue;
+            int anchor = "START".equals(rule.path("fromAnchor").asText()) ? from.startedSec() : from.completedSec();
+            floor = Math.max(floor, anchor + rule.path("minLagSec").asInt());
+        }
+        return floor;
+    }
+
     boolean prerequisitesMet(String taskId, Map<String, Completion> completions) {
         for (var rule : payload.path("constraints")) {
             if (taskId.equals(rule.path("toTaskId").asText())
@@ -195,7 +226,7 @@ final class IntegratedDemoFixture {
 
     byte[] prepare(String baselineRun, String baselineVersion, String run, long revision,
                    List<Slot> baselineSlots, Map<String, Completion> completed, Completion last) {
-        int at = last.completedSec();
+        int at = replanAt(completed);
         var time = JSON.createObjectNode().put("epochAt", timestamp(0))
                 .put("timezoneRegion", "Asia/Taipei").put("horizonSec", horizon);
         var envelope = JSON.createObjectNode().put("contractVersion", DynamicReplanFlow.VERSION)
@@ -252,7 +283,7 @@ final class IntegratedDemoFixture {
         for (var completion : completed.values()) {
             var slot = completion.slot();
             history.addObject().put("taskId", slot.taskId()).put("attemptId", "SYN-ATT-" + slot.taskId())
-                    .put("observedAtSec", completion.completedSec()).put("actualStartSec", slot.startSec())
+                    .put("observedAtSec", completion.completedSec()).put("actualStartSec", completion.startedSec())
                     .put("actualEndSec", completion.completedSec()).put("offeringId", slot.offeringId())
                     .putNull("expectedEndSec").putNull("reason");
         }
