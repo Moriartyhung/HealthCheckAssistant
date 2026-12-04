@@ -11,12 +11,14 @@
  *
  * 啟用控制：每個方法呼叫前先查 V2_ENDPOINTS[*].frontendAvailable；未開放時直接拒絕（NOT_AVAILABLE），不送任何請求。
  * A1 時點 P1–P4 全部未開放（後端只在 Plan-Store profile 提供），A2 起才在本機展示 profile 開放。
+ * V2.1 W1：P1–P6 開放給三角色整合展示頁。P5／P6 只在本機展示模式存在（A3），同樣無本文、帶 X-HC-State-Rev 與 CSRF。
  */
 import {v2LocalEnabled} from '../v2ReadonlyApi'
 import {V2_ENDPOINTS, type V2EndpointKey} from './plannedEndpoints'
 import {
-  ID_PATTERN as ID, invalidResponse as invalid, KEY_PATTERN as KEY, parseCommandResult, parsePlanState, parseTaskExecutions,
-  PLAN_STORE_HEADERS, record, type PlanState, type TaskCommand, type TaskCommandResult, type TaskExecutions, VERSION_PATTERN as VERSION,
+  ID_PATTERN as ID, invalidResponse as invalid, KEY_PATTERN as KEY, parseCommandResult, parsePlanActivation, parsePlanState,
+  parseReplanCandidate, parseTaskExecutions, PLAN_STORE_HEADERS, record, type PlanActivation, type PlanState, type ReplanCandidate,
+  type TaskCommand, type TaskCommandResult, type TaskExecutions, VERSION_PATTERN as VERSION,
 } from './planStoreContract'
 import {fromHttpStatus, notAvailable, V2ApiError} from './v2Errors'
 
@@ -29,6 +31,10 @@ export interface PlanStoreClient {
   taskExecutions(taskId: string, signal?: AbortSignal): Promise<TaskExecutions>
   startTask(command: TaskCommand, signal?: AbortSignal): Promise<TaskCommandResult>
   completeTask(command: TaskCommand, signal?: AbortSignal): Promise<TaskCommandResult>
+  /** P5：伺服器產生重排候選（求解與 Java 驗算，不套用）。stateRev 取自最近一次 P1。 */
+  replan(sessionId: string, stateRev: number, signal?: AbortSignal): Promise<ReplanCandidate>
+  /** P6：套用 P5 產生、仍然有效的候選。 */
+  activatePlan(sessionId: string, version: string, stateRev: number, signal?: AbortSignal): Promise<PlanActivation>
 }
 export interface PlanStoreClientOptions {
   /** 預設依 V2_ENDPOINTS[*].frontendAvailable；只有測試會覆寫。 */
@@ -66,6 +72,16 @@ export function createPlanStoreClient(username: string, password: string, option
   }
   const seg = (value: string) => { if (!ID.test(value)) throw new V2ApiError('INVALID', '識別碼格式不正確。', 400); return encodeURIComponent(value) }
 
+  async function csrfToken(signal?: AbortSignal): Promise<string> {
+    const token = await send('GET', V2_ENDPOINTS.planStoreCsrf.path, signal)
+    if (!record(token) || token.headerName !== PLAN_STORE_HEADERS.csrf || typeof token.token !== 'string' || !token.token) throw invalid()
+    return token.token
+  }
+  const stateRevHeader = (stateRev: number) => {
+    if (!Number.isSafeInteger(stateRev) || stateRev < 0) throw new V2ApiError('INVALID', '缺少排程狀態版本，請先重新查詢排程。', 400)
+    return String(stateRev)
+  }
+
   async function command(action: 'start' | 'complete', cmd: TaskCommand, signal?: AbortSignal): Promise<TaskCommandResult> {
     const key: V2EndpointKey = action === 'start' ? 'startTask' : 'completeTask'
     if (!available(key) || !available('planStoreCsrf')) throw blocked(key)
@@ -73,14 +89,12 @@ export function createPlanStoreClient(username: string, password: string, option
     if (!cmd.guard || !Number.isSafeInteger(cmd.guard.stateRev) || cmd.guard.stateRev < 0
       || (cmd.guard.planVersion !== null && !VERSION.test(cmd.guard.planVersion)))
       throw new V2ApiError('INVALID', '缺少排程狀態版本，請先重新查詢排程。', 400)
-    const idempotencyKey = newKey()
+    const idempotencyKey = cmd.idempotencyKey ?? newKey()
     if (!KEY.test(idempotencyKey)) throw new V2ApiError('INVALID', '冪等鍵格式不正確。', 400)
-    const token = await send('GET', V2_ENDPOINTS.planStoreCsrf.path, signal)
-    if (!record(token) || token.headerName !== PLAN_STORE_HEADERS.csrf || typeof token.token !== 'string' || !token.token) throw invalid()
     const headers: Record<string, string> = {
       [PLAN_STORE_HEADERS.idempotencyKey]: idempotencyKey,
       [PLAN_STORE_HEADERS.stateRev]: String(cmd.guard.stateRev),
-      [PLAN_STORE_HEADERS.csrf]: token.token,
+      [PLAN_STORE_HEADERS.csrf]: await csrfToken(signal),
     }
     if (cmd.guard.planVersion !== null) headers[PLAN_STORE_HEADERS.planVersion] = cmd.guard.planVersion
     return parseCommandResult(await send('POST', path, signal, headers), cmd.sessionId, cmd.taskId)
@@ -97,5 +111,20 @@ export function createPlanStoreClient(username: string, password: string, option
     },
     startTask: (cmd, signal) => command('start', cmd, signal),
     completeTask: (cmd, signal) => command('complete', cmd, signal),
+    async replan(sessionId, stateRev, signal) {
+      if (!available('replan') || !available('planStoreCsrf')) throw blocked('replan')
+      const path = `/api/v2/sessions/${seg(sessionId)}/replans`
+      const rev = stateRevHeader(stateRev)
+      const headers = {[PLAN_STORE_HEADERS.stateRev]: rev, [PLAN_STORE_HEADERS.csrf]: await csrfToken(signal)}
+      return parseReplanCandidate(await send('POST', path, signal, headers), sessionId)
+    },
+    async activatePlan(sessionId, version, stateRev, signal) {
+      if (!available('activatePlan') || !available('planStoreCsrf')) throw blocked('activatePlan')
+      if (!VERSION.test(version)) throw new V2ApiError('INVALID', '候選版本格式不正確。', 400)
+      const path = `/api/v2/sessions/${seg(sessionId)}/plans/${encodeURIComponent(version)}/activate`
+      const rev = stateRevHeader(stateRev)
+      const headers = {[PLAN_STORE_HEADERS.stateRev]: rev, [PLAN_STORE_HEADERS.csrf]: await csrfToken(signal)}
+      return parsePlanActivation(await send('POST', path, signal, headers), sessionId, version)
+    },
   }
 }

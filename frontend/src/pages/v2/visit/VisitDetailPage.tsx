@@ -25,7 +25,8 @@ export function VisitDetailPage() {
   const sessionQuery = useQuery({queryKey: visitKey(mode, 'session', sessionId), enabled: !!sessionId, queryFn: () => repository.getSession(sessionId)})
   const taskIds = (visit.data?.tasks ?? []).map(task => task.taskId)
   const executions = useQuery({
-    queryKey: visitKey(mode, 'executions', visitId, ...taskIds), enabled: !!visit.data,
+    // 執行紀錄只有 Demo 草案格式；正式模式的 P4 在三角色工作人員頁查看，這裡不送請求。
+    queryKey: visitKey(mode, 'executions', visitId, ...taskIds), enabled: !!visit.data && mode === 'demo',
     queryFn: async () => (await Promise.all(taskIds.map(taskId => repository.listExecutions(taskId)))).flat(),
   })
   const definitions = useQuery({queryKey: visitKey(mode, 'definitions', sessionId), enabled: !!sessionId, queryFn: () => repository.listExamDefinitions(sessionId)})
@@ -105,6 +106,7 @@ export function VisitDetailPage() {
             <TableCell>{showTime(item.startedAt)}</TableCell><TableCell>{showTime(item.endedAt)}</TableCell>
           </TableRow>)}</TableBody></Table>
         : executions.data && <p role="status">尚無執行紀錄。沒有執行紀錄的項目不顯示開始時間或站點。</p>}
+      {mode !== 'demo' && <p className="hint">正式模式的執行紀錄（P4）在三角色工作人員頁查看；這裡不送請求。</p>}
     </div>
     <Link to={`${basePath}?session=${data.sessionId}`}>返回場次與受檢者</Link>
   </>

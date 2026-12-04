@@ -23,15 +23,32 @@ async function login() {
   return user
 }
 
-it('uses the real session API, keeps DRAFT read-only and reports Visit APIs as not yet available', async () => {
+const VISITS = '/api/v2/sessions/9007199254740993/visits?page=0&size=20'
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}})
+
+it('uses the real session API, keeps DRAFT read-only and reads the Visit list through C02 (V2.1 W1)', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url === VISITS
+    ? json({sessionId: '9007199254740993', rulesetId: '99', versionCode: 'FIXTURE-RULESET', items: [], total: 0, page: 0, size: 20})
+    : sessionResponse(url)))
   renderAt('/admin/v2/visits')
   await login()
   await screen.findByRole('heading', {name: '場次：FIXTURE-DRAFT'})
   expect(screen.getByText(/DRAFT（準備中）：不可登記受檢者/)).toBeTruthy()
   expect(screen.getByRole('button', {name: '登記受檢者'}).matches(':disabled')).toBe(true)
-  expect(await screen.findByText(/此 API 尚未對正式 Web 開放（C02／V01/)).toBeTruthy()
-  const urls = vi.mocked(fetch).mock.calls.map(c => String(c[0]))
-  expect(urls).toEqual(['/api/v2/sessions?page=0&size=20'])
+  await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.map(c => String(c[0]))).toContain(VISITS))
+  const calls = vi.mocked(fetch).mock.calls
+  expect(calls.map(c => String(c[0]))).toEqual(['/api/v2/sessions?page=0&size=20', VISITS])
+  expect(new Headers((calls[1][1] as RequestInit).headers).get('Authorization')).toMatch(/^Basic /)
+  expect(document.body.textContent).not.toMatch(/DEMO-|示範甲|模擬開場|此 API 尚未對正式 Web 開放（C02/)
+}, SLOW)
+
+it('shows a refused Visit list (no trusted scope) as a permission error and never falls back to demo data', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url === VISITS
+    ? json({code: 'FORBIDDEN', message: 'x', requestId: '00000000-0000-0000-0000-000000000000', details: []}, 403)
+    : sessionResponse(url)))
+  renderAt('/admin/v2/visits')
+  await login()
+  await vi.waitFor(() => expect(document.body.textContent).toContain('權限不足：目前帳號沒有執行此操作的權限。（FORBIDDEN）'))
   expect(document.body.textContent).not.toMatch(/DEMO-|示範甲|模擬開場/)
 }, SLOW)
 

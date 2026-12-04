@@ -165,6 +165,8 @@ class IntegratedDemoPlanStoreApiTest {
         var view = read(mvc.perform(get("/api/v2/scheduler-demo/integrated").with(httpBasic(USERNAME, PASSWORD)))
                 .andExpect(status().isOk()));
         assertEquals(view.path("planVersion").asText(), state.at("/active/version").asText());
+        // V2.1 W1: the integrated view names its session so the Web can call P1–P6 for it.
+        assertEquals(SESSION, view.path("sessionId").asText());
         assertEquals(view.path("completedCount").asInt(), state.path("completed").size());
 
         var first = visit(0).get(0);

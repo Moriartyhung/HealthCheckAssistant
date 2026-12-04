@@ -2,19 +2,19 @@
 
 > 本批次唯一的進度紀錄（等同 `CLAUDE_V2_1_DEVELOPMENT_CONTEXT.md` §0 建議的 `V2_1_CLIENT_BATCH_PROGRESS.md`，沿用本路徑，不另建重複文件）。恢復開發時依序讀：`CLAUDE_V2_1_DEVELOPMENT_CONTEXT.md` → 本文件 → 當次提示詞 → `git status --short --branch`、`git log -1 --oneline`。
 
-- 更新時間（含時區）：2026-12-04 00:20 +08:00
+- 更新時間（含時區）：2026-12-04 14:00 +08:00
 - 本批次基底 SHA：`4572f2b38e43fd17b7f73826e562530f1e5aa56a`（U1 驗收文件）
 - 當前分支／HEAD：`feature/v2-client-integration`／本文件所在的最新提交（見「Git 與衝突」）
 - 工作區狀態：乾淨；只有未追蹤的 `Claude outputs/`（不是產品程式，不提交也不刪除）
 - 遠端確認時間／無法確認原因：未確認。開發環境執行 `git ls-remote` 無法取得 GitHub 認證，因此只引用本機 `origin/*` 參照（使用者最後一次 fetch 的結果），不宣稱遠端已即時核對
-- 當前提示詞：B／M2（完成）
-- 下一份提示詞：C／W1 Web V2 整合
+- 當前提示詞：C／W1（完成）
+- 下一份提示詞：D／M1 Staff App
 
 | 任務 | 狀態 | Commit | 驗收證據／限制 |
 |---|---|---|---|
 | A | PASS | `4d86dfe`、`0ea0831`、`ea5ef28` | 新分支包含 A1–U1（ancestry 檢查見下）；工作區乾淨；只改文件，未跑測試（依 A 的驗收不需要） |
-| B / M2 | PARTIAL | M2 提交（標題 Show the Patient App plan state in plain words with bounded retries (M2)） | 自動測試與 Debug APK PASS（58 項，0 失敗）；**模擬器實機操作未執行**（見「B／M2」），列為人工待驗收 |
-| C / W1 | NOT_STARTED | — | — |
+| B / M2 | PARTIAL | `2f5e0a3` | 自動測試與 Debug APK PASS（58 項，0 失敗）；**模擬器實機操作未執行**（見「B／M2」），列為人工待驗收 |
+| C / W1 | PARTIAL | W1 提交（標題 Wire the Web staff and admin pages to P1–P6 and open C02／C04 (W1)） | 受影響 Java 21 項、Web 全部 320 項（319 通過、1 既有略過）與建置 PASS；**10 人真實後端 Chrome 操作未執行**（見「C／W1」），列為人工待驗收 |
 | D / M1 | NOT_STARTED | — | — |
 | E | NOT_STARTED | — | — |
 
@@ -75,9 +75,50 @@
 | 技術資訊 | 主畫面不顯示錯誤碼；U2 原始進度行（含 OPTIMAL／FEASIBLE、Java 驗算 PASSED／FAILED、結果碼）移到技術資訊區，主畫面改顯示白話進度與伺服器經過時間 |
 | 保留 `guidance()` | 不修改，既有測試仍斷言其訊息；新畫面改用 `patientStatus()` |
 
+## C／W1 Web V2 整合（2026-12-04）
+
+M2 未完成的只有 Patient App 模擬器操作，與 Web 無關，不影響 W1。
+
+### 實際功能
+
+| 範圍 | 內容 |
+|---|---|
+| 連線 | 三角色整合展示的連線表單新增「V2 寫入帳號（選填）」。填寫後：P1／P4 用展示讀取帳號（`V2_READ`），P2／P3／P5／P6 用專用寫入帳號（`V2_READ`＋`V2_EXECUTION_WRITE`、只限本機、自己的 CSRF），與後端 A2／A3 的安全鏈一致；寫入帳號不完整或與讀取帳號相同時不送任何請求。沒填寫時維持原本 WS1／WS2 流程，舊測試與展示入口不變。帳密只在頁面記憶體 |
+| P1 | 連線後與整合畫面一起每秒讀取 P1；revision 與目前計畫版本作為 P2／P3／P5／P6 的 guard，頁面上顯示 revision |
+| 工作人員（P2／P3／P4） | 有寫入帳號時，站點卡改為「站點作業（V2 P2／P3）」：依站點列出目前排程的待檢項目；只有受檢者的下一項、且該受檢者沒有進行中的檢查時才能按「開始」（和後端規則相同），進行中的項目顯示「完成」；每列可展開 P4 執行紀錄。一次只送一個命令（重複點擊不送出）；STALE_PLAN、PLAN_NOT_ACTIVE、ALREADY_STARTED／COMPLETED、NOT_STARTED、NOT_IN_PLAN 等以白話說明（括號保留代碼）；伺服器回 REPLAYED 時說明「先前已送達，沒有重複記錄」；網路中斷時提供「重送」，沿用同一個 Idempotency-Key。重排中或排程未套用時停用開始／完成 |
+| 管理員（P5／P6） | 新增「動態重排（P5／P6）」卡：產生候選（伺服器求解＋Java 驗算，不套用）後顯示候選版本、基準版本與 revision、Solver（FEASIBLE 標示未證明最佳）、Java 驗算、時段數與和目前排程不同的項目（前 8 筆的時間變化）；候選產生後有人開始或完成檢查時，提示已失效並停用套用；「套用此候選」送 P6。422（求解或驗算失敗）、409（NOTHING_TO_REPLAN、WORK_IN_PROGRESS、STALE_PLAN、CANDIDATE_NOT_FOUND）、429（SCHEDULER_BUSY）都以白話說明，原有排程由伺服器保留、畫面不改。求解進度沿用 U2 的工作狀態列（kind CANDIDATE），沒有另建進度 |
+| C02／C04 | `/admin/v2/visits`（V2 受檢者作業正式模式）以新的 `visitReadApi.ts` 實際讀取 C02 Visit 列表與 C04 Task 列表，逐筆驗證屬於所要求的場次／受檢者。這兩項讀 Oracle 測試資料，需要本機可信 scope；沒有 scope 時顯示權限不足，不改用 Demo 資料。整合展示沒有資料庫，不提供這兩項 |
+| 待完成功能 | C01、C03、M4、D04、D08、結束受檢、受檢者名冊仍標示「V2.1 待完成（未取消）」，按鈕停用、不送請求。V2 受檢者作業頁的開始／完成仍停用（正式 Oracle 場次在這頁沒有 P1 guard 來源），提示改為「此頁不提供，請在三角色工作人員頁操作」；執行紀錄在正式模式不送請求 |
+| 受檢者端 | 沒有修改；U1 的獨立登入、`/integrated/me` 與資料隔離維持不變 |
+| 後端 | 整合展示畫面（`GET /api/v2/scheduler-demo/integrated`）的回應最後**新增一個欄位 `sessionId`**，讓 Web 知道 P1–P6 的場次路徑；沒有修改或移除任何既有欄位，Android／iOS 解析器忽略未知欄位。沒有改安全設定、排程、驗算或資料模型 |
+
+### 修改檔案
+
+- 後端：`IntegratedDemoService.java`（View 新增 `sessionId`）、測試 `IntegratedDemoPlanStoreApiTest.java`（斷言 `sessionId` 與 P1 的場次相同）。
+- Web 新增：`api/v2/visitReadApi.ts`、`pages/integrated/PlanStoreStation.tsx`、`pages/integrated/ReplanPanel.tsx`、測試 `pages/integrated/IntegratedPlanStore.test.tsx`。
+- Web 修改：`api/v2/planStoreApi.ts`、`planStoreContract.ts`（P5／P6、可沿用的冪等鍵）、`plannedEndpoints.ts`（C02／C04、P1–P6 開放）、`httpVisitRepository.ts`、`v2SchedulerIntegratedDemoApi.ts`（讀 `sessionId`）、`pages/integrated/IntegratedDemoWorkspace.tsx`、`integratedRole.ts`、`integratedDemo.css`、`pages/staff/StaffPage.tsx`、`pages/admin/AdminPage.tsx`、`pages/admin/V2VisitsPage.tsx`、`pages/v2/visit/StationPage.tsx`、`VisitDetailPage.tsx`、`shared.tsx`。
+- 更新的既有測試（契約變更，不是降低標準）：`httpVisitRepository.test.ts`、`planStoreApi.test.ts`（未開放時不送請求的檢查改用關閉的 gate，仍然保留）、`V2VisitsPage.test.tsx`、`VisitWorkspace.test.tsx`、`demo/v2/isolation.test.ts`（`visitReadApi.ts` 與 `planStoreApi.ts` 同樣列為正式 HTTP 實作；Demo 仍不得引用）。
+
+### 自行決定的事項及理由
+
+| 事項 | 決定 |
+|---|---|
+| 寫入帳號為選填 | 後端把 P2／P3／P5／P6 限定給專用寫入帳號；Web 不自行擴權，也不把讀取帳號升級。沒填時保留原 WS1／WS2 流程，展示機仍可不設定寫入帳號就照舊展示 |
+| 有寫入帳號時隱藏 WS1／WS2 按鈕 | 兩條寫入路徑共用同一份狀態，同時顯示容易混淆；資料仍一致 |
+| 整合畫面加 `sessionId` | Web 需要場次代碼才能呼叫 P1–P6；加在回應最後，屬向後相容新增 |
+| 開始按鈕規則 | 只對受檢者的下一項開放（後端 `apiGate` 的規則），避免讓工作人員按下一定被拒的按鈕 |
+| 網路中斷重送 | `TaskCommand` 新增選填 `idempotencyKey`；重送沿用同一個鍵，伺服器回 REPLAYED，不會重複記錄 |
+
 ## 測試
 
 - A 只改文件，沒有執行測試。
+- C／W1，在使用者 Windows 主機以既有環境執行（批次檔與 log 在 `Claude outputs\`，不進 Git）：
+  - Java（`w1_java.bat`，`mvnw.cmd -B -Dtest=IntegratedDemoPlanStoreApiTest,IntegratedDemoPlanStoreTest,IntegratedDemoPlanStoreRealFlowTest,IntegratedDemoReplanTest,IntegratedDemoReplanRealFlowTest,IntegratedMobileApiTest,IntegratedDemoTest,IntegratedDemoPatientAccountTest test`，清除 DB／Spring 環境變數、`DB_URL` 指向不存在的位址、使用既有合成 Python venv）：EXIT=0、BUILD SUCCESS，**21 項：0 失敗、0 錯誤、0 略過**，含兩個 10 人真實求解流程（A2、A3）。沒有連線 Oracle。
+  - Web（`w1_web.bat`）：`npm run build` EXIT=0（含 `tsc -b`）；`npm test` EXIT=0，**33 個檔案、320 項：319 通過、1 略過**（原本就略過的選擇性真實後端測試）。新增 `IntegratedPlanStore.test.tsx` 6 項、`planStoreApi.test.ts` 新增 P5／P6／冪等重送 9 項、`httpVisitRepository.test.ts` 新增 C02／C04 1 項、`V2VisitsPage.test.tsx` 新增 1 項。
+  - 第一輪 9 項既有測試失敗，都是斷言「尚未開放」的舊契約或掃描範圍；逐項更新後第三輪全部通過（第二輪只剩一個新測試的查詢寫法問題）。
+- `IntegratedPlanStore.test.tsx` 涵蓋：P2 開始下一項、P3 完成，標頭含寫入帳號、CSRF、`X-HC-State-Rev`、`X-HC-Plan-Version`、每次不同的 Idempotency-Key，且沒有本文；不是下一項的檢查不顯示可按的開始；P4 紀錄；STALE_PLAN 的白話說明；網路中斷後重送沿用同一個鍵並得到成功；P5 候選顯示版本、FEASIBLE 標示、變更項目，P6 套用；422 求解失敗與 429 忙碌時不套用、不留下候選；沒有寫入帳號時維持 WS1／WS2 且不讀 P1；寫入帳號與讀取帳號相同時不送請求。都是 mock 的 fetch，不是真實後端。
+- **未驗收：** 10 人真實後端 Chrome 操作（初排與套用 → 工作人員 P2／P3 → 管理員 P5／P6 → 受檢者同步 → 重複操作與版本衝突 → U1 隔離 → U2 進度）。需要以互動方式輸入展示帳密與寫入帳密啟動本機展示後端（`V2_DEMO_PLANSTORE_ENABLED=true`、`V2_EXECUTION_TEST_USERNAME`／`PASSWORD`），Claude 在使用者電腦對終端機只能點擊、不能輸入，也不應代為輸入密碼。併入 E 階段三端驗收一起做。C02／C04 的真實資料讀取另需 Oracle 測試資料與可信 scope，本輪也沒有連線 Oracle。
+- 本輪操作時誤點開了 `w1_java.log`，Windows 可能留下一個「開啟方式」視窗，可直接關閉。
 - B／M2，在使用者 Windows 主機以既有 Gradle 環境執行（開發環境無法連到 Google Maven／Gradle，因此由檔案總管執行 `Claude outputs\m2_patient_build.bat`、`m2_patient_apk.bat`，輸出在同資料夾的 `.log`；`Claude outputs\` 不進 Git）：
   - `gradlew.bat --console=plain testDebugUnitTest assembleDebug`：EXIT=0，BUILD SUCCESSFUL。本次報告（`app/build/test-results/testDebugUnitTest/*.xml`，10 個檔案，時間戳 2026-12-03T16:11Z）合計 **58 項：0 失敗、0 錯誤、0 跳過**；其中新增 `PatientM2Test` 10 項、既有 `PatientIntegratedViewModelTest` 3 項、`ProgressLinesTest`、`IntegratedDemoClientTest` 等 U1／U2 測試照舊通過（U1 時為 48 項）。
   - 第一次建置後發現 `app-debug.apk` 的修改時間與大小都沒變、dex 也沒有新類別（Gradle 增量封裝沒有覆寫舊 APK）。刪除舊的 `app-debug.apk`（建置產物）後執行 `gradlew.bat --console=plain assembleDebug`：EXIT=0；新 APK 11,640,946 bytes（2026-12-04 00:14 +08:00），`classes4.dex` 確認含 `PatientStatusKt`、`retryNow`、`versionNotice`。**E 階段建置 APK 後也要用同樣方式確認是新產物。**
@@ -89,12 +130,12 @@
 
 - 本批次提交：`4d86dfe` 建立進度文件；`0ea0831` 補上 Commit 編號與換行符號說明；`ea5ef28` 加入 context 文件，並將本文件改成 context §9 格式；M2 提交（Show the Patient App plan state in plain words with bounded retries (M2)）含 Patient App 程式、測試與本文件更新，Hash 以 `git log` 為準。
 - Codex X1：分支 `feature/scheduling-optimization-analytics`（`468ad7d`、`7eb194d`、`3e3b251`、`39c234e`、`bd095d1`、`73b106e`），位於 `D:\HealthCheckAssistant_V1_Latest\scheduling-optimization-analytics`，不在本 repo 的分支與 `origin/*` 中，**未驗證**。舊邊界文件寫的 `feature/scheduler-analysis` 以 context 文件為準，視為同一條線。API 前綴是 `/api/v2/scheduler-demo/analytics`。
-- 盡量不改的共用檔案：`SchedulerIndependentResultValidator.java`、`v2SchedulerDemoApi.ts`、`V2SchedulerDemoPage.tsx`，以及共用 security／demo configuration、API 型別、路由。本批次目前沒有修改；M2 只改 Patient App 的 debug 原始碼集，與 Codex 沒有重疊。
+- 盡量不改的共用檔案：`SchedulerIndependentResultValidator.java`、`v2SchedulerDemoApi.ts`、`V2SchedulerDemoPage.tsx`，以及共用 security／demo configuration、API 型別、路由。本批次目前沒有修改；M2 只改 Patient App 的 debug 原始碼集，與 Codex 沒有重疊。W1 沒有修改這三個檔案，也沒有改 `App.tsx`、security 或 demo configuration；可能的合併衝突只有 `pages/admin/AdminPage.tsx`（W1 新增一行 import 與一行 `ReplanPanel`，Codex 依邊界文件只會新增一行導覽連結，衝突時保留雙方新增的行即可），以及整合畫面多一個 `sessionId` 欄位（Codex 依邊界文件不依賴整合畫面）。
 - Push／Merge：否。
 
 ## 阻塞與接續
 
-- 未完成事項／風險：遠端狀態未即時核對；Codex 分支 E 階段才需要取得；U1 驗收曾出現 Windows 上 Python 求解器子程序偶發失敗，若重現先重跑一次再判斷；M2 模擬器操作待人工驗收（步驟見 B／M2 測試）；Gradle 增量封裝可能不覆寫舊 APK，建置後要確認 APK 時間與內容。
+- 未完成事項／風險：遠端狀態未即時核對；Codex 分支 E 階段才需要取得；U1 驗收曾出現 Windows 上 Python 求解器子程序偶發失敗，若重現先重跑一次再判斷；M2 模擬器操作待人工驗收（步驟見 B／M2 測試）；W1 的 10 人真實後端 Chrome 操作待人工驗收（併入 E）；Gradle 增量封裝可能不覆寫舊 APK，建置後要確認 APK 時間與內容。
 - Android 建置方式：開發環境沒有 Android SDK 也連不到下載站，在使用者 Windows 上執行 `Claude outputs\` 的批次檔（檔案總管雙擊），讀同資料夾的 log。批次檔不設 `JAVA_HOME` 時，Gradle 使用 PATH 上的 Java。
 - 需要人工決定的事項：無。
 - 恢復時應先檢查：`git -c core.autocrlf=true status --short --branch`、`git log -3 --oneline`、本文件任務表的下一份提示詞。

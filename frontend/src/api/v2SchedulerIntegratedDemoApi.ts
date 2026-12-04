@@ -68,6 +68,8 @@ export interface IntegratedDemoView {
   javaValidation: string | null
   /** Null before the first job; absent from servers older than U2 (treated as null). */
   progress: IntegratedProgress | null
+  /** V2.1 W1: the synthetic session P1–P6 address; absent from servers older than W1 (treated as null). */
+  sessionId: string | null
 }
 
 /** V2.1 U1: one exam of the logged-in patient. Station and times are null while no applied plan gives guidance. */
@@ -191,10 +193,13 @@ export function createIntegratedDemoApi(request: Request, submit: Request, inval
       || !Array.isArray(value.stations) || !value.stations.every(station => record(station) && string(station.id) && string(station.name))
       || !assignments(value.assignments) || !assignments(value.candidate)
       || !Array.isArray(value.completed) || value.completed.length !== value.completedCount
-      || !value.completed.every(row => record(row) && assignment(row.assignment) && integer(row.completedSec))) {
+      || !value.completed.every(row => record(row) && assignment(row.assignment) && integer(row.completedSec))
+      || !(value.sessionId === undefined || value.sessionId === null
+        || (typeof value.sessionId === 'string' && /^[1-9][0-9]{0,18}$/.test(value.sessionId)))) {
       throw invalidResponse()
     }
-    const view = {...(value as unknown as IntegratedDemoView), progress: readProgress(value.progress, invalidResponse)}
+    const view = {...(value as unknown as IntegratedDemoView), progress: readProgress(value.progress, invalidResponse),
+      sessionId: (value.sessionId ?? null) as string | null}
     const owners = new Map(view.patients.flatMap(person => person.exams.map(item => [item.taskId, person.patientId])))
     const completed = view.completed.map(row => row.assignment)
     if (new Set(view.patients.map(person => person.patientId)).size !== view.patients.length

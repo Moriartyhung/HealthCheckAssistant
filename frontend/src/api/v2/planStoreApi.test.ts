@@ -26,10 +26,12 @@ const csrf = {headerName: 'X-HC-V2-CSRF', token: 'csrf-token-fixture'}
 const accepted = {sessionId: '904400501', taskId: '702', outcome: 'APPLIED', revision: 8, actualSec: 615}
 const rejected = (promise: Promise<unknown>) => promise.then(() => null, (error: unknown) => error as V2ApiError)
 
-it('sends nothing while P1–P4 are not open for the Web (A1 default)', async () => {
-  const client = createPlanStoreClient('reader', 'fixture-only-password')
+it('sends nothing for an endpoint that is not open for the Web', async () => {
+  // V2.1 W1 opened P1–P6 by default; the gate itself still holds for anything closed.
+  const client = createPlanStoreClient('reader', 'fixture-only-password', {available: () => false})
   for (const call of [() => client.planState('904400501'), () => client.taskExecutions('701'),
-    () => client.startTask(command), () => client.completeTask(command)]) {
+    () => client.startTask(command), () => client.completeTask(command), () => client.replan('904400501', 7),
+    () => client.activatePlan('904400501', 'v-3', 7)]) {
     const error = await rejected(call())
     expect(error?.kind).toBe('NOT_AVAILABLE')
   }
@@ -134,4 +136,72 @@ it('does not send the command when the CSRF answer is not the plan-store header'
   const client = createPlanStoreClient('writer', 'fixture-only-password', {available: open})
   expect((await rejected(client.startTask(command)))?.code).toBe('INVALID_RESPONSE')
   expect(fetchSpy).toHaveBeenCalledTimes(1)
+})
+
+// ---------------------------------------------------------------- V2.1 W1: P5／P6 and idempotent resend
+
+const candidate = {dataClass: 'SYNTHETIC', publicationStatus: 'NOT_PUBLISHED', sessionId: '904400501', outcome: 'CANDIDATE_READY',
+  baseRevision: 7, baseVersion: 'v-2', candidateVersion: 'v-3', solverStatus: 'FEASIBLE', javaValidation: 'PASSED', slots: [slot]}
+const activation = {dataClass: 'SYNTHETIC', sessionId: '904400501', outcome: 'ACTIVATED', version: 'v-3', parentVersion: 'v-2', revision: 8}
+
+it('opens P1–P6 for the Web by default (V2.1 W1)', async () => {
+  fetchSpy.mockResolvedValueOnce(json(planState))
+  const client = createPlanStoreClient('reader', 'fixture-only-password')
+  expect((await client.planState('904400501')).revision).toBe(7)
+})
+
+it('sends P5 as a bodyless POST with the state revision and CSRF, and accepts only a verified, unpublished candidate', async () => {
+  fetchSpy.mockResolvedValueOnce(json(csrf)).mockResolvedValueOnce(json(candidate))
+  const client = createPlanStoreClient('writer', 'fixture-only-password', {available: open})
+  const result = await client.replan('904400501', 7)
+  expect(Object.keys(result)).toEqual(['sessionId', 'outcome', 'baseRevision', 'baseVersion', 'candidateVersion', 'solverStatus', 'javaValidation', 'slots'])
+  expect([result.candidateVersion, result.baseRevision, result.slots.length]).toEqual(['v-3', 7, 1])
+  const [[csrfPath], [path, init]] = fetchSpy.mock.calls
+  expect(csrfPath).toBe('/api/v2/plan-store/csrf')
+  expect([path, init.method, init.body]).toEqual(['/api/v2/sessions/904400501/replans', 'POST', undefined])
+  const headers = new Headers(init.headers)
+  expect([headers.get('X-HC-State-Rev'), headers.get('X-HC-V2-CSRF'), headers.has('Idempotency-Key')]).toEqual(['7', 'csrf-token-fixture', false])
+  for (const body of [{...candidate, javaValidation: 'FAILED'}, {...candidate, publicationStatus: 'PUBLISHED'}, {...candidate, sessionId: '904400502'},
+    {...candidate, slots: [slot, slot]}, {...candidate, candidateVersion: 'bad version'}]) {
+    fetchSpy.mockResolvedValueOnce(json(csrf)).mockResolvedValueOnce(json(body))
+    expect((await rejected(client.replan('904400501', 7)))?.code).toBe('INVALID_RESPONSE')
+  }
+})
+
+it.each([[409, 'NOTHING_TO_REPLAN', 'CONFLICT'], [409, 'WORK_IN_PROGRESS', 'CONFLICT'], [429, 'SCHEDULER_BUSY', 'SERVER'],
+  [422, 'SOLVER_TIMEOUT', 'UNPROCESSABLE'], [409, 'STALE_PLAN', 'CONFLICT']])('maps a P5 %s %s refusal to %s', async (status, code, kind) => {
+  fetchSpy.mockResolvedValueOnce(json(csrf)).mockResolvedValueOnce(json({code, message: 'x', requestId: '00000000-0000-4000-8000-000000000000', details: []}, status))
+  const client = createPlanStoreClient('writer', 'fixture-only-password', {available: open})
+  const error = await rejected(client.replan('904400501', 7))
+  expect([error?.kind, error?.code, error?.status]).toEqual([kind, code, status])
+})
+
+it('sends P6 for exactly the requested candidate and refuses an answer for another version', async () => {
+  fetchSpy.mockResolvedValueOnce(json(csrf)).mockResolvedValueOnce(json(activation))
+  const client = createPlanStoreClient('writer', 'fixture-only-password', {available: open})
+  expect(await client.activatePlan('904400501', 'v-3', 7)).toEqual({sessionId: '904400501', outcome: 'ACTIVATED', version: 'v-3', parentVersion: 'v-2', revision: 8})
+  const [path, init] = fetchSpy.mock.calls[1]
+  expect([path, init.method, init.body, new Headers(init.headers).get('X-HC-State-Rev')])
+    .toEqual(['/api/v2/sessions/904400501/plans/v-3/activate', 'POST', undefined, '7'])
+  fetchSpy.mockResolvedValueOnce(json(csrf)).mockResolvedValueOnce(json({...activation, version: 'v-4'}))
+  expect((await rejected(client.activatePlan('904400501', 'v-3', 7)))?.code).toBe('INVALID_RESPONSE')
+})
+
+it('refuses P5／P6 with a bad revision, session or version before sending anything', async () => {
+  const client = createPlanStoreClient('writer', 'fixture-only-password', {available: open})
+  expect((await rejected(client.replan('904400501', -1)))?.kind).toBe('INVALID')
+  expect((await rejected(client.replan('0', 7)))?.kind).toBe('INVALID')
+  expect((await rejected(client.activatePlan('904400501', 'bad version', 7)))?.kind).toBe('INVALID')
+  expect(fetchSpy).not.toHaveBeenCalled()
+})
+
+it('reuses a given idempotency key, so a resend after a network failure is the same command', async () => {
+  fetchSpy.mockResolvedValueOnce(json(csrf)).mockRejectedValueOnce(new TypeError('network'))
+    .mockResolvedValueOnce(json(csrf)).mockResolvedValueOnce(json({...accepted, outcome: 'REPLAYED'}))
+  const client = createPlanStoreClient('writer', 'fixture-only-password', {available: open, idempotencyKey: () => 'never-used'})
+  const resend = {...command, idempotencyKey: 'resend-key-1'}
+  expect((await rejected(client.startTask(resend)))?.kind).toBe('NETWORK')
+  expect((await client.startTask(resend)).outcome).toBe('REPLAYED')
+  const keys = [fetchSpy.mock.calls[1], fetchSpy.mock.calls[3]].map(([, init]) => new Headers(init.headers).get('Idempotency-Key'))
+  expect(keys).toEqual(['resend-key-1', 'resend-key-1'])
 })

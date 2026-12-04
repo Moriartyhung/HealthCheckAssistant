@@ -13,6 +13,7 @@ import { QrScannerInput } from '../../components/QrScanner'
 import { Feedback } from '../../components/Feedback'
 import { AssignmentList } from '../integrated/IntegratedDemoSchedule'
 import { integratedCommandError, useIntegratedRole } from '../integrated/integratedRole'
+import { PlanStoreStation } from '../integrated/PlanStoreStation'
 
 const steps = [
   {title: '辨識受檢者', detail: '掃描 QR 或輸入病歷號', icon: UserRound},
@@ -125,19 +126,22 @@ export function StaffPage() {
             <datalist id="integrated-demo-stations">{demo.view.stations.map(station =>
               <option key={station.id} value={station.id}>{station.name}</option>)}</datalist>
             {station && <p className="station-chip"><MapPin aria-hidden="true"/>{station.name}</p>}
-            <section aria-label="站點安排" className="station-queue">
+            {/* V2.1 W1: with the write account, start／complete go through P2／P3 instead of the WS1／WS2 codes. */}
+            {demo.planStore ? <PlanStoreStation view={demo.view} planStore={demo.planStore} refresh={demo.refresh}
+              stationId={stationId.trim()} highlight={patientId}/>
+            : <section aria-label="站點安排" className="station-queue">
               <div className="flex items-center justify-between gap-3">
                 <h3>站點安排</h3>{stationAssignments.length > 0 && <span className="count-chip">{stationAssignments.length} 筆</span>}
               </div>
               {stationAssignments.length ? <AssignmentList assignments={stationAssignments} epochAt={demo.view.epochAt}
                 highlight={patientId}/>
                 : <p className="hint">所選站點目前沒有可顯示的安排。</p>}
-            </section>
+            </section>}
           </> : <p className="hint">S001 抽血 · S002 X光 · S003 心電圖<br/>S004 超音波 · S005 醫師總評</p>}
-          <Button className="w-full" disabled={busy || !data || !patientId || !stationId.trim() || (!!demo && !currentVersion)}
+          {!demo?.planStore && <Button className="w-full" disabled={busy || !data || !patientId || !stationId.trim() || (!!demo && !currentVersion)}
             onClick={() => {reset(); check.mutate({patientId, stationId: stationId.trim(), version: currentVersion})}}>
             <ScanLine/>{check.isPending ? '資格判斷中…' : '判斷是否可進行檢查'}
-          </Button>
+          </Button>}
         </CardContent>
       </Card>
     </div>

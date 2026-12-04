@@ -44,10 +44,12 @@ final class IntegratedDemoService {
     record Completed(Assignment assignment, int completedSec) {}
     record Patient(String patientId, String patientName, int completedCount, int totalCount, List<ExamEntry> exams,
                    List<ExamEntry> declinedOptional) {}
+    /** V2.1 W1: {@code sessionId} (appended) lets the Web call P1–P6 for this synthetic session. */
     record View(String dataClass, String publicationStatus, String epochAt,
                 String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
                 int totalCount, List<Patient> patients, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
-                List<Completed> completed, String solverStatus, String javaValidation, ProgressView progress) {}
+                List<Completed> completed, String solverStatus, String javaValidation, ProgressView progress,
+                String sessionId) {}
     /**
      * V2.1 U2: the latest scheduling job as it really ran. {@code kind} INITIAL, REPLAN (automatic, after a completion) or
      * CANDIDATE (P5). {@code phase} SUBMITTED (handed to the single solving slot, not yet running), SOLVING, VALIDATING
@@ -208,7 +210,7 @@ final class IntegratedDemoService {
                         .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
                 candidate != null ? candidate.solverStatus() : status == Status.ACTIVE ? applied.solverStatus() : null,
                 candidate != null || status == Status.ACTIVE ? "PASSED" : "CHECK_FAILED".equals(errorCode) ? "FAILED" : null,
-                progressView());
+                progressView(), fixture.sessionId);
     }
 
     /** V2.1 U1: whether a synthetic patient account belongs to this cohort. */

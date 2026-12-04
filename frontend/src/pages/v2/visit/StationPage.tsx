@@ -30,11 +30,12 @@ export function StationPage() {
   const visit = useQuery({queryKey: visitKey(mode, 'visit', visitId, sessionId), enabled: !!visitId && !!selected, queryFn: () => readVisitDetail(repository, visitId, selected!)})
   const taskIds = (visit.data?.tasks ?? []).map(task => task.taskId)
   const executions = useQuery({
-    queryKey: visitKey(mode, 'executions', visitId, ...taskIds), enabled: !!visit.data,
+    // 執行紀錄只有 Demo 草案格式；正式模式的 P4 在三角色工作人員頁查看，這裡不送請求。
+    queryKey: visitKey(mode, 'executions', visitId, ...taskIds), enabled: !!visit.data && mode === 'demo',
     queryFn: async () => (await Promise.all(taskIds.map(taskId => repository.listExecutions(taskId)))).flat(),
   })
-  // 開始／完成以 taskId 為鍵（P2／P3）。正式模式的 guard（stateRev、planVersion）要先讀 P1，Web 開放 P1–P3 時（A2／W1）接上；
-  // 目前正式模式的按鈕停用，Demo 不需要 guard。
+  // 開始／完成以 taskId 為鍵（P2／P3）。正式 Oracle 場次在這個頁面沒有 P1 guard 來源，所以正式模式的按鈕停用；
+  // V2.1 W1 的 P1–P3 操作在三角色工作人員頁（整合展示）。Demo 不需要 guard。
   function send(action: Action): Promise<unknown> {
     switch (action.kind) {
       case 'queue': return repository.queueTask(action.task.taskId, action.offeringId)
@@ -53,7 +54,7 @@ export function StationPage() {
   const stationTasks = current ? current.tasks.filter(task => offeringFor(task)) : []
   const activeOf = (task: Task) => executions.data?.find(item => item.taskId === task.taskId && (item.status === 'QUEUED' || item.status === 'IN_PROGRESS'))
   const arrived = (visits.data ?? []).filter(item => item.status === 'CHECKED_IN')
-  const can = {queue: operable(mode, 'queueTask'), start: operable(mode, 'startTask'), complete: operable(mode, 'completeTask'), abort: operable(mode, 'abortExecution')}
+  const can = {queue: operable(mode, 'queueTask'), start: mode === 'demo', complete: mode === 'demo', abort: operable(mode, 'abortExecution')}
   function lookup(id: string) {setInput(id); setVisitId(id.trim()); act.reset()}
   function run(action: Action) {
     if (act.isPending) return // 防止重複送出
@@ -70,7 +71,7 @@ export function StationPage() {
     {(selected || list.length > 0) && <SessionPicker list={list} selected={selected} select={id => {select(id); setVisitId(''); setInput(''); setCheckpointId('')}} paging={paging}/>}
     {selected && <SessionNotice session={selected}/>}
     {!executable && selected && <p className="v2-visit-error" role="alert">此場次不可執行檢查（DRAFT、未核可或未開場），站點操作已停用。</p>}
-    <PendingNotice keys={['queueTask', 'startTask', 'completeTask', 'abortExecution']}/>
+    <PendingNotice keys={['queueTask', 'startTask', 'completeTask', 'abortExecution']} elsewhere={['startTask', 'completeTask']}/>
     <div className="v2-visit-card">
       <div className="v2-visit-row">
         <label className="v2-visit-field">站點

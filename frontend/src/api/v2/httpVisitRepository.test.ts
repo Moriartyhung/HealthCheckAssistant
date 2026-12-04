@@ -35,7 +35,7 @@ it('reads sessions and ruleset definitions through the existing implemented GET 
   expect((await repo.listOfferings(sessionFixture.sessionId))[0].offeringId).toBe('21')
 })
 
-it('rejects every not-yet-implemented Visit／Task／Execution call without sending a request or faking success', async () => {
+it('rejects every call it has no source for (pending features, or no reader／plan-store client given) without sending a request', async () => {
   const repo = createHttpVisitRepository(...readers())
   const calls: [string, () => Promise<unknown>][] = [
     ['patients', () => repo.listPatients()], ['listVisits', () => repo.listVisits('1')], ['getVisit', () => repo.getVisit('1')], ['listTasks', () => repo.listTasks('1')],
@@ -49,7 +49,9 @@ it('rejects every not-yet-implemented Visit／Task／Execution call without send
     const error = await call().then(() => null, (e: unknown) => e)
     expect(error).toBeInstanceOf(V2ApiError)
     expect((error as V2ApiError).kind).toBe('NOT_AVAILABLE')
-    expect(V2_ENDPOINTS[key as keyof typeof V2_ENDPOINTS].frontendAvailable).toBe(false)
+    // V2.1 W1 opened C02／C04 and P1–P6; the repository still sends nothing without the reader or client that serves them.
+    const endpoint = V2_ENDPOINTS[key as keyof typeof V2_ENDPOINTS]
+    if (!endpoint.backendImplemented) expect(endpoint.frontendAvailable).toBe(false)
   }
   expect(fetchSpy).not.toHaveBeenCalled()
 })
@@ -68,9 +70,9 @@ it('marks only the backend endpoints that really exist as implemented', () => {
 
 it('separates the three endpoint states and keeps every unimplemented feature as pending V2.1 work, never cancelled', () => {
   const byStatus = (status: string) => Object.entries(V2_ENDPOINTS).filter(([, value]) => endpointStatus(value) === status).map(([key]) => key)
-  expect(byStatus('AVAILABLE')).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport'])
-  expect(byStatus('NOT_ENABLED')).toEqual(['listVisits', 'listTasks', 'planState', 'listExecutions', 'planStoreCsrf', 'startTask', 'completeTask',
-    'replan', 'activatePlan'])
+  expect(byStatus('AVAILABLE')).toEqual(['rulesets', 'sessions', 'sessionDetail', 'readiness', 'preparationReport', 'listVisits', 'listTasks',
+    'planState', 'listExecutions', 'planStoreCsrf', 'startTask', 'completeTask', 'replan', 'activatePlan'])
+  expect(byStatus('NOT_ENABLED')).toEqual([])
   const pending = byStatus('NOT_IMPLEMENTED')
   expect(pending.sort()).toEqual(['abortExecution', 'checkIn', 'createVisit', 'finishVisit', 'getVisit', 'patients', 'queueTask'])
   for (const key of pending) expect(V2_ENDPOINTS[key as keyof typeof V2_ENDPOINTS].note).toContain(PENDING_V21)
@@ -90,7 +92,8 @@ it('registers the real P1–P4 paths: task-keyed bodyless commands, no execution
 it('forwards task commands to a plan-store client when one is given', async () => {
   const command = {sessionId: '1', taskId: '2', guard: {stateRev: 3, planVersion: 'v-1'}}
   const result = {sessionId: '1', taskId: '2', outcome: 'APPLIED' as const, revision: 4, actualSec: 10}
-  const planStore = {planState: vi.fn(), taskExecutions: vi.fn(), startTask: vi.fn(async () => result), completeTask: vi.fn(async () => result)}
+  const planStore = {planState: vi.fn(), taskExecutions: vi.fn(), startTask: vi.fn(async () => result), completeTask: vi.fn(async () => result),
+    replan: vi.fn(), activatePlan: vi.fn()}
   const [sessions, rules] = readers()
   const repo = createHttpVisitRepository(sessions, rules, planStore)
   expect(await repo.startTask(command)).toEqual(result)
@@ -126,7 +129,7 @@ it('keeps backend paging metadata, reads later pages and loads a session outside
   expect((missing as V2ApiError).kind).toBe('NOT_FOUND')
 })
 
-it('keeps all Visit and Task reads unavailable without touching session, rules or network readers', async () => {
+it('keeps all Visit and Task reads unavailable without a visit reader, touching no session, rules or network reader', async () => {
   const [sessions, rules] = readers()
   const r = createHttpVisitRepository(sessions, rules)
   for (const call of [() => r.listVisits('1'), () => r.getVisit('1'), () => r.listTasks('1'), () => r.listVisits('1', -1, 101)])
@@ -134,5 +137,20 @@ it('keeps all Visit and Task reads unavailable without touching session, rules o
   expect(sessions.list).not.toHaveBeenCalled()
   expect(sessions.detail).not.toHaveBeenCalled()
   expect(rules.collection).not.toHaveBeenCalled()
+  expect(fetchSpy).not.toHaveBeenCalled()
+})
+
+it('reads C02 visits and C04 tasks through the visit reader when one is given (V2.1 W1)', async () => {
+  const visitPage = {sessionId: '1', rulesetId: '99', versionCode: 'V', items: [], total: 0, page: 0, size: 20}
+  const taskPage = {...visitPage, visitId: '5'}
+  const visits = {visits: vi.fn(async () => visitPage), tasks: vi.fn(async () => taskPage)}
+  const [sessions, rules] = readers()
+  const repo = createHttpVisitRepository(sessions, rules, undefined, visits)
+  expect(await repo.listVisits('1', 0, 20)).toBe(visitPage)
+  expect(await repo.listTasks('5', 1, 10)).toBe(taskPage)
+  expect(visits.visits).toHaveBeenCalledWith('1', 0, 20)
+  expect(visits.tasks).toHaveBeenCalledWith('5', 1, 10)
+  // getVisit (C03) stays pending: no backend, no request.
+  await expect(repo.getVisit('5')).rejects.toMatchObject({kind: 'NOT_AVAILABLE'})
   expect(fetchSpy).not.toHaveBeenCalled()
 })

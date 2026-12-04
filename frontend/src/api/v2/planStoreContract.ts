@@ -27,7 +27,17 @@ export type TaskCommandOutcome = 'APPLIED' | 'REPLAYED'
 export interface TaskCommandResult { sessionId: string; taskId: string; outcome: TaskCommandOutcome; revision: number; actualSec: number }
 /** P2／P3 的樂觀鎖：stateRev 取自最近一次 P1／P4 的 revision；planVersion 為目前計畫版本（可省略）。 */
 export interface TaskCommandGuard { stateRev: number; planVersion: string | null }
-export interface TaskCommand { sessionId: string; taskId: string; guard: TaskCommandGuard | null }
+/**
+ * idempotencyKey：省略時每次送出產生新的鍵；網路中斷後「重送」要沿用上一次的鍵，伺服器才會回 REPLAYED 而不是重複記錄。
+ */
+export interface TaskCommand { sessionId: string; taskId: string; guard: TaskCommandGuard | null; idempotencyKey?: string }
+/** V2.1 A3 P5：伺服器求解並經 Java 驗算的重排候選（未套用、未發布）。 */
+export interface ReplanCandidate {
+  sessionId: string; outcome: 'CANDIDATE_READY'; baseRevision: number; baseVersion: string | null; candidateVersion: string
+  solverStatus: string | null; javaValidation: 'PASSED'; slots: PlanSlot[]
+}
+/** V2.1 A3 P6：套用候選後的新版本與 revision。 */
+export interface PlanActivation { sessionId: string; outcome: 'ACTIVATED'; version: string; parentVersion: string | null; revision: number }
 
 export const PLAN_STORE_FIELDS = {
   planState: ['sessionId', 'revision', 'epochAt', 'active', 'planBasis', 'replanPending', 'completed', 'inProgress'],
@@ -36,6 +46,8 @@ export const PLAN_STORE_FIELDS = {
   execution: ['taskId', 'status', 'planVersion', 'plannedSlot', 'startedSec', 'completedSec'],
   taskExecutions: ['taskId', 'sessionId', 'revision', 'status', 'executions'],
   command: ['sessionId', 'taskId', 'outcome', 'revision', 'actualSec'],
+  replan: ['dataClass', 'publicationStatus', 'sessionId', 'outcome', 'baseRevision', 'baseVersion', 'candidateVersion', 'solverStatus', 'javaValidation', 'slots'],
+  activation: ['dataClass', 'sessionId', 'outcome', 'version', 'parentVersion', 'revision'],
 } as const
 
 // ---------------------------------------------------------------- validation (same patterns as the backend)
@@ -94,4 +106,23 @@ export function parseTaskExecutions(value: unknown, expectedTaskId: string): Tas
 export function parseCommandResult(value: unknown, sessionId: string, taskId: string): TaskCommandResult {
   if (!record(value) || value.sessionId !== sessionId || value.taskId !== taskId || (value.outcome !== 'APPLIED' && value.outcome !== 'REPLAYED')) throw invalidResponse()
   return {sessionId, taskId, outcome: value.outcome, revision: revision(value.revision), actualSec: int(value.actualSec)}
+}
+/** P5：只接受合成、未發布、Java 驗算通過的候選；任何一項不符就拒絕整個回應。 */
+export function parseReplanCandidate(value: unknown, sessionId: string): ReplanCandidate {
+  if (!record(value) || value.dataClass !== 'SYNTHETIC' || value.publicationStatus !== 'NOT_PUBLISHED' || value.sessionId !== sessionId
+    || value.outcome !== 'CANDIDATE_READY' || value.javaValidation !== 'PASSED'
+    || typeof value.candidateVersion !== 'string' || !VERSION.test(value.candidateVersion)
+    || !(value.baseVersion === null || (typeof value.baseVersion === 'string' && VERSION.test(value.baseVersion)))) throw invalidResponse()
+  const slots = list(value.slots, slot)
+  if (new Set(slots.map(item => item.taskId)).size !== slots.length) throw invalidResponse()
+  return {sessionId, outcome: 'CANDIDATE_READY', baseRevision: revision(value.baseRevision), baseVersion: value.baseVersion as string | null,
+    candidateVersion: value.candidateVersion, solverStatus: optional(value.solverStatus), javaValidation: 'PASSED', slots}
+}
+/** P6：套用的版本必須是要求的候選版本。 */
+export function parsePlanActivation(value: unknown, sessionId: string, version: string): PlanActivation {
+  if (!record(value) || value.dataClass !== 'SYNTHETIC' || value.sessionId !== sessionId || value.outcome !== 'ACTIVATED'
+    || value.version !== version) throw invalidResponse()
+  const parentVersion = optional(value.parentVersion)
+  if (parentVersion !== null && !VERSION.test(parentVersion)) throw invalidResponse()
+  return {sessionId, outcome: 'ACTIVATED', version, parentVersion, revision: revision(value.revision)}
 }

@@ -90,8 +90,9 @@ it('disables station commands that are not open in official mode and never calls
   const user = userEvent.setup()
   renderWith(failing({queueTask, startTask, completeTask, abortExecution}), '/w/station?session=DEMO-S2')
   const note = await screen.findByRole('note', {name: '尚未開放的操作'})
-  expect(note.textContent).toContain('開始檢查（P2／D05）：後端已實作，尚未啟用')
-  expect(note.textContent).toContain('完成檢查（P3／D07）：後端已實作，尚未啟用')
+  // V2.1 W1: P2／P3 are open for the Web but operated on the three-role staff page; here they stay disabled and unsent.
+  expect(note.textContent).toContain('開始檢查（P2／D05）：此頁不提供，請在三角色工作人員頁操作')
+  expect(note.textContent).toContain('完成檢查（P3／D07）：此頁不提供，請在三角色工作人員頁操作')
   expect(note.textContent).toContain('排入站點（D04）：尚未實作（V2.1 待完成（未取消））')
   expect(note.textContent).toContain('中止檢查（D08）：尚未實作（V2.1 待完成（未取消））')
   await screen.findByRole('option', {name: /抽血站/})

@@ -13,6 +13,7 @@ import { IntegratedDemoSchedule } from '../integrated/IntegratedDemoSchedule'
 import { useIntegratedRole } from '../integrated/integratedRole'
 import { Pager, usePaged } from '../integrated/integratedPaging'
 import { PlanAlerts, StationLoad, nextByPatient } from '../integrated/IntegratedInsights'
+import { ReplanPanel } from '../integrated/ReplanPanel'
 
 export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: string}) {
   const demo = useIntegratedRole()
@@ -104,6 +105,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
       </Card>
     </>}
     {demo ? <IntegratedDemoSchedule {...demo}/> : <PatientManagement/>}
+    {demo?.planStore && <ReplanPanel view={demo.view} planStore={demo.planStore} refresh={demo.refresh}/>}
     {schedulerAnalysisPath && <section aria-labelledby="admin-advanced-tools">
       <Card>
         <CardHeader><h2 id="admin-advanced-tools" className="text-lg font-semibold">進階工具</h2></CardHeader>

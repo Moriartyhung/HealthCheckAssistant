@@ -93,3 +93,9 @@
 .integrated-progress-result { font-size: var(--text-support); }
 .integrated-progress code { overflow-wrap: anywhere; }
 
+/* V2.1 W1: P2／P3 station queue and the optional write-account fields */
+.planstore-queue li { flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.planstore-actions { display: flex; gap: 8px; }
+.planstore-records { flex-basis: 100%; color: var(--ink-secondary); font-size: var(--text-support); }
+.integrated-writer { border: 1px solid #e3e8dc; border-radius: 10px; padding: 12px 14px; }
+.integrated-writer legend { padding: 0 6px; font-weight: 600; }

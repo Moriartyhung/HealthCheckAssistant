@@ -1,12 +1,13 @@
 /**
  * V2 受檢者作業（正式模式）。
  * - 帳密只存在本頁記憶體，與規則查閱、場次查閱頁不共用；離開、登出或 pagehide 即清除。
- * - 場次與規則定義透過已實作的 GET API 取得；Visit／Task 後端唯讀已實作但 Web 尚未開放，畫面顯示「API 尚未開放」，
- *   不會改用 Demo 資料，也不會假裝送出成功。
+ * - 場次與規則定義透過已實作的 GET API 取得；Visit／Task（C02／C04）自 V2.1 W1 起經後端唯讀 API 取得（需要可信 scope）。
+ * - 報到、排入、開始／完成、中止、結束受檢在這個頁面不可操作，按鈕停用，不會改用 Demo 資料，也不會假裝送出成功。
  */
 import {useEffect, useState} from 'react'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {createHttpVisitRepository} from '../../api/v2/httpVisitRepository'
+import {createV2VisitReader} from '../../api/v2/visitReadApi'
 import {ENDPOINT_STATUS_TEXT, endpointStatus, V2_ENDPOINTS} from '../../api/v2/plannedEndpoints'
 import {createV2Reader, v2LocalEnabled} from '../../api/v2ReadonlyApi'
 import {createV2SessionReader} from '../../api/v2SessionApi'
@@ -26,7 +27,8 @@ export function V2VisitsPage() {
   function login(event: React.FormEvent) {
     event.preventDefault()
     try {
-      const repository = createHttpVisitRepository(createV2SessionReader(username, password), createV2Reader(username, password))
+      const repository = createHttpVisitRepository(createV2SessionReader(username, password), createV2Reader(username, password),
+        undefined, createV2VisitReader(username, password))
       setWorkspace({repository, basePath: '/admin/v2/visits', mode: 'official'})
       setError(null)
     } catch {
