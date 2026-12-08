@@ -75,7 +75,8 @@ function setup() {
     const headers = new Headers(init?.headers)
     const token = headers.get('Authorization')
     const admin = token === bearerFor('ADMIN')
-    expect([bearerFor('ADMIN'), bearerFor('STAFF'), null]).toContain(token)
+    // Every request after the one-click login carries the role's token, the CSRF reads included.
+    expect([bearerFor('ADMIN'), bearerFor('STAFF')]).toContain(token)
     const post = init?.method === 'POST'
     if (post) commands.push({url, headers})
     switch (url) {

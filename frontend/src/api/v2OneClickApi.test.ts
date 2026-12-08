@@ -72,6 +72,8 @@ it('fetches a CSRF token before starting a comparison', async () => {
   const view = await createOneClickClient(session).startComparison()
   expect(view.status).toBe('RUNNING')
   expect(fetchSpy.mock.calls[0][0]).toBe('/api/v2/scheduler-demo/csrf')
+  // 沒帶 token 時後端回 401＋Basic challenge，瀏覽器會跳出原生登入框。
+  expect(fetchSpy.mock.calls[0][1].headers.Authorization).toBe('Bearer tok-admin')
   const [url, init] = fetchSpy.mock.calls[1]
   expect(url).toBe('/api/v2/scheduler-demo/integrated/initial-comparison')
   expect(init.method).toBe('POST')

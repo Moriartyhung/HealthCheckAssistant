@@ -228,7 +228,9 @@ export function createOneClickClient(session: OneClickSession, baseUrl = ''): On
 
   async function write(path: string, extra: Record<string, string> = {}, signal?: AbortSignal): Promise<unknown> {
     assertLocal()
-    const csrf = await sendJson(`${baseUrl}/api/v2/scheduler-demo/csrf`, {method: 'GET', signal, cache: 'no-store'})
+    // CSRF 端點同樣需要登入；沒有 Bearer 時後端回 401＋Basic challenge，瀏覽器會跳出原生登入框。
+    const csrf = await sendJson(`${baseUrl}/api/v2/scheduler-demo/csrf`,
+      {method: 'GET', signal, cache: 'no-store', headers: {Authorization: bearer}})
     if (!record(csrf) || !text(csrf.token)) throw invalid()
     return sendJson(path, {
       method: 'POST', signal, cache: 'no-store',
@@ -272,7 +274,8 @@ export function createBearerIntegratedApi(session: OneClickSession, baseUrl = ''
   }
   const submit = async (path: string, signal: AbortSignal, extra?: HeadersInit) => {
     assertLocal()
-    const csrf = await sendJson(`${base}/csrf`, {method: 'GET', signal, cache: 'no-store'})
+    const csrf = await sendJson(`${base}/csrf`,
+      {method: 'GET', signal, cache: 'no-store', headers: {Authorization: bearerAuthorization(session)}})
     if (!record(csrf) || !text(csrf.token)) throw invalid()
     return sendJson(base + path, {method: 'POST', signal, cache: 'no-store',
       headers: {...headersOf(extra), 'X-HC-SCHEDULER-CSRF': csrf.token}})
