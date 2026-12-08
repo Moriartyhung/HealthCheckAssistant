@@ -51,6 +51,20 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 | Patient App | Android Studio 開 `mobile-app\HealthCheckPatientAndroid`，debug 版啟動後直接進入「我的健檢進度」，位址 `http://10.0.2.2:8080/` | 輸入受檢者代碼後按「登入」 |
 | Staff App | Android Studio 開 `mobile-app\HealthCheckStaffAndroid`，debug 版啟動後直接進入「工作人員工作站」，位址 `http://10.0.2.2:8080/` | 按「登入」，再輸入或掃描站點代碼 |
 
+### 安裝 Android App 到模擬器
+
+`mobile-app\build-debug.ps1` 只建置、不會安裝。模擬器開著時執行：
+
+```powershell
+cd mobile-app
+.\build-debug.ps1
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb install -r .\HealthCheckPatientAndroid\app\build\outputs\apk\debug\app-debug.apk
+& $adb install -r .\HealthCheckStaffAndroid\app\build\outputs\apk\debug\app-debug.apk
+```
+
+如果 App 還出現帳密欄位或「V2 站點 Demo」按鈕，代表裝到的是舊版：關掉 App 後重新安裝，或確認 Android Studio 開啟的是本專案的 `mobile-app\HealthCheckStaffAndroid`／`HealthCheckPatientAndroid`。
+
 ### 一次完整操作
 
 1. 管理者：「健檢排程」→「產生健檢排程」→ 看進度條（已完成策略 n / 5）→ 比較各方案 → 選擇一個 →「套用排程」。

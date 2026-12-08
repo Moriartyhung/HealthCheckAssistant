@@ -101,7 +101,6 @@ private fun ColumnScope.StationPanel(state: StaffIntegratedState, vm: StaffInteg
     val station = state.station
     val g = guidance(station?.status, station?.guidanceAvailable ?: false, station?.errorCode)
     if (station != null) {
-        Text(g.message, style = MaterialTheme.typography.bodySmall)
         friendlyProgress(station.progress)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
     state.success?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
@@ -114,7 +113,8 @@ private fun ColumnScope.StationPanel(state: StaffIntegratedState, vm: StaffInteg
 private fun ColumnScope.PlanStoreList(state: StaffIntegratedState, vm: StaffIntegratedViewModel, station: MobileStation?, g: Guidance) {
     val plan = state.planState
     Text(plan?.let { (if (it.active != null) "依目前的健檢排程作業。" else "健檢排程尚未套用。") +
-        if (it.replanPending) "有檢查進行中，排程調整會在它們完成後進行。" else "" } ?: "正在讀取目前排程…",
+        if (it.replanPending && station?.status != "REPLANNING") "有檢查進行中，排程調整會在它們完成後進行。" else "" }
+        ?: "正在讀取目前排程…",
         style = MaterialTheme.typography.bodySmall)
     state.planError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (station?.status == "REPLANNING") Text("正在調整排程，暫停開始／完成；完成後畫面會自動更新。", fontWeight = FontWeight.Bold)
@@ -129,7 +129,7 @@ private fun ColumnScope.PlanStoreList(state: StaffIntegratedState, vm: StaffInte
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f, fill = false)) {
         if (station != null) item {
             Text("站點作業：${station.station?.name}（已完成 ${station.completedHere} 項）", fontWeight = FontWeight.Bold)
-            if (rows.isEmpty()) Text(if (g.showSchedule) "此站點目前沒有待檢查的安排" else g.message, style = MaterialTheme.typography.bodySmall)
+            if (rows.isEmpty() && g.showSchedule) Text("此站點目前沒有待檢查的安排", style = MaterialTheme.typography.bodySmall)
         }
         items(rows, key = { it.taskId ?: "" }) { row ->
             Card(Modifier.fillMaxWidth()) {
