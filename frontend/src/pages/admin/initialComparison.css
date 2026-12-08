@@ -1,0 +1,40 @@
+/* 初始排程比較：以簡潔的長條與表格為主，不使用漸層或裝飾動畫。 */
+.progress-panel { display: grid; gap: 0.5rem; }
+.progress-title { font-weight: 600; }
+.progress-track { position: relative; height: 0.75rem; overflow: hidden; border-radius: 999px; background: #e5efe9; }
+.progress-fill { height: 100%; width: 0; border-radius: inherit; background: #2f7d5b; transition: width 300ms ease; }
+.progress-track.is-indeterminate .progress-fill { width: 35%; position: absolute; left: -35%; animation: hc-indeterminate 1.4s linear infinite; }
+@keyframes hc-indeterminate { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .progress-track.is-indeterminate .progress-fill { animation: none; left: 0; width: 100%; opacity: 0.5; } }
+
+.benefit-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+.benefit { border: 1px solid #d6e5dc; border-radius: 0.5rem; padding: 0.75rem; }
+.benefit strong { font-size: 1.05rem; }
+
+.strategy-cards { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.strategy-card { border: 1px solid #d6e5dc; border-radius: 0.5rem; padding: 0.75rem; display: grid; gap: 0.5rem; }
+.strategy-card[data-selected] { border-color: #2f7d5b; box-shadow: 0 0 0 2px #2f7d5b33; }
+.strategy-card dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin: 0; }
+.strategy-card dd { margin: 0; text-align: right; }
+.marker { display: inline-block; margin: 0.15rem 0.25rem 0 0; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem; background: #e5efe9; color: #1f5a41; }
+
+.charts { display: grid; gap: 1rem; }
+.bar-chart h3, .timeline h3 { font-size: 0.95rem; margin-bottom: 0.25rem; }
+.bar-row, .timeline-row { display: grid; grid-template-columns: 10rem 1fr 9rem; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+.bar-track, .timeline-track { position: relative; height: 0.9rem; background: #eef4f0; border-radius: 4px; overflow: hidden; }
+.bar-fill, .timeline-fill { height: 100%; background: #7fb59a; }
+.bar-fill[data-baseline] { background: #9aa5a0; }
+.timeline-saved { position: absolute; top: 0; height: 100%; background: #2f7d5b; color: #fff; font-size: 0.7rem; text-align: center; }
+.bar-value { font-variant-numeric: tabular-nums; text-align: right; font-size: 0.85rem; }
+
+.table-wrap { overflow-x: auto; }
+.comparison-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.comparison-table th, .comparison-table td { padding: 0.4rem 0.5rem; border-bottom: 1px solid #e3ece6; text-align: left; }
+.comparison-table tr[data-selected] { background: #f1f8f4; }
+
+.select-strategy { border: 1px solid #2f7d5b; background: #fff; color: #1f5a41; border-radius: 0.375rem; padding: 0.3rem 0.6rem; cursor: pointer; }
+.select-strategy:disabled { border-color: #c9d3cd; color: #8a958f; cursor: not-allowed; }
+.select-strategy[aria-pressed='true'] { background: #2f7d5b; color: #fff; }
+
+.apply-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+.applied-note { font-weight: 600; }

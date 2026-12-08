@@ -11,6 +11,7 @@ import { V2VisitsPage } from './pages/admin/V2VisitsPage'
 import { v2DemoEnabled } from './demo/demoMode'
 import { integratedDemoEnabled, integratedDemoPath } from './config/integratedDemoMode'
 import { v2LocalEnabled } from './api/v2ReadonlyApi'
+import InitialSchedulePage from './pages/admin/InitialSchedulePage'
 const workflowRoles = [
   {path: '/staff', label: '工作人員', detail: '現場檢查作業', icon: ScanLine},
   {path: '/patient', label: '受檢者', detail: '個人健檢進度', icon: UserRound},
@@ -76,6 +77,7 @@ export function App() {
             <Route path={integratedDemoPath + '/patient'} element={<Navigate to="/patient" replace/>}/>
             <Route path={integratedDemoPath + '/*'} element={<Navigate to="/admin" replace/>}/>
           </>}
+          {v2LocalEnabled() && <Route path="/admin/schedule" element={<InitialSchedulePage/>}/>}
           <Route path="/admin/v2" element={<V2ReadonlyPage/>}/>
           <Route path="/admin/v2/sessions" element={<V2SessionsPage/>}/>
           <Route path="/admin/v2/visits/*" element={<V2VisitsPage/>}/>

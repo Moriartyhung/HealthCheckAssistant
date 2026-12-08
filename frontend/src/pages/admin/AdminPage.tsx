@@ -1,3 +1,4 @@
+import { v2LocalEnabled } from '../../api/v2ReadonlyApi'
 
 import { useState } from 'react'
 import { useAdmin } from '../../hooks/queries'
@@ -47,6 +48,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
       <p>{demo ? '查看本場次各合成受檢者的進度，產生並套用本次展示排程。' : '查看受檢者完成狀態，每 5 秒自動更新。'}</p>
     </div>
     <div className="admin-toolbar">
+      {v2LocalEnabled() && <Link className="button-link" to="/admin/schedule">初始排程</Link>}
       <span className="hint" role="status">{isFetching ? '正在同步進度…' : dataUpdatedAt
         ? '上次更新 ' + new Date(dataUpdatedAt).toLocaleTimeString('zh-TW')
         : '等待資料'}</span>

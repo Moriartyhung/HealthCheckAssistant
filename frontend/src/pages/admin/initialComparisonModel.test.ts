@@ -1,0 +1,77 @@
+import {expect, it} from 'vitest'
+import type {ComparisonCandidate, ComparisonMetrics} from '../../api/v2OneClickApi'
+import {
+  barPercentages, baselineRow, buildRows, describeDelta, improvementPercent, markersByStrategy, relativeGain,
+} from './initialComparisonModel'
+
+const metrics = (overrides: Partial<ComparisonMetrics> = {}): ComparisonMetrics => ({
+  makespanSec: 4485, averageWaitingSec: 600, maxWaitingSec: 1800, totalWaitingSec: 9000, tardyVisits: 2,
+  totalTardinessSec: 300, averageVisitDurationSec: 900, totalTravelSec: 200, averageTravelSec: 20,
+  stationUtilizationPercent: 50, ...overrides,
+})
+
+function candidate(strategy: string, version: string | null, measures: ComparisonMetrics | null, saved: number | null = null): ComparisonCandidate {
+  return {
+    candidateVersion: version, assignments: [],
+    result: {
+      strategy, objective: strategy, status: measures ? 'OPTIMAL' : 'SOLVER_ERROR', javaValidation: version ? 'PASSED' : 'NOT_RUN',
+      errorCode: measures ? null : 'SOLVER_EXECUTION_FAILED', inputHash: 'a'.repeat(64), objectiveValue: null, bestBound: null,
+      relativeGap: null, optimalityProven: !!measures, elapsedMs: 1, solverRuntimeSec: null, metrics: measures,
+      makespanSavedSec: saved, improvementPercent: {},
+    },
+  }
+}
+
+it('marks the strategies that are best on each actual metric, and ties share a mark', () => {
+  const rows = buildRows([
+    candidate('GENERAL_DISPATCH', 'C0', metrics({makespanSec: 4485, averageWaitingSec: 600, maxWaitingSec: 1800, tardyVisits: 2})),
+    candidate('MIN_MAKESPAN', 'C1', metrics({makespanSec: 4410, averageWaitingSec: 700, maxWaitingSec: 1500, tardyVisits: 2})),
+    candidate('MIN_TOTAL_WAITING_TIME', 'C2', metrics({makespanSec: 4600, averageWaitingSec: 400, maxWaitingSec: 1500, tardyVisits: 1})),
+  ])
+  const marks = markersByStrategy(rows)
+  // 最長等待 1500 為兩個方案並列，同分者都標記。
+  expect(marks.MIN_MAKESPAN).toEqual(['整體完成最快', '最長等待最短'])
+  expect(marks.MIN_TOTAL_WAITING_TIME).toEqual(expect.arrayContaining(['平均等待最短', '最長等待最短', '逾時最少']))
+  expect(marks.GENERAL_DISPATCH).toBeUndefined()
+})
+
+it('does not mark failed or non-selectable rows', () => {
+  const rows = buildRows([
+    candidate('GENERAL_DISPATCH', 'C0', metrics({makespanSec: 5000})),
+    candidate('MIN_MAKESPAN', null, metrics({makespanSec: 1})),
+  ])
+  expect(markersByStrategy(rows)).toEqual({GENERAL_DISPATCH: ['整體完成最快', '平均等待最短', '最長等待最短', '逾時最少']})
+})
+
+it('returns no markers when nothing can be compared', () => {
+  expect(markersByStrategy(buildRows([candidate('MIN_MAKESPAN', null, null)]))).toEqual({})
+})
+
+it('reports a longer completion time as an increase, not a saving', () => {
+  const base = metrics({makespanSec: 4485})
+  const worse = metrics({makespanSec: 4600})
+  const gain = relativeGain(base, worse)
+  expect(gain?.makespanSec).toBe(-115)
+  expect(describeDelta(gain!.makespanSec)).toBe('增加 1.9 分鐘')
+})
+
+it('does not invent a percentage when the baseline is zero or missing', () => {
+  expect(improvementPercent(0, 10)).toBeNull()
+  expect(improvementPercent(Number.NaN, 10)).toBeNull()
+  expect(relativeGain(null, metrics())).toBeNull()
+})
+
+it('computes a percentage from the same baseline value', () => {
+  expect(improvementPercent(600, 450)).toBeCloseTo(25)
+})
+
+it('finds the baseline row only when it has metrics', () => {
+  const rows = buildRows([candidate('GENERAL_DISPATCH', null, null), candidate('MIN_MAKESPAN', 'C1', metrics())])
+  expect(baselineRow(rows)).toBeUndefined()
+  expect(baselineRow(buildRows([candidate('GENERAL_DISPATCH', 'C0', metrics())]))?.isBaseline).toBe(true)
+})
+
+it('scales bars on one shared maximum and leaves missing values empty', () => {
+  expect(barPercentages([100, 50, null, 0])).toEqual([100, 50, null, 0])
+  expect(barPercentages([null, null])).toEqual([null, null])
+})
