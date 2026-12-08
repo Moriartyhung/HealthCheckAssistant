@@ -11,7 +11,6 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/ca
 import { Badge } from '../../components/ui/badge'
 import { QrScannerInput } from '../../components/QrScanner'
 import { Feedback } from '../../components/Feedback'
-import { AssignmentList } from '../integrated/IntegratedDemoSchedule'
 import { integratedCommandError, useIntegratedRole } from '../integrated/integratedRole'
 import { PlanStoreStation } from '../integrated/PlanStoreStation'
 
@@ -36,26 +35,18 @@ export function StaffPage() {
   const client = useQueryClient()
   const currentVersion = demo?.view.status === 'ACTIVE' ? demo.view.planVersion : null
   const data = demo ? demo.view.patients.find(row => row.patientId === patientId) : patient.data
-  const patientError = demo ? (patientId && !data ? new Error('找不到展示受檢者') : null) : patient.error
-  const stationAssignments = demo && currentVersion
-    ? demo.view.assignments.filter(row => row.stationId === stationId.trim()) : []
+  const patientError = demo ? (patientId && !data ? new Error('找不到這位受檢者，請確認病歷號。') : null) : patient.error
   const result = !demo || (currentVersion && currentVersion === confirmation?.version) ? confirmation?.reply : null
 
   const check = useMutation({
-    mutationFn: ({version, ...request}: {patientId: string; stationId: string; version: string | null}) => {
-      if (!demo) return checkStation(request)
-      if (!version) throw new Error('目前沒有可使用的展示排程。')
-      return demo.api.check(request.patientId, request.stationId, version, AbortSignal.timeout(15_000))
-    },
+    // 整合模式一律使用站點作業的開始／完成；確認碼流程只保留給未啟用整合的系統模式。
+    mutationFn: ({patientId, stationId}: {patientId: string; stationId: string; version: string | null}) =>
+      checkStation({patientId, stationId}),
     onSuccess: (reply, request) => setConfirmation({reply, ...request}),
     onError: () => demo?.refresh(),
   })
   const complete = useMutation({
-    mutationFn: (code: string) => {
-      if (!demo) return completeExam(code)
-      if (!confirmation?.version) throw new Error('請重新確認展示站點。')
-      return demo.api.complete(code, confirmation.patientId, confirmation.stationId, confirmation.version, AbortSignal.timeout(15_000))
-    },
+    mutationFn: (code: string) => completeExam(code),
     onSuccess: async data => {
       setSuccess(data.message)
       setConfirmation(null)
@@ -109,7 +100,7 @@ export function StaffPage() {
             <div className="avatar">{data.patientName.slice(-1)}</div>
             <div><strong>{data.patientName}</strong><p>{data.patientId} · 已完成 {data.completedCount} / {data.totalCount} 項</p></div>
           </div>}
-          <p className="hint">Demo 病歷號：{demo ? demoPatientHint(demo.view.patients.map(person => person.patientId)) : 'P001、P002'}</p>
+          <p className="hint">{demo ? '今日受檢者：' + demoPatientHint(demo.view.patients.map(person => person.patientId)) : '病歷號範例：P001、P002'}</p>
         </CardContent>
       </Card>
       <Card>
@@ -120,25 +111,18 @@ export function StaffPage() {
         <CardContent className="space-y-4">
           <label htmlFor="station-id">站點代碼</label>
           <Input id="station-id" value={stationId} disabled={busy} placeholder="例如 S002"
-            list={demo ? 'integrated-demo-stations' : undefined} onChange={event => selectStation(event.target.value.toUpperCase())}/>
+            list={demo ? 'today-stations' : undefined} onChange={event => selectStation(event.target.value.toUpperCase())}/>
           <QrScannerInput label="站點" disabled={busy} onScan={selectStation}/>
           {demo ? <>
-            <datalist id="integrated-demo-stations">{demo.view.stations.map(station =>
+            <datalist id="today-stations">{demo.view.stations.map(station =>
               <option key={station.id} value={station.id}>{station.name}</option>)}</datalist>
             {station && <p className="station-chip"><MapPin aria-hidden="true"/>{station.name}</p>}
-            {/* V2.1 W1: with the write account, start／complete go through P2／P3 instead of the WS1／WS2 codes. */}
+            {/* V2.2: one sign-in, one flow — start and complete always go through the plan store (P2／P3). */}
             {demo.planStore ? <PlanStoreStation view={demo.view} planStore={demo.planStore} refresh={demo.refresh}
               stationId={stationId.trim()} highlight={patientId}/>
-            : <section aria-label="站點安排" className="station-queue">
-              <div className="flex items-center justify-between gap-3">
-                <h3>站點安排</h3>{stationAssignments.length > 0 && <span className="count-chip">{stationAssignments.length} 筆</span>}
-              </div>
-              {stationAssignments.length ? <AssignmentList assignments={stationAssignments} epochAt={demo.view.epochAt}
-                highlight={patientId}/>
-                : <p className="hint">所選站點目前沒有可顯示的安排。</p>}
-            </section>}
+              : <p className="hint" role="status">正在讀取今日健檢場次…</p>}
           </> : <p className="hint">S001 抽血 · S002 X光 · S003 心電圖<br/>S004 超音波 · S005 醫師總評</p>}
-          {!demo?.planStore && <Button className="w-full" disabled={busy || !data || !patientId || !stationId.trim() || (!!demo && !currentVersion)}
+          {!demo && <Button className="w-full" disabled={busy || !data || !patientId || !stationId.trim()}
             onClick={() => {reset(); check.mutate({patientId, stationId: stationId.trim(), version: currentVersion})}}>
             <ScanLine/>{check.isPending ? '資格判斷中…' : '判斷是否可進行檢查'}
           </Button>}

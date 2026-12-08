@@ -203,6 +203,22 @@ Windows 本機回歸紀錄（2026-11-24）
 
 Java 唯一跳過的是選用的 `SyntheticCpsatBenchmarkTest`。示範命令連續執行兩次，兩份輸出 JSON 的 SHA-256 各自一致。
 
+## V2.2 三端產品整合（目前主要流程）
+
+V2.2 以 V2 作為唯一主要流程，三端改用一鍵登入，不再有 V1／V2 選擇、讀寫兩組帳密或 WS1／WS2 確認碼。
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\tools\Start-IntegratedSchedulingDemo.ps1 -Cohort 100 -WithWeb -OneClick
+```
+
+- 管理者 [http://127.0.0.1:5173/admin](http://127.0.0.1:5173/admin)：按「登入」→「健檢排程」→「產生健檢排程」→ 依進度條等待規則式基準與四種最佳化策略完成 → 比較卡片、長條圖、時間軸與比較表 → 選擇方案 →「套用排程」。
+- 工作人員 [http://127.0.0.1:5173/staff](http://127.0.0.1:5173/staff)：按「登入」→ 選檢查站 →「開始檢查」／「完成檢查」，完成後系統自動進行動態排程調整。
+- 受檢者 [http://127.0.0.1:5173/patient](http://127.0.0.1:5173/patient)：輸入受檢者代碼後按「登入」，完成檢查後會看到「正在為您更新下一站」及「下一站已更新」。
+- Android（debug 版）啟動後直接進入一鍵登入的整合畫面，位址 `http://10.0.2.2:8080/`。
+
+完整說明、指標定義、測試結果與已知限制見 [`docs/V2.2_PRODUCT_INTEGRATION_REPORT.md`](docs/V2.2_PRODUCT_INTEGRATION_REPORT.md)。下方 V2.1 的帳密操作說明保留作為歷史紀錄。
+
 ## 三角色與 Stage 05 動態排程整合展示
 
 需要 Windows、JDK 17、Node.js 與 uv。從 Clone 根目錄執行。完整安裝與測試見 [Claude 交接手冊](docs/HANDOFF_TO_CLAUDE.md)。

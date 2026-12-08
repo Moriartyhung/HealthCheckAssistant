@@ -35,9 +35,9 @@ data class PatientIntegratedState(
 )
 
 /**
- * V2.1 U1: the patient logs in with its own synthetic account and the shared demo password, the same identity as on
- * the Web. Only that visit's read model (`integrated/mobile/me`) is polled; there is no roster to choose from.
- * Credentials stay in this ViewModel's memory and are dropped on logout.
+ * V2.2: the patient signs in with one click using its patient code, the same identity as on the Web. Only that visit's
+ * read model (`integrated/mobile/me`) is polled; there is no roster to choose from and no password. The token stays in
+ * the client's memory and is dropped on logout.
  *
  * V2.1 M2: every login gets a new session number and only replies of the current session reach the state, so a
  * reply for a previous login can never show another patient's data. Failed reads are retried a limited number of
@@ -45,8 +45,8 @@ data class PatientIntegratedState(
  * logs the patient out. A changed plan version raises [PatientIntegratedState.versionNotice].
  */
 class PatientIntegratedViewModel(
-    private val clientFactory: (baseUrl: String, account: String, password: String) -> IntegratedDemoClient =
-        { url, account, password -> IntegratedDemoClient(url, account, password) },
+    private val clientFactory: (baseUrl: String, account: String) -> IntegratedDemoClient =
+        { url, account -> IntegratedDemoClient(url, account) },
     private val intervalMs: Long = 2_000,
     private val retryDelaysMs: List<Long> = listOf(2_000, 4_000, 8_000, 15_000, 30_000),
     private val now: () -> Long = System::currentTimeMillis,
@@ -60,10 +60,10 @@ class PatientIntegratedViewModel(
     /** Automatic retries after the first failed read, before reads stop. */
     val maxRetries: Int get() = retryDelaysMs.size
 
-    fun connect(baseUrl: String, rawAccount: String, password: String) {
+    fun connect(baseUrl: String, rawAccount: String) {
         val account = rawAccount.trim().uppercase()
-        if (!IntegratedDemoClient.patientAccount(account) || password.isEmpty()) {
-            _state.update { it.copy(error = "請輸入受檢者代碼（例如 P001）與展示密碼") }
+        if (!IntegratedDemoClient.patientAccount(account)) {
+            _state.update { it.copy(error = "請輸入受檢者代碼（例如 P001）") }
             return
         }
         val id = ++session
@@ -73,7 +73,8 @@ class PatientIntegratedViewModel(
         _state.value = PatientIntegratedState(busy = true)
         viewModelScope.launch {
             try {
-                val candidate = clientFactory(baseUrl, account, password)
+                val candidate = clientFactory(baseUrl, account)
+                candidate.login()
                 val view = candidate.me()
                 if (id != session) return@launch
                 client = candidate
@@ -147,7 +148,7 @@ class PatientIntegratedViewModel(
             val changed = before != null && view.planVersion != null && view.planVersion != before
             s.copy(
                 view = view, error = null, link = Link.LIVE, failures = 0, failure = null, planNotActive = false,
-                versionNotice = if (changed) "檢查順序已更新，下一站已依新的安排顯示" else s.versionNotice,
+                versionNotice = if (changed && view.nextStationStatus != "FAILED_PLAN_RETAINED") "下一站已更新" else s.versionNotice,
                 lastVersion = view.planVersion ?: before, updatedAt = now(),
             )
         }

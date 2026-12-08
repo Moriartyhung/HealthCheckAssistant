@@ -140,7 +140,7 @@ final class OraclePlanStoreApiService {
             case REPLAYED -> new CommandResponse(sessionId, taskId, Outcome.REPLAYED.name(), result.revision(),
                     recorded(action, sessionId, taskId));
             case KEY_REUSED, ALREADY_STARTED, ALREADY_COMPLETED, NOT_STARTED, STALE_PLAN, NOT_IN_PLAN, INVALID_TIME,
-                 SESSION_NOT_OPEN, VISIT_NOT_ELIGIBLE -> throw failure(result.outcome());
+                 PREREQUISITES_NOT_MET, SESSION_NOT_OPEN, VISIT_NOT_ELIGIBLE -> throw failure(result.outcome());
         };
     }
 
@@ -169,6 +169,7 @@ final class OraclePlanStoreApiService {
             case STALE_PLAN -> new V2ApiException(409, "STALE_PLAN", "排程狀態已變更，請重新查詢");
             case NOT_IN_PLAN -> new V2ApiException(409, "NOT_IN_PLAN", "此檢查不在目前的排程中");
             case INVALID_TIME -> new V2ApiException(422, "INVALID_TIME", "實際時間不合法");
+            case PREREQUISITES_NOT_MET -> new V2ApiException(409, "PREREQUISITES_NOT_MET", "前置檢查尚未完成");
             case SESSION_NOT_OPEN -> new V2ApiException(409, "SESSION_NOT_OPEN", "場次未開放");
             case VISIT_NOT_ELIGIBLE -> new V2ApiException(409, "VISIT_NOT_ELIGIBLE", "受檢者尚未報到或已結束");
             case APPLIED, REPLAYED -> throw new IllegalArgumentException("Not a refusal: " + outcome);

@@ -62,6 +62,7 @@ class IntegratedDemoConcurrentCompletionRealFlowTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired IntegratedDemoService demo;
 
     @TestConfiguration(proxyBeanMethods = false)
     static class RealSolver {
@@ -119,6 +120,8 @@ class IntegratedDemoConcurrentCompletionRealFlowTest {
         assertEquals("PASSED", v2view.path("javaValidation").asText());
         String v2 = v2view.path("planVersion").asText();
         assertNotEquals(v1, v2);
+        assertEquals("NEW_PLAN_ACTIVE", demo.patient("P001").nextStationStatus());
+        assertEquals(v1, demo.patient("P001").previousPlanVersion());
         var afterReplan = planState(session);
         assertEquals(v2, afterReplan.at("/active/version").asText());
         assertEquals(recorded, completedByTask(afterReplan), "the replan keeps the recorded completions as they were");

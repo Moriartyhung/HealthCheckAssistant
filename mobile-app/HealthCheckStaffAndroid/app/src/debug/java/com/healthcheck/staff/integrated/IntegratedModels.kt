@@ -36,14 +36,29 @@ data class MobilePatient(
 data class MobileProgress(
     val kind: String?, val phase: String?, val startedAt: String?, val finishedAt: String?, val elapsedMs: Long = 0,
     val serverTime: String?, val solverStatus: String?, val javaValidation: String?, val outcome: String?,
+    val currentStrategy: String? = null, val completedStrategies: Int? = null, val totalStrategies: Int? = null,
 )
+
+/** The scheduling job in plain words, only while it runs; technical results stay in [progressLines]. */
+fun friendlyProgress(progress: MobileProgress?): String? {
+    if (progress?.phase == null || progress.finishedAt != null) return null
+    val what = when (progress.kind) {
+        "INITIAL", "INITIAL_COMPARISON" -> "產生健檢排程"; else -> "調整排程"
+    }
+    val phase = when (progress.phase) {
+        "SUBMITTED" -> "排隊中"; "PREPARING" -> "準備中"; "SOLVING" -> "計算中"; "VALIDATING" -> "確認結果中"; else -> "處理中"
+    }
+    return "系統正在$what（$phase，已經過 ${elapsedText(progress.elapsedMs)}）"
+}
 
 /** Display lines for [MobileProgress]: the real phase with the server elapsed time, then the result once known. */
 fun progressLines(progress: MobileProgress?): List<String> {
     if (progress?.phase == null) return emptyList()
-    val kind = when (progress.kind) { "INITIAL" -> "初始排程"; "REPLAN" -> "自動重排"; "CANDIDATE" -> "重排候選（P5）"; else -> "排程工作" }
+    val kind = when (progress.kind) {
+        "INITIAL" -> "初始排程"; "INITIAL_COMPARISON" -> "初始排程比較"; "REPLAN" -> "自動重排"; "CANDIDATE" -> "重排候選（P5）"; else -> "排程工作"
+    }
     val phase = when (progress.phase) {
-        "SUBMITTED" -> "已送出"; "SOLVING" -> "求解中"; "VALIDATING" -> "Java 驗算中"; "DONE" -> "完成"; "FAILED" -> "失敗"
+        "SUBMITTED" -> "已送出"; "PREPARING" -> "準備中"; "SOLVING" -> "求解中"; "VALIDATING" -> "Java 驗算中"; "DONE" -> "完成"; "FAILED" -> "失敗"
         else -> progress.phase
     }
     val running = progress.finishedAt == null
@@ -97,12 +112,12 @@ data class Guidance(val showSchedule: Boolean, val message: String)
 
 fun guidance(status: String?, available: Boolean, errorCode: String?, done: Boolean = false): Guidance = when {
     done -> Guidance(false, "所有檢查已完成")
-    status == "ACTIVE" && available -> Guidance(true, "依目前已驗算的排程")
-    status == "REPLANNING" -> Guidance(false, "正在重新排程，暫停下一站指引")
-    status == "REPLAN_FAILED" -> Guidance(false, "重排失敗（${errorCode ?: "未知"}），暫停下一站指引，請等待管理端重試")
-    status == "COMPLETE" -> Guidance(false, "本場次所有檢查已完成")
-    status == "INITIAL_RUNNING" || status == "INITIAL_READY" -> Guidance(false, "管理端正在產生或確認初始排程")
-    else -> Guidance(false, "尚未套用展示排程")
+    status == "ACTIVE" && available -> Guidance(true, "依目前的健檢排程")
+    status == "REPLANNING" -> Guidance(false, "正在調整排程，暫停下一站指引")
+    status == "REPLAN_FAILED" -> Guidance(false, "排程調整失敗（${errorCode ?: "未知"}），暫停下一站指引，請等待管理者重試")
+    status == "COMPLETE" -> Guidance(false, "今日所有檢查已完成")
+    status == "INITIAL_RUNNING" || status == "INITIAL_READY" -> Guidance(false, "管理者正在產生或選擇健檢排程")
+    else -> Guidance(false, "健檢排程尚未套用")
 }
 
 /** Solver labels never call a FEASIBLE plan optimal. */

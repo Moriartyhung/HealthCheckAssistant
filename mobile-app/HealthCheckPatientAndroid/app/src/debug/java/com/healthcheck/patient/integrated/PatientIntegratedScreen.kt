@@ -26,7 +26,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,7 +35,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -53,7 +51,7 @@ fun PatientIntegratedScreen(onBack: () -> Unit) {
     BackHandler { vm.disconnect(); onBack() }
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("我的健檢進度（合成展示 · Debug 限定）") },
+            title = { Text("我的健檢進度") },
             navigationIcon = { TextButton(onClick = { vm.disconnect(); onBack() }) { Text("返回") } },
         )
     }) { padding ->
@@ -61,7 +59,6 @@ fun PatientIntegratedScreen(onBack: () -> Unit) {
             Modifier.padding(padding).padding(16.dp).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("本機合成場次 · SYNTHETIC / NOT_PUBLISHED", style = MaterialTheme.typography.labelMedium)
             if (!state.connected) {
                 LoginForm(state, vm)
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -76,21 +73,15 @@ fun PatientIntegratedScreen(onBack: () -> Unit) {
 private fun LoginForm(state: PatientIntegratedState, vm: PatientIntegratedViewModel) {
     val context = LocalContext.current
     var url by rememberSaveable { mutableStateOf(ApiConfig.getBaseUrl(context)) }
-    var account by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    OutlinedTextField(url, { url = it }, label = { Text("展示服務位址") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    var account by rememberSaveable { mutableStateOf("P001") }
+    Text("受檢者登入", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     OutlinedTextField(account, { account = it }, label = { Text("受檢者代碼（例如 P001）") }, singleLine = true,
-        modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(
-        password, { password = it }, label = { Text("展示密碼") }, singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
-    )
-    Text("模擬器請用 http://10.0.2.2:8080/。帳密只保留在記憶體，離開即清除。", style = MaterialTheme.typography.bodySmall)
-    Button(enabled = !state.busy, modifier = Modifier.fillMaxWidth(), onClick = {
-        vm.connect(url, account, password)
-        password = ""
-    }) { Text(if (state.busy) "登入中…" else "登入") }
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), modifier = Modifier.fillMaxWidth())
+    Button(enabled = !state.busy, modifier = Modifier.fillMaxWidth(), onClick = { vm.connect(url, account) }) {
+        Text(if (state.busy) "登入中…" else "登入")
+    }
+    OutlinedTextField(url, { url = it }, label = { Text("服務位址") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Text("模擬器請用 http://10.0.2.2:8080/。登入狀態只保留在記憶體，離開即清除。", style = MaterialTheme.typography.bodySmall)
 }
 
 private val UPDATED = DateTimeFormatter.ofPattern("HH:mm:ss")
@@ -175,16 +166,27 @@ private fun ConnectionCard(state: PatientIntegratedState, vm: PatientIntegratedV
 
 private fun LazyListScope.visitItems(view: MobilePatient, state: PatientIntegratedState) {
     val status = patientStatus(view)
+    nextStationUpdate(view)?.let { stage ->
+        item {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = toneColor(Tone.WAIT))) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("正在為您更新下一站", fontWeight = FontWeight.Bold)
+                    // Indeterminate: the server reports the stage, not a percentage.
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text("目前狀態：$stage")
+                }
+            }
+        }
+    }
     item {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${view.patientName} · ${view.patientId}", fontWeight = FontWeight.Bold)
-                Text("已完成 ${view.completedCount} / ${view.totalCount} 項")
+                Text("健檢整體完成進度：已完成 ${view.completedCount} / ${view.totalCount} 項")
                 LinearProgressIndicator(
                     progress = { if (view.totalCount == 0) 0f else view.completedCount.toFloat() / view.totalCount },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text("排程版本 ${view.planVersion ?: "尚未套用"}", style = MaterialTheme.typography.bodySmall)
                 updatedText(state.updatedAt)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }
@@ -199,7 +201,9 @@ private fun LazyListScope.visitItems(view: MobilePatient, state: PatientIntegrat
                     Text("${next.examName} · 預計 ${clock(view.epochAt, next.startSec)}–${clock(view.epochAt, next.endSec)}")
                 }
                 status.detail?.let { Text(it) }
-                friendlyProgress(view.progress)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (nextStationUpdate(view) == null) {
+                    friendlyProgress(view.progress)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
             }
         }
     }

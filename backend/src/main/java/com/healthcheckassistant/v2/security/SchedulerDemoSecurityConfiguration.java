@@ -19,6 +19,7 @@ import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
@@ -59,7 +60,8 @@ public class SchedulerDemoSecurityConfiguration {
     @Order(1)
     SecurityFilterChain schedulerDemoChain(HttpSecurity http, AuthenticationManager manager,
                                            SchedulerDemoAccess access, ObjectMapper json, DemoPatientAccounts patients,
-                                           ObjectProvider<DemoPatientDirectory> patientDirectory) throws Exception {
+                                           ObjectProvider<DemoPatientDirectory> patientDirectory,
+                                           SyntheticDemoLogin login) throws Exception {
         // U1: synthetic patient accounts first; any other username falls through to the local demo identity.
         var directory = patientDirectory.getIfAvailable();
         AuthenticationManager authentication = patients.enabled() && directory != null
@@ -76,8 +78,9 @@ public class SchedulerDemoSecurityConfiguration {
                 .authenticationManager(authentication)
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
-                .csrf(config -> config.csrfTokenRepository(csrf))
+                .csrf(config -> config.csrfTokenRepository(csrf).ignoringRequestMatchers(SyntheticDemoLogin::loginPath))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, SyntheticDemoLogin.WEB, SyntheticDemoLogin.MOBILE).permitAll()
                         .requestMatchers(HttpMethod.GET, PATIENT_SELF).hasRole(DemoPatientAccounts.ROLE)
                         .requestMatchers(HttpMethod.GET, BASE_PATH + "/**").access(demoRoles)
                         .requestMatchers(HttpMethod.POST, BASE_PATH + "/**").access(demoRoles)
@@ -101,13 +104,15 @@ public class SchedulerDemoSecurityConfiguration {
                     return;
                 }
                 // CsrfFilter also accepts form parameters by default. Demo commands require the dedicated header.
-                if ("POST".equals(request.getMethod()) && Collections.list(request.getHeaders(CSRF_HEADER)).size() != 1) {
+                if ("POST".equals(request.getMethod()) && !SyntheticDemoLogin.loginPath(request)
+                        && Collections.list(request.getHeaders(CSRF_HEADER)).size() != 1) {
                     forbidden(response, json);
                     return;
                 }
                 chain.doFilter(request, response);
             }
         }, CsrfFilter.class);
+        http.addFilterBefore(login.bearerFilter(), BasicAuthenticationFilter.class);
         return http.build();
     }
 

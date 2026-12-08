@@ -1,6 +1,7 @@
 
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.healthcheckassistant.common.exam.ExamEligibility;
 import com.healthcheckassistant.patient.dto.ExamStatus;
 import com.healthcheckassistant.v2.common.V2ApiException;
@@ -58,7 +59,11 @@ final class IntegratedDemoService {
      * {@code elapsedMs} is computed by the server (finished minus started, or now minus started while running).
      */
     record ProgressView(String kind, String phase, String startedAt, String finishedAt, long elapsedMs, String serverTime,
-                        String solverStatus, String javaValidation, String outcome) {}
+                        String solverStatus, String javaValidation, String outcome, String currentStrategy,
+                        Integer completedStrategies, Integer totalStrategies) {}
+    record InitialOption(String candidateVersion, InitialPlanComparison.Result result, List<Assignment> assignments) {}
+    record ComparisonView(String status, String errorCode, String inputHash, ProgressView progress,
+                          List<InitialOption> candidates) {}
     /** One exam of one visit for the mobile read model. Schedule fields are null unless guidance is available. */
     record MobileExam(String taskId, String examId, String examName, String state, String stationId,
                       String stationName, Integer startSec, Integer endSec, Integer completedSec) {}
@@ -67,7 +72,7 @@ final class IntegratedDemoService {
                          String planVersion, boolean guidanceAvailable, String patientId, String patientName,
                          int completedCount, int totalCount, Assignment next, List<MobileExam> exams,
                          List<ExamEntry> declinedOptional, String solverStatus, String javaValidation,
-                         ProgressView progress) {}
+                         ProgressView progress, String nextStationStatus, String previousPlanVersion) {}
     /** Station-scoped read model for staff: the applied assignments at one station only. */
     record MobileStation(String dataClass, String publicationStatus, String epochAt, String status, String errorCode,
                          String planVersion, boolean guidanceAvailable, Station station, List<Assignment> assignments,
@@ -78,15 +83,19 @@ final class IntegratedDemoService {
                            String sessionId) {}
     private record Plan(String runId, String version, List<Slot> slots, String solverStatus) {
         Plan { slots = List.copyOf(slots); }
+
+        static Plan initial(String runId, String version, JsonNode assignments, String solverStatus) {
+            var slots = new ArrayList<Slot>();
+            assignments.forEach(row -> slots.add(new Slot(row.path("taskId").asText(),
+                    row.path("offeringId").asText(), row.path("startSec").asInt(), row.path("endSec").asInt())));
+            return new Plan(runId, version, slots, solverStatus);
+        }
     }
     private record InitialCandidate(String runId, String version, OfflineStrategyValidator.Verified verified) {
         String solverStatus() { return verified.result().at("/solver/solveStatus").asText(); }
 
         Plan plan() {
-            var slots = new ArrayList<Slot>();
-            verified.result().path("assignments").forEach(row -> slots.add(new Slot(row.path("taskId").asText(),
-                    row.path("offeringId").asText(), row.path("startSec").asInt(), row.path("endSec").asInt())));
-            return new Plan(runId, version, slots, solverStatus());
+            return Plan.initial(runId, version, verified.result().path("assignments"), solverStatus());
         }
     }
     private record Confirmation(String code, String patientId, String stationId, String version, Slot slot) {}
@@ -94,6 +103,7 @@ final class IntegratedDemoService {
 
     private final IntegratedDemoFixture fixture;
     private final SolverAdapter initialSolver;
+    private final InitialPlanComparison initialComparison;
     private final DynamicRouteAnalysis analysis;
     private final SchedulerDemoWorker worker;
     private final Map<String, Completion> completions = new LinkedHashMap<>();
@@ -119,7 +129,12 @@ final class IntegratedDemoService {
     record ActivatedPlan(String sessionId, String version, String parentVersion, long revision) {}
     private Status status = Status.NEW;
     private Plan applied;
+    private String previousPlanVersion;
     private InitialCandidate candidate;
+    private final Map<String, Plan> comparisonPlans = new LinkedHashMap<>();
+    private final List<InitialOption> comparisonOptions = new ArrayList<>();
+    private ProgressView finishedComparisonProgress;
+    private String comparisonStatus = "NOT_REQUESTED";
     private final Map<String, Confirmation> confirmations = new LinkedHashMap<>();
     private String errorCode;
     private long observationRevision;
@@ -157,8 +172,14 @@ final class IntegratedDemoService {
      */
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
                           IntegratedDemoFixture.Cohort size, PlanStore store) {
+        this(initialSolver, analysis, worker, size, store, (input, timeout) -> { throw new SolverAdapter.Unavailable(); });
+    }
+
+    IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
+                          IntegratedDemoFixture.Cohort size, PlanStore store, SolverAdapter dispatch) {
         this.fixture = new IntegratedDemoFixture(size);
         this.initialSolver = initialSolver;
+        this.initialComparison = new InitialPlanComparison(dispatch, initialSolver);
         this.analysis = analysis;
         this.worker = worker;
         this.store = store;
@@ -176,6 +197,7 @@ final class IntegratedDemoService {
             return;
         }
         var plan = state.active();
+        previousPlanVersion = plan.parentVersion();
         for (var slot : plan.slots()) {
             if (!fixture.initial.tasks().containsKey(slot.taskId())) throw new IllegalStateException("Stored plan has an unknown task");
             fixture.station(new Slot(slot.taskId(), slot.offeringId(), slot.startSec(), slot.endSec())); // unknown offering throws
@@ -261,7 +283,18 @@ final class IntegratedDemoService {
         return new MobilePatient("SYNTHETIC", "NOT_PUBLISHED", fixture.timestamp(0), status.name(), errorCode,
                 applied == null ? null : applied.version(), active, visit.patientId(), visit.name(), done,
                 visit.exams().size(), next, exams, visit.declined(), active ? applied.solverStatus() : null,
-                active ? "PASSED" : null, progressView());
+                active ? "PASSED" : null, progressView(), nextStationStatus(), previousPlanVersion);
+    }
+
+    private String nextStationStatus() {
+        if (status == Status.COMPLETE) return "COMPLETE";
+        if (applied == null) return "NO_ACTIVE_PLAN";
+        if (status == Status.REPLAN_FAILED) return "FAILED_PLAN_RETAINED";
+        if (status == Status.REPLANNING) {
+            return job != null && job.phase == Phase.SUBMITTED ? "WAITING_FOR_REPLAN" : "REPLANNING";
+        }
+        if (replanWaiting) return "WAITING_FOR_REPLAN";
+        return previousPlanVersion == null ? "CURRENT_PLAN" : "NEW_PLAN_ACTIVE";
     }
 
     synchronized MobileStation station(String stationId) {
@@ -279,8 +312,8 @@ final class IntegratedDemoService {
 
     // ---------------------------------------------------------------- V2.1 U2: real job progress
 
-    private enum JobKind { INITIAL, REPLAN, CANDIDATE }
-    private enum Phase { SUBMITTED, SOLVING, VALIDATING, DONE, FAILED }
+    private enum JobKind { INITIAL, INITIAL_COMPARISON, REPLAN, CANDIDATE }
+    private enum Phase { SUBMITTED, PREPARING, SOLVING, VALIDATING, DONE, FAILED }
 
     /** The latest job; replaced when a new one starts. Guarded by this instance's lock. */
     private static final class Job {
@@ -292,6 +325,8 @@ final class IntegratedDemoService {
         String solverStatus;
         String javaValidation;
         String outcome;
+        String currentStrategy;
+        int completedStrategies;
 
         Job(long id, JobKind kind, Instant startedAt) { this.id = id; this.kind = kind; this.startedAt = startedAt; }
     }
@@ -333,7 +368,84 @@ final class IntegratedDemoService {
         long elapsed = Math.max(0, Duration.between(job.startedAt, end).toMillis());
         return new ProgressView(job.kind.name(), job.phase.name(), job.startedAt.toString(),
                 job.finishedAt == null ? null : job.finishedAt.toString(), elapsed, now.toString(), job.solverStatus,
-                job.javaValidation, job.outcome);
+                job.javaValidation, job.outcome, job.currentStrategy,
+                job.kind == JobKind.INITIAL_COMPARISON ? job.completedStrategies : null,
+                job.kind == JobKind.INITIAL_COMPARISON ? InitialPlanComparison.STRATEGIES.size() : null);
+    }
+
+    synchronized ComparisonView comparison() {
+        var progress = job != null && job.kind == JobKind.INITIAL_COMPARISON ? progressView() : finishedComparisonProgress;
+        return new ComparisonView(comparisonStatus, "FAILED".equals(comparisonStatus) ? progress.outcome() : null,
+                fixture.initial.evidence().inputHash(), progress, List.copyOf(comparisonOptions));
+    }
+
+    synchronized ComparisonView compareInitial() {
+        if (applied != null || status == Status.INITIAL_RUNNING) throw conflict("PLAN_STATE_CHANGED");
+        long id = jobSeq + 1;
+        worker.start(() -> solveComparison(id));
+        beginJob(JobKind.INITIAL_COMPARISON);
+        candidate = null;
+        comparisonOptions.clear();
+        comparisonPlans.clear();
+        comparisonStatus = "RUNNING";
+        status = Status.INITIAL_RUNNING;
+        errorCode = null;
+        return comparison();
+    }
+
+    private void solveComparison(long id) {
+        String failure = "NO_VALID_CANDIDATE";
+        try {
+            var scenario = fixture.initial;
+            Runnable solving = () -> phase(id, Phase.SOLVING, null);
+            Runnable validating = () -> phase(id, Phase.VALIDATING, null);
+            comparisonPhase(InitialPlanComparison.BASELINE);
+            var baseline = initialComparison.baseline(scenario, initialBudget(), solving, validating);
+            addInitialOption(baseline);
+            for (String strategy : SchedulerDemoService.STRATEGIES) {
+                comparisonPhase(strategy);
+                addInitialOption(initialComparison.strategy(scenario, strategy, baseline.metrics(), initialBudget(), solving, validating));
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            failure = "SOLVER_INTERRUPTED";
+        } catch (RuntimeException unexpected) {
+            failure = "SOLVER_ERROR";
+        } finally {
+            synchronized (this) {
+                boolean ready = job.completedStrategies == InitialPlanComparison.STRATEGIES.size()
+                        && !comparisonPlans.isEmpty();
+                if (!ready) {
+                    comparisonPlans.clear();
+                    comparisonOptions.replaceAll(option -> new InitialOption(null, option.result(), option.assignments()));
+                }
+                comparisonStatus = ready ? "READY" : "FAILED";
+                status = ready ? Status.INITIAL_READY : Status.INITIAL_FAILED;
+                errorCode = ready ? null : failure;
+                job.currentStrategy = null;
+                endJob(id, ready, null, ready ? "PASSED" : null, ready ? "CANDIDATES_READY" : failure);
+                finishedComparisonProgress = progressView();
+                worker.finish();
+            }
+        }
+    }
+
+    private synchronized void comparisonPhase(String strategy) {
+        job.currentStrategy = strategy;
+        job.phase = Phase.PREPARING;
+    }
+
+    private synchronized void addInitialOption(InitialPlanComparison.Result result) {
+        Plan plan = null;
+        if (result.metrics() != null && "PASSED".equals(result.javaValidation()) && result.errorCode() == null) {
+            String run = fixture.initial.input().at("/payload/run/runId").asText();
+            String status = InitialPlanComparison.BASELINE.equals(result.strategy()) ? "FEASIBLE" : result.status();
+            plan = Plan.initial(run, version(), result.slots(), status);
+            comparisonPlans.put(plan.version(), plan);
+        }
+        comparisonOptions.add(new InitialOption(plan == null ? null : plan.version(), result,
+                plan == null ? List.of() : assignments(plan)));
+        job.completedStrategies++;
     }
 
     synchronized View initial() {
@@ -379,8 +491,10 @@ final class IntegratedDemoService {
     }
 
     synchronized View apply(String expected) {
-        if (candidate == null || !candidate.version().equals(expected)) throw conflict("STALE_PLAN");
-        var plan = candidate.plan();
+        if (status != Status.INITIAL_READY || applied != null) throw conflict("STALE_PLAN");
+        var plan = candidate != null && candidate.version().equals(expected) ? candidate.plan()
+                : comparisonPlans.get(expected);
+        if (plan == null) throw conflict("STALE_PLAN");
         try {
             revision = store.activate(scope, stored(plan, applied == null ? null : applied.version()), revision);
         } catch (PlanStore.Stale changed) {
@@ -388,6 +502,8 @@ final class IntegratedDemoService {
         }
         applied = plan;
         candidate = null;
+        comparisonPlans.clear();
+        if ("READY".equals(comparisonStatus)) comparisonStatus = "APPLIED";
         status = Status.ACTIVE;
         return view();
     }
@@ -404,10 +520,7 @@ final class IntegratedDemoService {
         if (!fixture.station(next).id().equals(station)) {
             return new Ws1CheckResponse(false, "此站點不是目前安排的下一站", null, null, remaining, null);
         }
-        var starts = fixture.epoch.plusSeconds(next.startSec()).toLocalTime();
-        String denial = ExamEligibility.denial(ExamStatus.PENDING, fixture.epoch.toLocalTime(),
-                fixture.epoch.plusSeconds(fixture.horizon).toLocalTime(), starts,
-                () -> fixture.prerequisitesMet(next.taskId(), completions));
+        String denial = eligibility(next, next.startSec());
         if (denial != null) return new Ws1CheckResponse(false, denial, null, null, remaining, null);
         var confirmation = confirmations.get(patient);
         if (confirmation == null || !confirmation.version().equals(expectedVersion)) {
@@ -473,6 +586,13 @@ final class IntegratedDemoService {
     private int simulatedStart(Slot slot) {
         return Math.max(Math.max(slot.startSec(), simulatedNowSec),
                 fixture.precedenceFloor(slot.taskId(), true, completions));
+    }
+
+    private String eligibility(Slot slot, int at) {
+        return ExamEligibility.denial(ExamStatus.PENDING, fixture.epoch.toLocalTime(),
+                fixture.epoch.plusSeconds(fixture.horizon).toLocalTime(),
+                fixture.epoch.plusSeconds(at).toLocalTime(),
+                () -> fixture.prerequisitesMet(slot.taskId(), completions));
     }
 
     /**
@@ -543,12 +663,24 @@ final class IntegratedDemoService {
 
     /** P2. Only the visit's next planned task, only while guidance is active; replays are left to the store. */
     synchronized PlanStore.Result apiStart(PlanStore.Start start, long expectedRevision) {
+        if (hasExecutionKey(start.requestKey())) return store.start(scope, start, expectedRevision);
         var refusal = apiGate(start.taskId());
         if (refusal != null) return new PlanStore.Result(refusal, revision);
         // F1: the time is taken on the session clock here, under the lock, so concurrent commands cannot record it
         // out of order. The request key and payload hash are the caller's, so replays still answer REPLAYED.
         var planned = start.slot();
-        int at = simulatedStart(new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec()));
+        var slot = new Slot(planned.taskId(), planned.offeringId(), planned.startSec(), planned.endSec());
+        int at = simulatedStart(slot);
+        if (!completions.containsKey(start.taskId()) && openStart(start.taskId()).isEmpty()
+                && expectedRevision == revision && applied != null && applied.version().equals(start.planVersion())
+                && applied.slots().contains(slot)) {
+            if (!fixture.prerequisitesMet(start.taskId(), completions)) {
+                return new PlanStore.Result(PlanStore.Outcome.PREREQUISITES_NOT_MET, revision);
+            }
+            if (at >= fixture.horizon || !fixture.allowsStart(slot, at) || eligibility(slot, at) != null) {
+                return new PlanStore.Result(PlanStore.Outcome.INVALID_TIME, revision);
+            }
+        }
         var result = store.start(scope, new PlanStore.Start(start.taskId(), planned, at, start.planVersion(),
                 start.requestKey(), start.payloadHash(), start.actor()), expectedRevision);
         if (result.outcome() == PlanStore.Outcome.APPLIED) {
@@ -560,6 +692,7 @@ final class IntegratedDemoService {
 
     /** P3. Same rules as {@link #apiStart}; an accepted completion updates memory exactly like WS2. */
     synchronized PlanStore.Result apiComplete(PlanStore.Completion completion, long expectedRevision) {
+        if (hasExecutionKey(completion.requestKey())) return store.complete(scope, completion, expectedRevision);
         var refusal = apiGate(completion.taskId());
         if (refusal != null) return new PlanStore.Result(refusal, revision);
         // F1: completed on the session clock, after the recorded start; the order of completions does not matter.
@@ -578,6 +711,14 @@ final class IntegratedDemoService {
             recordCompletion(slot, open.orElseThrow(), at, completion.requestKey(), clear ? owner : null);
         }
         return result;
+    }
+
+    /** Let the store resolve original replays and key collisions before evaluating a new execution. */
+    private boolean hasExecutionKey(String key) {
+        var state = store.load(scope);
+        return state.inProgress().stream().anyMatch(start -> start.requestKey().equals(key))
+                || state.completed().stream().anyMatch(done -> done.start().requestKey().equals(key)
+                        || done.completion().requestKey().equals(key));
     }
 
     // ---------------------------------------------------------------- V2.1 A3: P5 replan candidate, P6 activation
@@ -661,6 +802,7 @@ final class IntegratedDemoService {
         }
         String parent = applied.version();
         applied = candidate.plan();
+        previousPlanVersion = parent;
         apiCandidate = null;
         status = Status.ACTIVE;
         errorCode = null;
@@ -728,7 +870,10 @@ final class IntegratedDemoService {
                             failure = "PERSISTENCE_CONFLICT";
                         }
                     }
-                    if (next != null) applied = next;
+                    if (next != null) {
+                        previousPlanVersion = applied.version();
+                        applied = next;
+                    }
                     status = next == null ? Status.REPLAN_FAILED : Status.ACTIVE;
                     errorCode = next == null ? failure : null;
                     endJob(id, next != null, run.next() == null ? null : run.next().solverStatus(),

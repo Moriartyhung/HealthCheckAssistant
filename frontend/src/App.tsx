@@ -17,16 +17,16 @@ const workflowRoles = [
   {path: '/admin', label: '管理後台', detail: '受檢者、排程與進度', icon: ClipboardList},
 ]
 const v2Pages = [
-  {path: '/admin/v2', label: 'V2 規則查閱'},
-  {path: '/admin/v2/sessions', label: 'V2 場次查閱'},
-  {path: '/admin/v2/visits', label: 'V2 登記與站點'},
+  {path: '/admin/v2', label: '規則查閱'},
+  {path: '/admin/v2/sessions', label: '場次查閱'},
+  {path: '/admin/v2/visits', label: '登記與站點'},
 ]
 // V2 Demo：只在 npm run dev:demo 時啟用。正式建置時 import.meta.env.DEV 為 false，Demo 程式不會被打包。
 const DemoV2App = import.meta.env.DEV ? lazy(() => import('./demo/v2/DemoV2App')) : null
 const IntegratedDemoWorkspace = import.meta.env.DEV ? lazy(() => import('./pages/integrated/IntegratedDemoWorkspace')) : null
 const IntegratedPatientPage = import.meta.env.DEV ? lazy(() => import('./pages/integrated/IntegratedPatientPage')) : null
 const SchedulerDemoPage = import.meta.env.DEV ? lazy(() => import('./pages/admin/V2SchedulerDemoPage')) : null
-const schedulerPage = {path: '/admin/v2/scheduler-demo', label: '排程演算法分析'}
+const schedulerPage = {path: '/admin/v2/scheduler-demo', label: '排程成效分析（進階）'}
 export function App() {
   const location = useLocation()
   const demoEnabled = v2DemoEnabled() && DemoV2App !== null
@@ -38,10 +38,8 @@ export function App() {
       || (item.path === '/admin/v2/visits' && location.pathname.startsWith(item.path + '/')))
   const breadcrumb = onDemo ? 'V2 Demo' : page?.label ?? '首頁'
   // V2.1 U1: in the integrated demo the patient page is outside the staff/admin workspace and has its own login.
-  const staffRoutes = <>
-    <Route path="/staff" element={<StaffPage/>}/>
-    <Route path="/admin" element={<AdminPage schedulerAnalysisPath={schedulerEnabled ? schedulerPage.path : undefined}/>}/>
-  </>
+  const staffRoute = <Route path="/staff" element={<StaffPage/>}/>
+  const adminRoute = <Route path="/admin" element={<AdminPage schedulerAnalysisPath={schedulerEnabled ? schedulerPage.path : undefined}/>}/>
   const patientRoute = integratedEnabled && IntegratedPatientPage
     ? <Route path="/patient" element={<Suspense fallback={<p role="status">正在載入受檢者頁面…</p>}><IntegratedPatientPage/></Suspense>}/>
     : <Route path="/patient" element={<PatientPage/>}/>
@@ -66,10 +64,15 @@ export function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/staff" replace/>}/>
           {integratedEnabled && IntegratedDemoWorkspace
-            ? <Route element={<Suspense fallback={<p role="status">正在載入三角色排程展示…</p>}><IntegratedDemoWorkspace/></Suspense>}>
-              {staffRoutes}
-            </Route>
-            : staffRoutes}
+            ? <>
+              <Route element={<Suspense key="STAFF" fallback={<p role="status">正在載入工作人員工作站…</p>}><IntegratedDemoWorkspace key="STAFF" role="STAFF"/></Suspense>}>
+                {staffRoute}
+              </Route>
+              <Route element={<Suspense key="ADMIN" fallback={<p role="status">正在載入健檢管理系統…</p>}><IntegratedDemoWorkspace key="ADMIN" role="ADMIN"/></Suspense>}>
+                {adminRoute}
+              </Route>
+            </>
+            : <>{staffRoute}{adminRoute}</>}
           {patientRoute}
           {integratedEnabled && <>
             <Route path={integratedDemoPath + '/staff'} element={<Navigate to="/staff" replace/>}/>

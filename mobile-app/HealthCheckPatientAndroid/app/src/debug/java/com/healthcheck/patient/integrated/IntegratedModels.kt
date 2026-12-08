@@ -25,6 +25,11 @@ data class MobilePatient(
     val patientId: String?, val patientName: String?, val completedCount: Int = 0, val totalCount: Int = 0,
     val next: MobileAssignment?, val exams: List<MobileExam>?, val declinedOptional: List<MobileExamRef>?,
     val solverStatus: String?, val javaValidation: String?, val progress: MobileProgress? = null,
+    /** V2.2: what the next-station guidance is waiting for (NO_ACTIVE_PLAN, CURRENT_PLAN, WAITING_FOR_REPLAN, REPLANNING,
+     *  NEW_PLAN_ACTIVE, FAILED_PLAN_RETAINED, COMPLETE); null on older servers. */
+    val nextStationStatus: String? = null,
+    /** V2.2: parent of the stored version after a replan. */
+    val previousPlanVersion: String? = null,
 ) {
     fun synthetic() = dataClass == "SYNTHETIC" && publicationStatus == "NOT_PUBLISHED"
 }
@@ -36,6 +41,7 @@ data class MobilePatient(
 data class MobileProgress(
     val kind: String?, val phase: String?, val startedAt: String?, val finishedAt: String?, val elapsedMs: Long = 0,
     val serverTime: String?, val solverStatus: String?, val javaValidation: String?, val outcome: String?,
+    val currentStrategy: String? = null, val completedStrategies: Int? = null, val totalStrategies: Int? = null,
 )
 
 /** Display lines for [MobileProgress]: the real phase with the server elapsed time, then the result once known. */

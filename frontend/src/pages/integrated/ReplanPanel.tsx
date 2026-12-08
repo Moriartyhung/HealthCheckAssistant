@@ -55,26 +55,26 @@ export function ReplanPanel({view, planStore, refresh}: {
   const stale = !!candidate && !!state && (state.revision !== candidate.baseRevision || (state.active?.version ?? null) !== candidate.baseVersion)
   const changes = candidate ? changedSlots(view, planStore, candidate) : []
 
-  return <Card role="region" aria-label="動態重排（P5／P6）"><CardHeader><CardTitle>動態重排（P5／P6）</CardTitle>
-    <p className="hint">由伺服器依目前完成紀錄重新求解並經 Java 驗算，產生候選後由管理者決定是否套用。求解或驗算失敗時，原有排程維持不變。</p>
+  return <Card role="region" aria-label="動態排程調整"><CardHeader><CardTitle>動態排程調整</CardTitle>
+    <p className="hint">每次檢查完成後，系統會自動調整後續排程。如需手動調整，可依目前的完成紀錄重新規劃，
+      確認變更內容後再套用；重新規劃失敗時，原排程維持不變。</p>
   </CardHeader><CardContent className="space-y-3">
-    <p className="hint">目前排程版本 {state?.active?.version ?? view.planVersion ?? '尚未套用'} · revision {state?.revision ?? '讀取中'}</p>
+    {!state && <p className="hint">正在讀取目前排程…</p>}
     <Feedback error={planStore.stateError}/>
-    <Button disabled={!canPropose} onClick={() => propose.mutate()}><RefreshCcw/>{propose.isPending ? '求解與驗算中…（進度見上方）' : '產生重排候選'}</Button>
-    {!busy && view.status !== 'ACTIVE' && view.status !== 'REPLAN_FAILED' && <p className="hint">排程套用後（或重排失敗待重試時）才能產生候選。</p>}
+    <Button disabled={!canPropose} onClick={() => propose.mutate()}><RefreshCcw/>{propose.isPending ? '重新規劃中…（進度見上方）' : '重新規劃排程'}</Button>
+    {!busy && view.status !== 'ACTIVE' && view.status !== 'REPLAN_FAILED' && <p className="hint">套用健檢排程後（或排程調整失敗待重試時）才能重新規劃。</p>}
     <Feedback error={planStoreCommandError(propose.error)}/>
-    {candidate && <div className="space-y-2" aria-label="重排候選">
-      <p><strong>候選 {candidate.candidateVersion}</strong>（以版本 {candidate.baseVersion ?? '—'}、revision {candidate.baseRevision} 為基礎）</p>
-      <p>Solver {solverLabel(candidate.solverStatus)} · Java 驗算 {candidate.javaValidation} · 尚未套用、未發布</p>
-      <p>{candidate.slots.length} 個時段，其中 {changes.length} 項與目前排程不同。</p>
+    {candidate && <div className="space-y-2" aria-label="重新規劃結果">
+      <p><strong>新的排程已規劃完成</strong>（{solverLabel(candidate.solverStatus)}，可行性檢查{candidate.javaValidation === 'PASSED' ? '通過' : '未通過'}），尚未套用。</p>
+      <p>共 {candidate.slots.length} 個時段，其中 {changes.length} 項與目前排程不同。</p>
       {changes.length > 0 && <ul className="hint">{changes.slice(0, 8).map(change =>
         <li key={change.taskId}>{change.patientId} {change.examName}：{change.before} → {change.after}</li>)}
         {changes.length > 8 && <li>…另有 {changes.length - 8} 項</li>}</ul>}
-      {stale && <p role="alert" className="text-destructive">候選產生後排程已變更（有人開始或完成檢查），套用會被拒絕，請重新產生。</p>}
-      <Button disabled={busy || stale} onClick={() => activate.mutate()}><CheckCircle2/>{activate.isPending ? '套用中…' : '套用此候選'}</Button>
+      {stale && <p role="alert" className="text-destructive">規劃完成後現場已有新的開始或完成紀錄，這份規劃已過期，請重新規劃。</p>}
+      <Button disabled={busy || stale} onClick={() => activate.mutate()}><CheckCircle2/>{activate.isPending ? '套用中…' : '套用排程'}</Button>
     </div>}
     <Feedback error={planStoreCommandError(activate.error)}/>
     {applied && <div className="feedback success" role="status"><CheckCircle2/>
-      <span>已套用版本 {applied.version}（前一版 {applied.parentVersion ?? '—'}）· revision {applied.revision}。三端畫面會在下次更新時換成新版本。</span></div>}
+      <span>新的排程已套用，工作人員與受檢者畫面會自動更新。</span></div>}
   </CardContent></Card>
 }

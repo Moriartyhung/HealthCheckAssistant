@@ -85,7 +85,7 @@ public class PlanStoreWriteSecurityConfiguration {
     @Bean @Order(1)
     SecurityFilterChain planStoreWriteChain(HttpSecurity http, PlanStoreWriteIdentity writer, PasswordEncoder v2PasswordEncoder,
                                             V2LocalIdentitySource.Identity v2LocalIdentity, ObjectMapper json,
-                                            Environment env) throws Exception {
+                                            Environment env, SyntheticDemoLogin login) throws Exception {
         var users = new ArrayList<UserDetails>(List.of(writer.user()));
         if (v2LocalIdentity.enabled()) users.add(v2LocalIdentity.user());
         var provider = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(users));
@@ -120,6 +120,7 @@ public class PlanStoreWriteSecurityConfiguration {
                 chain.doFilter(req, res);
             }
         }, BasicAuthenticationFilter.class);
+        http.addFilterBefore(login.bearerFilter(), BasicAuthenticationFilter.class);
         return http.build();
     }
 

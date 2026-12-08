@@ -1,0 +1,81 @@
+package com.healthcheckassistant.v2.scheduling.demo;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import com.healthcheckassistant.v2.common.V2ApiException;
+import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
+import com.healthcheckassistant.v2.scheduling.persistence.InMemoryPlanStore;
+
+import java.nio.file.Path;
+import java.time.Duration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class V22InitialComparisonTest {
+    @Test
+    void comparesOnlyCurrentStrategiesWithTheDispatchBaseline() {
+        assertThat(InitialPlanComparison.STRATEGIES).containsExactly("GENERAL_DISPATCH",
+                "MIN_TOTAL_WAITING_TIME", "MIN_MAKESPAN", "MIN_MAX_WAITING_TIME", "MIN_TOTAL_TARDINESS");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = IntegratedDemoFixture.Cohort.class, names = {"COHORT_10", "SCALE_100"})
+    @EnabledIfSystemProperty(named = "scheduler.dynamic.python", matches = ".+")
+    void validatesRealCandidatesThenAppliesOnlyTheSelectedVersion(IntegratedDemoFixture.Cohort size)
+            throws Exception {
+        var limits = SchedulerDemoConfiguration.INTEGRATED_LIMITS;
+        String python = System.getProperty("scheduler.dynamic.python");
+        String scripts = Path.of("../scheduler-offline").toAbsolutePath().normalize().toString();
+        try (var worker = new SchedulerDemoWorker()) {
+            var store = new InMemoryPlanStore();
+            var service = new IntegratedDemoService(
+                    SchedulerDemoConfiguration.adapter("strategy.py", python, scripts, null, limits),
+                    new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter("dynamic_analysis.py", python, scripts,
+                            null, limits)), worker, size, store,
+                    SchedulerDemoConfiguration.adapter("baseline_dispatch.py", python, scripts, null, limits));
+            var submitted = service.compareInitial();
+            assertThat(submitted.progress().phase()).isEqualTo("SUBMITTED");
+            assertThat(submitted.progress().totalStrategies()).isEqualTo(5);
+            assertThat(service.storedState().active()).isNull();
+            assertThatThrownBy(() -> service.apply("NOT-READY")).isInstanceOf(V2ApiException.class);
+
+            var result = service.comparison();
+            long deadline = System.nanoTime() + Duration.ofMinutes(7).toNanos();
+            while ("RUNNING".equals(result.status()) && System.nanoTime() < deadline) {
+                Thread.sleep(100);
+                result = service.comparison();
+            }
+            assertThat(result.status()).as("%s candidates: %s", size,
+                    result.candidates().stream().map(row -> row.result().strategy() + "=" + row.result().status()
+                            + "/" + row.result().errorCode()).toList()).isEqualTo("READY");
+            assertThat(result.progress().phase()).isEqualTo("DONE");
+            assertThat(result.progress().completedStrategies()).isEqualTo(5);
+            assertThat(result.candidates()).hasSize(5).allSatisfy(row ->
+                    assertThat(row.result().inputHash()).isEqualTo(service.comparison().inputHash()));
+            assertThat(service.storedState().active()).isNull();
+            var baseline = result.candidates().get(0);
+            assertThat(baseline.candidateVersion()).isNotBlank();
+            assertThat(baseline.result().metrics().makespanSec()).isPositive();
+            var optimized = result.candidates().stream().skip(1).filter(row -> row.candidateVersion() != null)
+                    .findFirst().orElseThrow();
+            assertThat(optimized.result().javaValidation()).isEqualTo("PASSED");
+            assertThat(optimized.result().status()).isIn("FEASIBLE", "OPTIMAL");
+            assertThat(optimized.result().makespanSavedSec()).isEqualTo(
+                    baseline.result().metrics().makespanSec() - optimized.result().metrics().makespanSec());
+            assertThat(optimized.result().improvementPercent()).containsKey("makespanSec");
+
+            var view = service.apply(optimized.candidateVersion());
+            assertThat(view.planVersion()).isEqualTo(optimized.candidateVersion());
+            assertThat(view.assignments()).isEqualTo(optimized.assignments());
+            assertThat(service.patient("P001").nextStationStatus()).isEqualTo("CURRENT_PLAN");
+            assertThat(service.patient("P001").planVersion()).isEqualTo(view.planVersion());
+            assertThat(service.station(view.assignments().get(0).stationId()).planVersion()).isEqualTo(view.planVersion());
+            assertThatThrownBy(() -> service.apply(baseline.candidateVersion())).isInstanceOf(V2ApiException.class);
+            assertThat(service.storedState().active().version()).isEqualTo(view.planVersion());
+        }
+    }
+}

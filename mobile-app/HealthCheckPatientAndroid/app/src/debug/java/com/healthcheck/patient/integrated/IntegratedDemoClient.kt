@@ -6,9 +6,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Cookie
 import okhttp3.CookieJar
-import okhttp3.Credentials
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -16,62 +16,69 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * Debug-only client for the local 100-visit synthetic scheduling demo (SYNTHETIC / NOT_PUBLISHED).
+ * Debug-only client for the local synthetic scheduling session.
  *
- * V2.1 U1: the patient logs in with its own synthetic account (P001…) and the shared demo password and reads only
- * `GET integrated/mobile/me`; the server picks the visit from the login. There is no roster and no visit id to pass.
+ * V2.2: one-click login. The patient code is sent once to `integrated/mobile/login` (role PATIENT); the server binds the
+ * returned Bearer token to that patient, and `integrated/mobile/me` only ever returns that patient's visit. There is no
+ * password. A 401 (expired token or restarted service) logs in again once and repeats the read.
  *
- * It uses the same local Basic login, roles, loopback rule and CSRF token as the Web demo, sends the fixed
- * Android client header and never an Origin. Credentials and the CSRF cookie live only in memory, and no
- * HTTP logging interceptor is installed so the Authorization header never reaches logcat.
+ * Every request sends the fixed Android client header and never an Origin. The token lives only in memory, and no HTTP
+ * logging interceptor is installed so the Authorization header never reaches logcat.
  */
 class IntegratedDemoClient(
     baseUrl: String,
     account: String,
-    password: String,
     transport: OkHttpClient = DEFAULT_TRANSPORT,
 ) {
     private val base: HttpUrl = baseUrl.toHttpUrl()
-    private val account = account
-    private val authorization = Credentials.basic(account, password, Charsets.UTF_8)
+    private val account = account.also { if (!patientAccount(it)) throw IntegratedDemoException(0, "INVALID_INPUT") }
     private val http = transport.newBuilder().cookieJar(MemoryCookieJar()).build()
+
+    @Volatile
+    private var token: String? = null
+
+    /** One-click login for this patient; replaces any previous token. */
+    suspend fun login() {
+        val body = GSON.toJson(mapOf("role" to "PATIENT", "patientId" to account))
+            .toRequestBody("application/json".toMediaType())
+        val request = Request.Builder()
+            .url(base.resolve("api/v2/scheduler-demo/integrated/mobile/login") ?: throw IntegratedDemoException(0, "INVALID_INPUT"))
+            .header(CLIENT_HEADER, CLIENT_VALUE)
+            .header(LOGIN_HEADER, LOGIN_VALUE)
+            .header("Accept", "application/json")
+            .post(body)
+            .build()
+        val reply = execute(request, LoginReply::class.java)
+        if (reply.tokenType != "Bearer" || reply.accessToken.isNullOrBlank() || reply.role != "PATIENT" || reply.subject != account) {
+            throw IntegratedDemoException(0, "INVALID_RESPONSE")
+        }
+        token = reply.accessToken
+    }
 
     /** The logged-in patient's own visit; a response for any other patient is refused. */
     suspend fun me(): MobilePatient {
-        val view = get("integrated/mobile/me", MobilePatient::class.java)
+        val view = authorized { get("integrated/mobile/me", MobilePatient::class.java) }
         if (!view.synthetic() || view.patientId != account) throw IntegratedDemoException(0, "INVALID_RESPONSE")
         return view
     }
 
-    suspend fun station(stationId: String): MobileStation {
-        val view = get("integrated/mobile/stations/${checkedId(stationId)}", MobileStation::class.java)
-        if (!view.synthetic() || view.station?.id != stationId) throw IntegratedDemoException(0, "INVALID_RESPONSE")
-        return view
+    private suspend fun <T> authorized(read: suspend () -> T): T {
+        if (token == null) login()
+        return try {
+            read()
+        } catch (e: IntegratedDemoException) {
+            if (e.status != 401) throw e
+            token = null
+            login()
+            read()
+        }
     }
-
-    suspend fun check(patientId: String, stationId: String, planVersion: String): CheckReply =
-        post("integrated/mobile/ws1", CheckReply::class.java, mapOf(
-            "X-HC-Demo-Patient" to checkedId(patientId), "X-HC-Demo-Station" to checkedId(stationId),
-            "X-HC-Demo-Plan-Version" to checkedId(planVersion)))
-
-    suspend fun complete(code: String, patientId: String, stationId: String, planVersion: String): CompleteReply =
-        post("integrated/mobile/ws2", CompleteReply::class.java, mapOf(
-            "X-HC-Demo-Code" to checkedId(code), "X-HC-Demo-Patient" to checkedId(patientId),
-            "X-HC-Demo-Station" to checkedId(stationId), "X-HC-Demo-Plan-Version" to checkedId(planVersion)))
 
     private suspend fun <T> get(path: String, type: Class<T>): T = execute(request(path).get().build(), type)
 
-    private suspend fun <T> post(path: String, type: Class<T>, headers: Map<String, String>): T {
-        val token = execute(request("csrf").get().build(), CsrfToken::class.java).token
-            ?.takeIf { it.isNotBlank() } ?: throw IntegratedDemoException(0, "INVALID_RESPONSE")
-        val builder = request(path).header("X-HC-SCHEDULER-CSRF", token).post(ByteArray(0).toRequestBody(null))
-        headers.forEach { (name, value) -> builder.header(name, value) }
-        return execute(builder.build(), type)
-    }
-
     private fun request(path: String) = Request.Builder()
         .url(base.resolve("api/v2/scheduler-demo/$path") ?: throw IntegratedDemoException(0, "INVALID_INPUT"))
-        .header("Authorization", authorization)
+        .header("Authorization", "Bearer " + (token ?: throw IntegratedDemoException(401, "UNAUTHENTICATED")))
         .header(CLIENT_HEADER, CLIENT_VALUE)
         .header("Accept", "application/json")
 
@@ -100,6 +107,8 @@ class IntegratedDemoClient(
     companion object {
         const val CLIENT_HEADER = "X-HC-Demo-Client"
         const val CLIENT_VALUE = "android-synthetic"
+        const val LOGIN_HEADER = "X-HC-Demo-Login"
+        const val LOGIN_VALUE = "synthetic"
         private val ID = Regex("[A-Za-z0-9-]{1,96}")
         private val CODE = Regex("[A-Z0-9_]{1,64}")
         private val GSON = Gson()
@@ -110,15 +119,15 @@ class IntegratedDemoClient(
 
         fun validId(value: String): Boolean = ID.matches(value)
 
-        /** Synthetic patient account names, exactly as the server accepts them. */
+        /** Patient codes, exactly as the server accepts them. */
         fun patientAccount(value: String): Boolean = PATIENT.matches(value)
-
-        private fun checkedId(value: String): String =
-            value.takeIf(::validId) ?: throw IntegratedDemoException(0, "INVALID_INPUT")
     }
 }
 
-/** Holds the CSRF cookie for this connection only; nothing is written to disk. */
+/** One-click login reply; only the token is kept, in memory. */
+data class LoginReply(val tokenType: String?, val accessToken: String?, val expiresAt: String?, val role: String?, val subject: String?)
+
+/** Holds any cookie for this connection only; nothing is written to disk. */
 private class MemoryCookieJar : CookieJar {
     private val cookies = mutableListOf<Cookie>()
 
@@ -135,20 +144,16 @@ class IntegratedDemoException(val status: Int, val code: String?) : Exception(co
     /** User-facing text; backend messages are not shown verbatim. */
     val text: String
         get() = when {
-            code == "OFFLINE" -> "無法連線到本機展示服務，請確認後端已啟動（模擬器使用 http://10.0.2.2:8080/）"
-            code == "INVALID_RESPONSE" -> "展示服務回應格式不符，已停止顯示"
-            code == "INVALID_INPUT" -> "代碼格式不正確"
-            status == 401 -> "受檢者代碼或展示密碼錯誤"
-            status == 403 -> "拒絕存取：請以受檢者帳號登入本機合成展示"
-            status == 503 -> "本機排程展示尚未啟用"
-            code == "PATIENT_NOT_FOUND" -> "找不到此合成受檢者"
-            code == "STATION_NOT_FOUND" -> "找不到此展示站點"
-            code == "STALE_PLAN" -> "排程版本已更新，請重新查詢後再操作"
-            code == "PLAN_NOT_ACTIVE" -> "排程正在重排或尚未套用，暫停操作"
-            code == "CODE_ALREADY_USED" -> "確認碼已使用，請勿重複送出"
-            code == "CONFIRMATION_MISMATCH" -> "確認碼不屬於目前的受檢者或站點"
+            code == "OFFLINE" -> "無法連線到健檢服務，請確認服務已啟動（模擬器使用 http://10.0.2.2:8080/）"
+            code == "INVALID_RESPONSE" -> "服務傳回無法辨識的資料，已停止顯示"
+            code == "INVALID_INPUT" -> "受檢者代碼格式不正確（例如 P001）"
+            code == "PATIENT_NOT_FOUND" -> "找不到這位受檢者，請確認代碼"
+            status == 404 && code == "FEATURE_DISABLED" -> "一鍵登入尚未啟用，請以一鍵登入模式啟動服務"
+            status == 401 -> "登入已逾時，請重新登入"
+            status == 403 -> "此裝置無法存取，請確認連線位址"
+            status == 503 -> "健檢服務尚未啟用"
             status == 404 -> "找不到資料"
-            status == 409 -> "展示狀態已變更，請重新查詢"
-            else -> "展示服務暫時無法使用（HTTP $status）"
+            status == 409 -> "排程狀態已變更，請稍候"
+            else -> "健檢服務暫時無法使用（HTTP $status）"
         }
 }

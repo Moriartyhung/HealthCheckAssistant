@@ -1,126 +1,133 @@
-
-import {useEffect, useState} from 'react'
-import type {FormEvent} from 'react'
+import {useEffect, useMemo, useState} from 'react'
 import {QueryClient, QueryClientProvider, useQuery} from '@tanstack/react-query'
 import {Outlet} from 'react-router-dom'
-import {createSchedulerDemoApi} from '../../api/v2SchedulerDemoApi'
-import {createPlanStoreClient, type PlanStoreClient} from '../../api/v2/planStoreApi'
-import type {IntegratedDemoApi, IntegratedDemoStatus} from '../../api/v2SchedulerIntegratedDemoApi'
+import {createPlanStoreClientWithAuthorization} from '../../api/v2/planStoreApi'
+import type {IntegratedDemoStatus} from '../../api/v2SchedulerIntegratedDemoApi'
+import {
+  bearerAuthorization, createBearerIntegratedApi, createOneClickClient, oneClickLogin, sessionExpired, type OneClickSession,
+} from '../../api/v2OneClickApi'
+import {storedSession, storeSession} from '../../api/oneClickSessions'
 import type {IntegratedPlanStore, IntegratedRoleContext} from './integratedRole'
 import {Feedback} from '../../components/Feedback'
 import {Button} from '../../components/ui/button'
 import {Card, CardContent} from '../../components/ui/card'
-import {Input} from '../../components/ui/input'
 import {SchedulingProgress} from './SchedulingProgress'
 import './integratedDemo.css'
+
+type WorkspaceRole = 'ADMIN' | 'STAFF'
 
 const statusTone: Record<IntegratedDemoStatus, 'idle' | 'busy' | 'ok' | 'error'> = {
   NEW:'idle', INITIAL_RUNNING:'busy', INITIAL_FAILED:'error', INITIAL_READY:'idle',
   ACTIVE:'ok', REPLANNING:'busy', REPLAN_FAILED:'error', COMPLETE:'ok',
 }
 
-const statusLabel: Record<IntegratedDemoStatus, string> = {
-  NEW:'待產生初始排程',
-  INITIAL_RUNNING:'正在產生初始排程',
-  INITIAL_FAILED:'初始排程失敗',
-  INITIAL_READY:'初始排程已驗算，等待套用',
-  ACTIVE:'展示排程已套用',
-  REPLANNING:'正在重排，暫停下一站指引。',
-  REPLAN_FAILED:'重排失敗，暫停下一站指引。',
-  COMPLETE:'所有展示檢查已完成',
+export const statusLabel: Record<IntegratedDemoStatus, string> = {
+  NEW:'今日健檢排程尚未產生',
+  INITIAL_RUNNING:'正在產生健檢排程',
+  INITIAL_FAILED:'健檢排程產生失敗',
+  INITIAL_READY:'排程方案已產生，等待管理者選擇套用',
+  ACTIVE:'健檢排程進行中',
+  REPLANNING:'正在進行動態排程調整，暫停下一站指引',
+  REPLAN_FAILED:'動態排程調整失敗，暫停下一站指引',
+  COMPLETE:'今日所有檢查已完成',
 }
 
-type PlanStoreClients = {reader: PlanStoreClient; writer: PlanStoreClient}
+const copy: Record<WorkspaceRole, {region: string; title: string; prompt: string; signIn: string; signOut: string}> = {
+  ADMIN: {region:'健檢管理系統', title:'登入健檢管理系統', prompt:'按下「登入」即可進入今日健檢場次的管理畫面。',
+    signIn:'登入', signOut:'登出管理系統'},
+  STAFF: {region:'工作人員工作站', title:'登入工作人員工作站', prompt:'按下「登入」後，選擇您所在的檢查站即可開始作業。',
+    signIn:'登入', signOut:'登出工作站'},
+}
 
-export default function IntegratedDemoWorkspace() {
-  const [connection, setConnection] = useState<{api: IntegratedDemoApi; queryClient: QueryClient; clients: PlanStoreClients | null} | null>(null)
+/**
+ * V2.2: one workspace per role. Each role signs in with one click and keeps its own Bearer token in memory;
+ * nobody types a password and there is no separate write account. Expired tokens (401) return to the sign-in card.
+ */
+export default function IntegratedDemoWorkspace({role = 'ADMIN'}: {role?: WorkspaceRole}) {
+  const [session, setSessionState] = useState<OneClickSession | null>(() => storedSession(role))
   const [error, setError] = useState<Error | null>(null)
-  useEffect(() => {
-    const disconnect = () => setConnection(null)
-    window.addEventListener('pagehide', disconnect)
-    return () => window.removeEventListener('pagehide', disconnect)
-  }, [])
+  const [busy, setBusy] = useState(false)
+  const text = copy[role]
 
-  function connect(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const account = String(fields.get('account') ?? '').trim()
-    const password = String(fields.get('password') ?? '')
-    const writerAccount = String(fields.get('writerAccount') ?? '').trim()
-    const writerPassword = String(fields.get('writerPassword') ?? '')
-    event.currentTarget.reset()
-    if (!account || account.includes(':') || !password) {
-      setError(new Error('請輸入本機展示帳號與密碼。'))
-      return
-    }
-    // V2.1 W1: the write account is optional; it must be complete and different from the read account.
-    if ((writerAccount || writerPassword) && (!writerAccount || writerAccount.includes(':') || !writerPassword
-      || writerAccount.toLowerCase() === account.toLowerCase())) {
-      setError(new Error('V2 寫入帳號需要同時填寫帳號與密碼，而且不能與展示帳號相同。'))
-      return
-    }
+  const setSession = (next: OneClickSession | null) => {
+    storeSession(role, next)
+    setSessionState(next)
+  }
+  async function signIn() {
+    if (busy) return
+    setBusy(true)
     try {
-      const api = createSchedulerDemoApi(account, password).integrated
-      const clients = writerAccount
-        ? {reader:createPlanStoreClient(account, password), writer:createPlanStoreClient(writerAccount, writerPassword)} : null
-      setConnection({api, clients, queryClient:new QueryClient({defaultOptions:{queries:{retry:false, gcTime:0}}})})
+      setSession(await oneClickLogin(role, {signal:AbortSignal.timeout(15_000)}))
       setError(null)
     } catch (failure) {
-      setError(failure instanceof Error ? failure : new Error('無法連線至本機展示服務。'))
+      setError(failure instanceof Error ? failure : new Error('登入失敗，請稍後再試。'))
+    } finally {
+      setBusy(false)
     }
   }
+  const expire = () => {
+    setSession(null)
+    setError(new Error('登入已逾時，請重新登入。'))
+  }
 
-  return <section aria-label="三角色排程展示" className="space-y-5">
-    <div className="integrated-demo-bar">
-      <p className="hint">本機合成場次 · SYNTHETIC / NOT_PUBLISHED</p>
-      {connection && <Button variant="outline" onClick={() => setConnection(null)}>斷開展示連線</Button>}
-    </div>
-    {connection ? <QueryClientProvider client={connection.queryClient}>
-      <ConnectedWorkspace api={connection.api} clients={connection.clients}/>
-    </QueryClientProvider> : <Card><CardContent className="space-y-3">
-      <h1>連線至本機合成展示</h1>
-      <form autoComplete="off" onSubmit={connect} className="space-y-3">
-        <label className="block">測試帳號<Input name="account" autoComplete="off" maxLength={64} required/></label>
-        <label className="block">測試密碼<Input name="password" type="password" autoComplete="off" required/></label>
-        <fieldset className="integrated-writer space-y-3">
-          <legend>V2 寫入帳號（選填）</legend>
-          <p className="hint">填寫後，工作人員以 P2／P3 開始與完成檢查，管理端可用 P5／P6 產生並套用重排候選。
-            未填寫時沿用原本的 WS1／WS2 確認碼流程。帳密只留在本頁記憶體。</p>
-          <label className="block">寫入帳號<Input name="writerAccount" autoComplete="off" maxLength={64}/></label>
-          <label className="block">寫入密碼<Input name="writerPassword" type="password" autoComplete="off"/></label>
-        </fieldset>
-        <Button>連線至展示服務</Button>
-      </form>
-      <Feedback error={error}/>
-    </CardContent></Card>}
+  return <section aria-label={text.region} className="space-y-5">
+    {session && <div className="integrated-demo-bar">
+      <p className="hint">今日健檢場次</p>
+      <Button variant="outline" onClick={() => {setSession(null); setError(null)}}>{text.signOut}</Button>
+    </div>}
+    {session ? <Connected key={session.accessToken} role={role} session={session} onExpired={expire}/>
+      : <Card><CardContent className="space-y-3">
+        <h1>{text.title}</h1>
+        <p>{text.prompt}</p>
+        <Button disabled={busy} onClick={() => void signIn()}>{busy ? '登入中…' : text.signIn}</Button>
+        <Feedback error={error}/>
+      </CardContent></Card>}
   </section>
 }
 
-function ConnectedWorkspace({api, clients}: {api: IntegratedDemoApi; clients: PlanStoreClients | null}) {
+function Connected({role, session, onExpired}: {role: WorkspaceRole; session: OneClickSession; onExpired: () => void}) {
+  const queryClient = useMemo(() => new QueryClient({defaultOptions:{queries:{retry:false, gcTime:0}}}), [])
+  const api = useMemo(() => createBearerIntegratedApi(session), [session])
+  const planClient = useMemo(() => createPlanStoreClientWithAuthorization(bearerAuthorization(session)), [session])
+  const scheduling = useMemo(() => role === 'ADMIN' ? createOneClickClient(session) : null, [role, session])
+  return <QueryClientProvider client={queryClient}>
+    <ConnectedWorkspace role={role} api={api} planClient={planClient} scheduling={scheduling} onExpired={onExpired}/>
+  </QueryClientProvider>
+}
+
+function ConnectedWorkspace({role, api, planClient, scheduling, onExpired}: {
+  role: WorkspaceRole
+  api: IntegratedRoleContext['api']
+  planClient: IntegratedPlanStore['reader']
+  scheduling: IntegratedRoleContext['scheduling']
+  onExpired: () => void
+}) {
   const query = useQuery({queryKey:['integrated-scheduler-demo'], queryFn:({signal}) => api.view(signal), refetchInterval:1_000})
   const view = query.isError ? undefined : query.data
   const sessionId = view?.sessionId ?? null
-  // V2.1 W1: P1 (read account) beside the integrated view; its revision guards P2／P3／P5／P6.
-  const plan = useQuery({queryKey:['integrated-plan-state', sessionId], enabled:!!clients && !!sessionId,
-    queryFn:({signal}) => clients!.reader.planState(sessionId!, signal), refetchInterval:1_000})
-  const refresh = async () => { await Promise.all([query.refetch(), clients && sessionId ? plan.refetch() : null]) }
-  const planStore: IntegratedPlanStore | null = clients && sessionId ? {
-    sessionId, reader:clients.reader, writer:clients.writer, state:plan.isError ? undefined : plan.data,
+  const plan = useQuery({queryKey:['integrated-plan-state', sessionId], enabled:!!sessionId,
+    queryFn:({signal}) => planClient.planState(sessionId!, signal), refetchInterval:1_000})
+  const expired = sessionExpired(query.error) || sessionExpired(plan.error)
+  useEffect(() => { if (expired) onExpired() }, [expired, onExpired])
+  if (expired) return null
+  const refresh = async () => { await Promise.all([query.refetch(), sessionId ? plan.refetch() : null]) }
+  const planStore: IntegratedPlanStore | null = sessionId ? {
+    sessionId, reader:planClient, writer:planClient, state:plan.isError ? undefined : plan.data,
     stateError:plan.error, refreshState:async () => { await plan.refetch() },
   } : null
+  // 初始排程比較的進度由比較面板顯示，這裡不重複。
+  const progress = view?.progress?.kind === 'INITIAL_COMPARISON' ? null : view?.progress ?? null
 
   return <>
     <Feedback error={query.error} loading={query.isPending} retry={() => void refresh()}/>
     {view && <>
       <div className="integrated-plan-status" data-tone={statusTone[view.status]}>
-        <p role="status">{statusLabel[view.status]} {view.errorCode && <code>{view.errorCode}</code>}</p>
-        <p>目前排程版本 <code>{view.planVersion ?? '尚未套用'}</code></p>
+        <p role="status">{statusLabel[view.status]}</p>
+        <p>已完成 {view.completedCount} / {view.totalCount} 項檢查</p>
       </div>
-      <SchedulingProgress progress={view.progress}/>
-      {clients && <p className="hint" role="note">{planStore
-        ? `V2 寫入帳號已連線：P1 revision ${planStore.state?.revision ?? '讀取中'} · 工作人員 P2／P3 · 管理端 P5／P6`
-        : '後端沒有提供展示場次代碼（W1 以前的版本），P1–P6 停用；工作人員沿用 WS1／WS2。'}</p>}
-      <Outlet context={{api, view, refresh, fetching:query.isFetching, fetchedAt:query.dataUpdatedAt, planStore} satisfies IntegratedRoleContext}/>
+      <SchedulingProgress progress={progress}/>
+      <Outlet context={{api, view, refresh, fetching:query.isFetching, fetchedAt:query.dataUpdatedAt, planStore, role,
+        scheduling} satisfies IntegratedRoleContext}/>
     </>}
   </>
 }
