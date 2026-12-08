@@ -88,6 +88,9 @@ internal fun v2ContractGson(): Gson {
         })
         .registerTypeAdapter(V2TaskPage::class.java, JsonDeserializer<V2TaskPage> { json, _, _ ->
             wirePage(json, true); plain.fromJson(json, V2TaskPage::class.java)
+        })
+        .registerTypeAdapter(com.healthcheck.patient.v2.data.V2TaskExecutions::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.taskExecutions(json); plain.fromJson(json, com.healthcheck.patient.v2.data.V2TaskExecutions::class.java)
         }).create()
 }
 private fun JsonObject.field(name: String): JsonElement = get(name) ?: throw IllegalArgumentException("Missing V2 field")

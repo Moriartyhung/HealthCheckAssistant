@@ -3,6 +3,7 @@ import {useQuery} from '@tanstack/react-query'
 import {useSearchParams} from 'react-router-dom'
 import {canExecute, canRegisterVisit} from '../../../api/v2/sessionGates'
 import {describeV2Error} from '../../../api/v2/v2Errors'
+import {ENDPOINT_STATUS_TEXT, endpointStatus, V2_ENDPOINTS, type V2EndpointKey} from '../../../api/v2/plannedEndpoints'
 import type {PatientOption, V2Session} from '../../../types/v2Visit'
 import {sessionStatusText, showTime} from './labels'
 import {blockerFeatures, blockerReasons} from './readinessText'
@@ -124,6 +125,24 @@ export function ErrorMessage({error}: {error: unknown}) {
   const {title, message} = describeV2Error(error)
   return <p className="v2-visit-error" role="alert"><strong>{title}：</strong>{message}</p>
 }
+
+/**
+ * 正式模式下列出本頁停用的操作與原因（後端已實作但尚未啟用／尚未實作，V2.1 待完成）；Demo 模式不顯示。
+ * 停用的按鈕不會送出請求。
+ */
+export function PendingNotice({keys, elsewhere = []}: {keys: V2EndpointKey[]; elsewhere?: V2EndpointKey[]}) {
+  const {mode} = useVisitWorkspace()
+  if (mode === 'demo') return null
+  const closed = keys.map(key => V2_ENDPOINTS[key]).filter(item => !item.frontendAvailable)
+  // V2.1 W1: opened for the Web, but operated on another page (this page has no P1 guard source).
+  const moved = elsewhere.map(key => V2_ENDPOINTS[key]).filter(item => item.frontendAvailable)
+  if (!closed.length && !moved.length) return null
+  return <div className="v2-visit-hint" role="note" aria-label="尚未開放的操作"><strong>待完成：</strong>以下操作目前停用。
+    <ul>{closed.map(item => <li key={item.id}>{item.note.split(/[；（]/)[0]}（{item.id}）：{ENDPOINT_STATUS_TEXT[endpointStatus(item)]}</li>)}
+      {moved.map(item => <li key={item.id}>{item.note.split(/[；（]/)[0]}（{item.id}）：{ELSEWHERE_TEXT}</li>)}</ul>
+  </div>
+}
+export const ELSEWHERE_TEXT = '此頁不提供，請在三角色工作人員頁操作'
 
 /** 分頁控制（前端分頁；正式 API 若提供伺服器分頁再改接）。 */
 export function Pager({page, pages, onChange}: {page: number; pages: number; onChange: (page: number) => void}) {

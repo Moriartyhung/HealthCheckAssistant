@@ -1,0 +1,212 @@
+{
+  "cohort": 10,
+  "at": "2026-12-04T06:46:01.412Z",
+  "timings": {
+    "initialSolveMs": 2024,
+    "autoReplanMs": 1986,
+    "candidateMs": 1857
+  },
+  "progress": [
+    {
+      "key": "INITIAL/SOLVING",
+      "elapsedMs": 467,
+      "solver": null,
+      "java": null,
+      "outcome": null,
+      "errorCode": null
+    },
+    {
+      "key": "INITIAL/DONE",
+      "elapsedMs": 963,
+      "solver": "OPTIMAL",
+      "java": "PASSED",
+      "outcome": "CANDIDATE_READY",
+      "errorCode": null
+    },
+    {
+      "key": "REPLAN/SOLVING",
+      "elapsedMs": 471,
+      "solver": null,
+      "java": null,
+      "outcome": null,
+      "errorCode": null
+    },
+    {
+      "key": "REPLAN/DONE",
+      "elapsedMs": 937,
+      "solver": "OPTIMAL",
+      "java": "PASSED",
+      "outcome": "ACTIVATED",
+      "errorCode": null
+    },
+    {
+      "key": "CANDIDATE/SOLVING",
+      "elapsedMs": 289,
+      "solver": null,
+      "java": null
+    },
+    {
+      "key": "CANDIDATE/DONE",
+      "elapsedMs": 905,
+      "solver": "OPTIMAL",
+      "java": "PASSED"
+    }
+  ],
+  "results": [
+    {
+      "step": "0 後端",
+      "ok": true,
+      "detail": "狀態 NEW、場次 9007199254740993、10 位、39 項"
+    },
+    {
+      "step": "0 規模",
+      "ok": true,
+      "detail": "受檢者 10，預期 10"
+    },
+    {
+      "step": "1 初排送出（Web）",
+      "ok": true,
+      "detail": "HTTP 202"
+    },
+    {
+      "step": "1 初排驗算",
+      "ok": true,
+      "detail": "INITIAL_READY，Solver OPTIMAL、Java PASSED，2.0 秒"
+    },
+    {
+      "step": "1 初排套用",
+      "ok": true,
+      "detail": "版本 SYN-3df30dc6-dfa0-4b64-a641-fc7f01b69d08"
+    },
+    {
+      "step": "1 P1 一致",
+      "ok": true,
+      "detail": "P1 版本 SYN-3df30dc6-dfa0-4b64-a641-fc7f01b69d08、revision 1"
+    },
+    {
+      "step": "2 P001 Web 登入",
+      "ok": true,
+      "detail": "HTTP 200，下一站 合成抽血站"
+    },
+    {
+      "step": "2 P001 App 登入",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "step": "2 Web 與 App 同一份資料",
+      "ok": true,
+      "detail": "版本 SYN-3df30dc6-dfa0-4b64-a641-fc7f01b69d08／SYN-3df30dc6-dfa0-4b64-a641-fc7f01b69d08，下一項 2000／2000"
+    },
+    {
+      "step": "2 全部帳號",
+      "ok": true,
+      "detail": "10／10 位受檢者以自己的帳號登入，各自只拿到自己的資料"
+    },
+    {
+      "step": "3 P2 開始（工作人員）",
+      "ok": true,
+      "detail": "P001 2000、P002 2012：HTTP 200／200，進行中 2 項，revision 3"
+    },
+    {
+      "step": "3 不是下一項不能開始",
+      "ok": true,
+      "detail": "HTTP 409 STALE_PLAN"
+    },
+    {
+      "step": "4 完成順序",
+      "ok": true,
+      "detail": "先完成 2012（計畫結束 285 秒），再完成 2000（420 秒）"
+    },
+    {
+      "step": "3 過期 revision",
+      "ok": true,
+      "detail": "HTTP 409 STALE_PLAN"
+    },
+    {
+      "step": "4 P3 完成（工作人員）",
+      "ok": true,
+      "detail": "HTTP 200 APPLIED"
+    },
+    {
+      "step": "4 重複送出",
+      "ok": true,
+      "detail": "同一冪等鍵 200 REPLAYED；新鍵 409 ALREADY_COMPLETED"
+    },
+    {
+      "step": "8 進行中時 P5 被拒",
+      "ok": true,
+      "detail": "已有完成紀錄、另一項進行中：HTTP 409 WORK_IN_PROGRESS"
+    },
+    {
+      "step": "8 有檢查進行中時重排延後",
+      "ok": true,
+      "detail": "replanPending true，版本仍為 SYN-3df30dc6-dfa0-4b64-a641-fc7f01b69d08"
+    },
+    {
+      "step": "4 P3 完成第二項",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "step": "5 自動重排",
+      "ok": true,
+      "detail": "ACTIVE（—／ACTIVATED），新版本 d6cbcfb3a9a128dcc22532b926c7ec22fef54622ab5615042f8c60c8de04eba5，2.0 秒"
+    },
+    {
+      "step": "8 已完成時段保留",
+      "ok": true,
+      "detail": "已完成 2 項，計畫時段與原排程相同：true"
+    },
+    {
+      "step": "6 P5 候選",
+      "ok": true,
+      "detail": "HTTP 200 ，候選 a7bb176f241559309b56d0a81d35a8aad1472e9239a64d31150b2c37857b7fe5，Solver OPTIMAL，1.9 秒"
+    },
+    {
+      "step": "9 候選求解進度",
+      "ok": true,
+      "detail": "重排候選期間看到 U2 進度：true"
+    },
+    {
+      "step": "8 候選保留已完成時段",
+      "ok": true,
+      "detail": "已完成項目在候選中的時段不變：true"
+    },
+    {
+      "step": "6 候選不影響現行排程",
+      "ok": true,
+      "detail": "套用前版本仍為 d6cbcfb3a9a128dcc22532b926c7ec22fef54622ab5615042f8c60c8de04eba5"
+    },
+    {
+      "step": "6 P6 套用",
+      "ok": true,
+      "detail": "HTTP 200，版本 a7bb176f241559309b56d0a81d35a8aad1472e9239a64d31150b2c37857b7fe5（前一版 d6cbcfb3a9a128dcc22532b926c7ec22fef54622ab5615042f8c60c8de04eba5）"
+    },
+    {
+      "step": "6 重複套用被拒",
+      "ok": true,
+      "detail": "HTTP 404 CANDIDATE_NOT_FOUND"
+    },
+    {
+      "step": "7 三端版本一致",
+      "ok": true,
+      "detail": "管理端／P1／受檢者 Web／受檢者 App／工作人員 App：a7bb176f241559309b56d0a81d35a8aad1472e9239a64d31150b2c37857b7fe5、a7bb176f241559309b56d0a81d35a8aad1472e9239a64d31150b2c37857b7fe5、a7bb176f241559309b56d0a81d35a8aad1472e9239a64d31150b2c37857b7fe5、a7bb176f241559309b56d0a81d35a8aad1472e9239a64d31150b2c37857b7fe5、a7bb176f241559309b56d0a81d35a8aad1472e9239a64d31150b2c37857b7fe5"
+    },
+    {
+      "step": "7 完成結果一致",
+      "ok": true,
+      "detail": "P001 完成 1／1／1，全場 2"
+    },
+    {
+      "step": "10 資料隔離",
+      "ok": true,
+      "detail": "{\"overview\":403,\"other\":403,\"directory\":403,\"station\":403,\"planState\":401,\"wrongPassword\":401,\"lowercase\":401,\"staffAsPatient\":403,\"readerWrites\":403}，P001 只含自己的 3 項"
+    },
+    {
+      "step": "9 進度提示",
+      "ok": true,
+      "detail": "INITIAL/SOLVING → INITIAL/DONE → REPLAN/SOLVING → REPLAN/DONE → CANDIDATE/SOLVING → CANDIDATE/DONE"
+    }
+  ]
+}

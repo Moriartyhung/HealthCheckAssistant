@@ -2,13 +2,14 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useParams, useSearchParams} from 'react-router-dom'
 import {readVisitDetail} from '../../../api/v2/visitReadAdapter'
 import {canExecute} from '../../../api/v2/sessionGates'
+import {operable} from '../../../api/v2/plannedEndpoints'
 import {computeProgress, pendingRequiredTasks} from '../../../api/v2/visitProgress'
 import {Button} from '../../../components/ui/button'
 import {Progress} from '../../../components/ui/progress'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../../../components/ui/table'
 import type {Task} from '../../../types/v2Visit'
 import {executionStatusText, flowRoleText, showTime, taskStatusText, variantText, visitStatusText} from './labels'
-import {ErrorMessage, SessionNotice, usePatients, useSimSuffix} from './shared'
+import {ErrorMessage, PendingNotice, SessionNotice, usePatients, useSimSuffix} from './shared'
 import {useVisitWorkspace, visitKey} from './visitContext'
 
 export function VisitDetailPage() {
@@ -24,7 +25,8 @@ export function VisitDetailPage() {
   const sessionQuery = useQuery({queryKey: visitKey(mode, 'session', sessionId), enabled: !!sessionId, queryFn: () => repository.getSession(sessionId)})
   const taskIds = (visit.data?.tasks ?? []).map(task => task.taskId)
   const executions = useQuery({
-    queryKey: visitKey(mode, 'executions', visitId, ...taskIds), enabled: !!visit.data,
+    // 執行紀錄只有 Demo 草案格式；正式模式的 P4 在三角色工作人員頁查看，這裡不送請求。
+    queryKey: visitKey(mode, 'executions', visitId, ...taskIds), enabled: !!visit.data && mode === 'demo',
     queryFn: async () => (await Promise.all(taskIds.map(taskId => repository.listExecutions(taskId)))).flat(),
   })
   const definitions = useQuery({queryKey: visitKey(mode, 'definitions', sessionId), enabled: !!sessionId, queryFn: () => repository.listExamDefinitions(sessionId)})
@@ -78,11 +80,12 @@ export function VisitDetailPage() {
       <Progress value={progress.percent} aria-label="必做項目完成比例"/>
       <p className="v2-visit-hint">進度計算方式為前端暫定（必做且未取消的項目），待後端確認。</p>
       <div className="v2-visit-actions">
-        {data.status === 'PLANNED' && <Button disabled={!executable || busy} onClick={() => checkIn.mutate()}>報到{sim}</Button>}
-        {data.status === 'CHECKED_IN' && <Button disabled={!executable || pending.length > 0 || busy} onClick={() => finish.mutate()}>結束受檢{sim}</Button>}
+        {data.status === 'PLANNED' && <Button disabled={!operable(mode, 'checkIn') || !executable || busy} onClick={() => checkIn.mutate()}>報到{sim}</Button>}
+        {data.status === 'CHECKED_IN' && <Button disabled={!operable(mode, 'finishVisit') || !executable || pending.length > 0 || busy} onClick={() => finish.mutate()}>結束受檢{sim}</Button>}
         <Button asChild variant="outline"><Link to={`${basePath}/station?session=${data.sessionId}`}>前往站點作業</Link></Button>
       </div>
       {data.status === 'CHECKED_IN' && pending.length > 0 && <p className="v2-visit-hint">必做項目全部完成後才能結束受檢（暫定規則）；系統不會自動結束。</p>}
+      <PendingNotice keys={['checkIn', 'finishVisit']}/>
       <ErrorMessage error={checkIn.error ?? finish.error}/>
     </div>
     {pending.length > 0 && data.status !== 'FINISHED' && <div className="v2-visit-card v2-visit-reminder" role="region" aria-label="尚未完成的必做項目">
@@ -103,6 +106,7 @@ export function VisitDetailPage() {
             <TableCell>{showTime(item.startedAt)}</TableCell><TableCell>{showTime(item.endedAt)}</TableCell>
           </TableRow>)}</TableBody></Table>
         : executions.data && <p role="status">尚無執行紀錄。沒有執行紀錄的項目不顯示開始時間或站點。</p>}
+      {mode !== 'demo' && <p className="hint">正式模式的執行紀錄（P4）在三角色工作人員頁查看；這裡不送請求。</p>}
     </div>
     <Link to={`${basePath}?session=${data.sessionId}`}>返回場次與受檢者</Link>
   </>

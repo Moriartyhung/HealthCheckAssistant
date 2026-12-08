@@ -10,8 +10,9 @@ import java.util.Set;
 
 /**
  * Stage 07B W2: the dedicated local test account allowed to call the plan-store write commands. It exists only in the
- * isolated plan-store test mode (profile {@value #PROFILE} and {@code HC_PLANSTORE_ORACLE_ENABLED=true}); it is read
- * only from the operating-system environment, like {@link V2LocalIdentitySource}, never from configuration files.
+ * isolated plan-store test mode (profile {@value #PROFILE} and {@code HC_PLANSTORE_ORACLE_ENABLED=true}) or, since V2.1
+ * A2, in the synthetic demo mode of {@link PlanStoreApiMode}; it is read only from the operating-system environment,
+ * like {@link V2LocalIdentitySource}, never from configuration files.
  *
  * <p>Roles: {@code V2_READ} and {@code V2_EXECUTION_WRITE}. {@code V2_EXECUTION_WRITE} is not a permission the general
  * local identity can be given, so the read-only account can never become a writer by configuration.</p>
@@ -40,7 +41,8 @@ public final class PlanStoreWriteIdentity {
      * identity. Messages never contain the supplied values.
      */
     static PlanStoreWriteIdentity load(Environment env, PasswordEncoder encoder, V2LocalIdentitySource.Identity readIdentity) {
-        if (!env.acceptsProfiles(Profiles.of(PROFILE)) || !"true".equals(env.getProperty(ENABLE, "false").strip())) {
+        boolean oracle = env.acceptsProfiles(Profiles.of(PROFILE)) && "true".equals(env.getProperty(ENABLE, "false").strip());
+        if (!oracle && !PlanStoreApiMode.demo(env)) {
             throw invalid();
         }
         if (!LOOPBACK.contains(env.getProperty("server.address", ""))

@@ -2,8 +2,7 @@ package com.healthcheckassistant.v2.security;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,8 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Hidden
 @RestController
-@Profile(PlanStoreWriteIdentity.PROFILE)
-@ConditionalOnProperty(name = PlanStoreWriteIdentity.ENABLE, havingValue = "true")
+@Conditional(PlanStoreApiMode.Enabled.class)
 class PlanStoreCsrfController {
     record TokenResponse(String headerName, String token) {}
 

@@ -1,4 +1,5 @@
 import {v2LocalEnabled} from './v2ReadonlyApi'
+import {createSchedulerAnalyticsApi} from './v2SchedulerAnalyticsApi'
 import {createDynamicDemoApi} from './v2SchedulerDynamicDemoApi'
 import {createIntegratedDemoApi} from './v2SchedulerIntegratedDemoApi'
 
@@ -170,7 +171,7 @@ export function createSchedulerDemoApi(username: string, password: string) {
   const bytes = new TextEncoder().encode(`${username}:${password}`)
   const authorization = `Basic ${btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))}`
 
-  async function send(path: string, signal: AbortSignal, extra?: HeadersInit, csrf?: string): Promise<unknown> {
+  async function send(path: string, signal: AbortSignal, extra?: HeadersInit, csrf?: string, body?: string): Promise<unknown> {
     if (!v2LocalEnabled()) throw new SchedulerDemoError(403)
     const headers = new Headers(extra)
     headers.set('Accept', 'application/json')
@@ -179,7 +180,7 @@ export function createSchedulerDemoApi(username: string, password: string) {
     let response: Response
     try {
       response = await fetch(`/api/v2/scheduler-demo${path}`, {
-        method: csrf === undefined ? 'GET' : 'POST',
+        method: csrf === undefined ? 'GET' : 'POST', ...(body === undefined ? {} : {body}),
         signal, headers, credentials:'same-origin', redirect:'error', cache:'no-store', referrerPolicy:'no-referrer',
       })
     } catch (error) {
@@ -199,14 +200,14 @@ export function createSchedulerDemoApi(username: string, password: string) {
   }
 
   // Authenticated scheduler GETs can clear the shared cookie, including from another tab.
-  function enqueue(path: string, signal: AbortSignal, headers?: HeadersInit, post = false) {
+  function enqueue(path: string, signal: AbortSignal, headers?: HeadersInit, post = false, body?: string) {
     const sendRequest = async () => {
       signal.throwIfAborted()
       if (!post) return send(path, signal, headers)
       const csrf = await send('/csrf', signal)
       if (!record(csrf) || !string(csrf.token)) throw invalidResponse()
       signal.throwIfAborted()
-      return send(path, signal, headers, csrf.token)
+      return send(path, signal, headers, csrf.token, body)
     }
     const dispatch = () => untilAbort(sendRequest(), signal)
     if (typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function') {
@@ -217,9 +218,10 @@ export function createSchedulerDemoApi(username: string, password: string) {
     return untilAbort(pending, signal)
   }
   const request = (path: string, signal: AbortSignal, headers?: HeadersInit) => enqueue(path, signal, headers)
-  const submit = (path: string, signal: AbortSignal, headers?: HeadersInit) => enqueue(path, signal, headers, true)
+  const submit = (path: string, signal: AbortSignal, headers?: HeadersInit, body?: string) => enqueue(path, signal, headers, true, body)
 
   return {
+    analytics: createSchedulerAnalyticsApi(request, submit, pauseBetweenPolls, invalidResponse),
     dynamic: createDynamicDemoApi(request, submit, pauseBetweenPolls, invalidResponse),
     integrated: createIntegratedDemoApi(request, submit, invalidResponse),
     async catalog(signal: AbortSignal) {

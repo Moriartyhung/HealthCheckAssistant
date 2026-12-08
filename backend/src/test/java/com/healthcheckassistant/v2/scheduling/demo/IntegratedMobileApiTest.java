@@ -53,6 +53,25 @@ class IntegratedMobileApiTest {
     private static final String CSRF = "X-HC-SCHEDULER-CSRF";
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired org.springframework.context.ApplicationContext context;
+
+    /** V2.1 A2: without V2_DEMO_PLANSTORE_ENABLED the integrated demo has no plan-store API, write chain or CSRF path. */
+    @Test
+    void noPlanStoreApiWithoutItsOwnSwitch() throws Exception {
+        assertFalse(context.containsBean("demoPlanStoreApiService"));
+        assertFalse(context.containsBean("integratedDemoPlanStore"));
+        assertFalse(context.containsBean("planStoreWriteChain"));
+        mvc.perform(get("/api/v2/plan-store/csrf").with(httpBasic(USERNAME, PASSWORD))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v2/sessions/9007199254740993/plan-state").with(httpBasic(USERNAME, PASSWORD)))
+                .andExpect(status().isNotFound());
+        // V2.1 A3: no P5/P6 either (the read-only chain denies the POST before any controller).
+        assertFalse(context.containsBean("demoReplanApiController"));
+        mvc.perform(post("/api/v2/sessions/9007199254740993/replans").with(httpBasic(USERNAME, PASSWORD))
+                .header("X-HC-State-Rev", "0")).andExpect(status().isForbidden());
+        // V2.1 U1: without V2_DEMO_PATIENT_ACCOUNTS_ENABLED there are no patient accounts.
+        mvc.perform(get(WEB + "/me").with(httpBasic("P001", "any-demo-password"))).andExpect(status().isUnauthorized());
+        mvc.perform(get(WEB + "/me").with(httpBasic(USERNAME, PASSWORD))).andExpect(status().isForbidden());
+    }
 
     @Test
     void mobilePathsKeepLoginLoopbackAndCsrfAndRefuseBrowsers() throws Exception {
@@ -71,6 +90,8 @@ class IntegratedMobileApiTest {
         assertEquals("SYNTHETIC", directory.path("dataClass").asText());
         assertEquals("NOT_PUBLISHED", directory.path("publicationStatus").asText());
         assertFalse(directory.path("patientIds").isEmpty());
+        // V2.1 M1: the directory names the synthetic session so the Staff App can call P1–P6 for it.
+        assertTrue(directory.path("sessionId").asText().matches("[1-9][0-9]{0,18}"));
         assertFalse(directory.toString().contains("patientName"), "the directory holds identifiers only");
 
         // POST still needs the CSRF token, and the Web paths keep requiring their browser Origin.

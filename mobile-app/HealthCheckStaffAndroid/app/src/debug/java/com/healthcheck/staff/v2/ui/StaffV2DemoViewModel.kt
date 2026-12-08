@@ -125,8 +125,9 @@ class StaffV2DemoViewModel(private val factory: (DemoScenario) -> StaffV2Reposit
 
     fun checkIn(item: StationItem) = act("${item.patientName ?: item.visit.patientId} 已報到（模擬）") { repository.checkIn(item.visit.visitId) }
     fun queue(item: StationItem) = act("${item.task.examName} 已排入本站（模擬）") { repository.queueTask(item.task.taskId, item.offeringId) }
-    fun start(item: StationItem) = item.activeExecution?.let { e -> act("${item.task.examName} 開始檢查（模擬）") { repository.startExecution(e.executionId) } }
-    fun complete(item: StationItem) = item.activeExecution?.let { e -> act("${item.task.examName} 已完成（模擬）") { repository.completeExecution(e.executionId) } }
+    // 開始／完成以 taskId 為鍵（對齊 P2／P3）。Demo 不需要 guard；正式模式的 guard 取自 P1，在 App 改接 V2 API（M1）時接上。
+    fun start(item: StationItem) = item.activeExecution?.let { act("${item.task.examName} 開始檢查（模擬）") { repository.startTask(item.task.sessionId, item.task.taskId, null) } }
+    fun complete(item: StationItem) = item.activeExecution?.let { act("${item.task.examName} 已完成（模擬）") { repository.completeTask(item.task.sessionId, item.task.taskId, null) } }
     fun abort(item: StationItem) = item.activeExecution?.let { e ->
         act("${item.task.examName} 已中止（模擬），項目回到待檢查") { repository.abortExecution(e.executionId, _state.value.abortReason) }
     }

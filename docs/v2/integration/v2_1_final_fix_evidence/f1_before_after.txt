@@ -1,0 +1,28 @@
+# F1 before/after evidence (excerpts from Maven logs, 2026-12-04, Windows, offline)
+
+## BEFORE: commit 06f48d0 + IntegratedDemoConcurrentCompletionRealFlowTest
+org.opentest4j.AssertionFailedError: the simulated session time never moves back ==> expected: <true> but was: <false>
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+
+## BEFORE (same test, time assertion removed to show the replan outcome)
+F1_BEFORE late=840 early=420
+"status":"REPLAN_FAILED","errorCode":"INPUT_INVALID"
+
+## AFTER: working tree (355dbe9), affected suites
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.842 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedCohortFixtureTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.26 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoApiTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.35 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoConcurrentCompletionRealFlowTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.180 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoPatientAccountTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.802 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoPlanStoreApiTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.684 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoPlanStoreRealFlowTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.173 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoPlanStoreTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.111 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoProgressTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.43 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoReplanRealFlowTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.099 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoReplanTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.194 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoRestartTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.407 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoSimulatedClockTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.52 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedDemoTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.249 s -- in com.healthcheckassistant.v2.scheduling.demo.IntegratedMobileApiTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.086 s -- in com.healthcheckassistant.v2.scheduling.oracle.OraclePlanStoreApiControllerTest
+Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.129 s -- in com.healthcheckassistant.v2.scheduling.oracle.OraclePlanStoreApiServiceTest
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0

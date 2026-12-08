@@ -124,7 +124,8 @@ final class OraclePlanStoreApiService {
         if (state.active() == null) throw new V2ApiException(409, "PLAN_NOT_ACTIVE", "此場次尚無已套用的排程");
         if (slot == null) throw failure(Outcome.NOT_IN_PLAN);
         String version = planVersion != null ? planVersion : state.active().version();
-        int actual = actualSec(clock);
+        var simulated = directory.simulatedActualSec(sessionId, slot, action == Action.START);
+        int actual = simulated.isPresent() ? simulated.getAsInt() : actualSec(clock);
 
         String hash = sha256(action + "|" + sessionId + "|" + taskId + "|" + expected + "|" + (planVersion == null ? "" : planVersion));
         String actor = actor(principal);
@@ -132,7 +133,10 @@ final class OraclePlanStoreApiService {
                 ? store.start(sessionId, new PlanStore.Start(taskId, slot, actual, version, key, hash, actor), expected)
                 : store.complete(sessionId, new PlanStore.Completion(taskId, slot, actual, version, key, hash, actor), expected));
         return switch (result.outcome()) {
-            case APPLIED -> new CommandResponse(sessionId, taskId, Outcome.APPLIED.name(), result.revision(), actual);
+            // V2.1 F1: the synthetic demo takes the simulated time under its own lock when it applies the command, so the
+            // response reports what was recorded. Oracle mode has no simulated time and is unchanged.
+            case APPLIED -> new CommandResponse(sessionId, taskId, Outcome.APPLIED.name(), result.revision(),
+                    simulated.isPresent() ? recorded(action, sessionId, taskId) : actual);
             case REPLAYED -> new CommandResponse(sessionId, taskId, Outcome.REPLAYED.name(), result.revision(),
                     recorded(action, sessionId, taskId));
             case KEY_REUSED, ALREADY_STARTED, ALREADY_COMPLETED, NOT_STARTED, STALE_PLAN, NOT_IN_PLAN, INVALID_TIME,

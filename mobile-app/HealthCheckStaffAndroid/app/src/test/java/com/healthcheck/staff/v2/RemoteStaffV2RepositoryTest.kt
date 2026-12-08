@@ -5,6 +5,10 @@ import com.healthcheck.staff.v2.data.V2Error
 import com.healthcheck.staff.v2.data.V2Execution
 import com.healthcheck.staff.v2.data.V2ExamDefinition
 import com.healthcheck.staff.v2.data.V2Offering
+import com.healthcheck.staff.v2.data.V2PlanState
+import com.healthcheck.staff.v2.data.V2TaskCommandResult
+import com.healthcheck.staff.v2.data.V2TaskExecutions
+import com.healthcheck.staff.v2.data.V2TaskGuard
 import com.healthcheck.staff.v2.data.V2Readiness
 import com.healthcheck.staff.v2.data.V2Session
 import com.healthcheck.staff.v2.data.V2SessionPage
@@ -13,7 +17,6 @@ import com.healthcheck.staff.v2.data.V2Visit
 import com.healthcheck.staff.v2.data.remote.AbortRequest
 import com.healthcheck.staff.v2.data.remote.CheckpointDto
 import com.healthcheck.staff.v2.data.remote.CommandRequest
-import com.healthcheck.staff.v2.data.remote.CompleteRequest
 import com.healthcheck.staff.v2.data.remote.LocationDto
 import com.healthcheck.staff.v2.data.remote.NoTrustedV2Auth
 import com.healthcheck.staff.v2.data.remote.QueueRequest
@@ -21,7 +24,7 @@ import com.healthcheck.staff.v2.data.remote.RemoteStaffV2Repository
 import com.healthcheck.staff.v2.data.remote.StaffV2Api
 import com.healthcheck.staff.v2.data.remote.V2VisitPage
 import com.healthcheck.staff.v2.data.remote.V2TaskPage
-import com.healthcheck.staff.v2.data.remote.V2Page
+import com.healthcheck.staff.v2.data.remote.V2CsrfToken
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
@@ -49,11 +52,15 @@ class RemoteStaffV2RepositoryTest {
         override suspend fun offerings(authorization: String, versionCode: String): Response<V2Collection<V2Offering>> { calls++; return Response.success(V2Collection(versionCode, "DRAFT", true, emptyList(), 0)) }
         override suspend fun listVisits(authorization: String, sessionId: String, page: Int, size: Int): Response<V2VisitPage> = planned()
         override suspend fun listTasks(authorization: String, visitId: String, page: Int, size: Int): Response<V2TaskPage> = planned()
-        override suspend fun listExecutions(authorization: String, taskId: String): Response<V2Page<V2Execution>> = planned()
+        override suspend fun planState(authorization: String, sessionId: String): Response<V2PlanState> = planned()
+        override suspend fun listExecutions(authorization: String, taskId: String): Response<V2TaskExecutions> = planned()
+        override suspend fun planStoreCsrf(authorization: String): Response<V2CsrfToken> = planned()
+        override suspend fun startTask(authorization: String, sessionId: String, taskId: String, idempotencyKey: String, stateRev: String, planVersion: String?, csrfToken: String, csrfCookie: String): Response<V2TaskCommandResult> = planned()
+        override suspend fun completeTask(authorization: String, sessionId: String, taskId: String, idempotencyKey: String, stateRev: String, planVersion: String?, csrfToken: String, csrfCookie: String): Response<V2TaskCommandResult> = planned()
+        override suspend fun replan(authorization: String, sessionId: String, stateRev: String, csrfToken: String, csrfCookie: String): Response<com.healthcheck.staff.v2.data.V2ReplanCandidate> = planned()
+        override suspend fun activatePlan(authorization: String, sessionId: String, version: String, stateRev: String, csrfToken: String, csrfCookie: String): Response<com.healthcheck.staff.v2.data.V2PlanActivation> = planned()
         override suspend fun checkIn(authorization: String, visitId: String, body: CommandRequest): Response<V2Visit> = planned()
         override suspend fun queueTask(authorization: String, taskId: String, body: QueueRequest): Response<V2Execution> = planned()
-        override suspend fun start(authorization: String, executionId: String, body: CommandRequest): Response<V2Execution> = planned()
-        override suspend fun complete(authorization: String, executionId: String, body: CompleteRequest): Response<V2Execution> = planned()
         override suspend fun abort(authorization: String, executionId: String, body: AbortRequest): Response<V2Execution> = planned()
     }
 
@@ -70,20 +77,26 @@ class RemoteStaffV2RepositoryTest {
         expect<V2Error.AuthUnavailable> { repo.listVisits("1") }
         expect<V2Error.AuthUnavailable> { repo.listTasks("1") }
         expect<V2Error.AuthUnavailable> { repo.queueTask("1", "2") }
-        expect<V2Error.AuthUnavailable> { repo.completeExecution("1") }
+        expect<V2Error.AuthUnavailable> { repo.completeTask("1", "2", V2TaskGuard(3, null)) }
+        expect<V2Error.AuthUnavailable> { repo.planState("1") }
         assertEquals(false, built)
     }
 
-    @Test fun plannedReadsAndCommandsAreRejectedBeforeAnyRequest() {
+    @Test fun notEnabledAndPendingEndpointsAreRejectedBeforeAnyRequest() {
         val api = FakeApi({ throw AssertionError() }, session)
         val repo = RemoteStaffV2Repository({ "Bearer test-only" }) { api }
-        expect<V2Error.NotImplemented> { repo.listVisits("1") }
-        expect<V2Error.NotImplemented> { repo.listTasks("1") }
-        expect<V2Error.NotImplemented> { repo.listExecutions("1") }
+        // 後端已實作、App 尚未啟用（A1 預設）
+        expect<V2Error.NotEnabled> { repo.listVisits("1") }
+        expect<V2Error.NotEnabled> { repo.listTasks("1") }
+        expect<V2Error.NotEnabled> { repo.listExecutions("1") }
+        expect<V2Error.NotEnabled> { repo.planState("1") }
+        expect<V2Error.NotEnabled> { repo.taskExecutions("1") }
+        expect<V2Error.NotEnabled> { repo.startTask("1", "2", V2TaskGuard(3, null)) }
+        expect<V2Error.NotEnabled> { repo.completeTask("1", "2", V2TaskGuard(3, null)) }
+        // V2.1 待完成（後端尚未實作，未取消）
+        expect<V2Error.NotImplemented> { repo.listPatients() }
         expect<V2Error.NotImplemented> { repo.checkIn("1") }
         expect<V2Error.NotImplemented> { repo.queueTask("1", "2") }
-        expect<V2Error.NotImplemented> { repo.startExecution("1") }
-        expect<V2Error.NotImplemented> { repo.completeExecution("1") }
         expect<V2Error.NotImplemented> { repo.abortExecution("1", "x") }
         assertEquals(0, api.plannedCalls)
         assertEquals(0, api.calls)

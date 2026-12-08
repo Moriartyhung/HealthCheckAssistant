@@ -39,6 +39,10 @@ public final class SchedulerIndependentResultValidator {
 
     static void verifySchedule(JsonNode payload, JsonNode result) {
         verifyStatus(payload, result);
+        verifyAssignments(payload, result);
+    }
+
+    static void verifyAssignments(JsonNode payload, JsonNode result) {
         var tasks = index(payload, "tasks", "taskId");
         var candidates = index(payload, "candidates", "candidateId");
         var visits = index(payload, "visits", "visitId");

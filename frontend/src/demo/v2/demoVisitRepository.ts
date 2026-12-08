@@ -8,6 +8,7 @@ import {validateVisitPaging} from '../../api/v2/visitReadAdapter'
 import {fromHttpStatus} from '../../api/v2/v2Errors'
 import {VisitRuleError} from '../../api/v2/visitRepository'
 import type {VisitRepository} from '../../api/v2/visitRepository'
+import type {TaskCommand, TaskCommandResult} from '../../api/v2/planStoreContract'
 import {canExecute, canRegisterVisit} from '../../api/v2/sessionGates'
 import {pendingRequiredTasks} from '../../api/v2/visitProgress'
 import type {CreateVisitInput, Execution, Task, V2Session, Visit, VisitDetail} from '../../types/v2Visit'
@@ -24,7 +25,16 @@ export function toTaipeiIso(date: Date): string {
 
 export interface DemoRepositoryOptions { now?: () => Date }
 
-export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): VisitRepository {
+/**
+ * Demo 另外保留以 executionId 操作的站點流程（排入 → 開始 → 完成），只供 Demo 與其測試使用；
+ * 共用介面的開始／完成一律以 taskId 為鍵（對齊 P2／P3），由下面的 startTask／completeTask 轉接。
+ */
+export interface DemoVisitRepository extends VisitRepository {
+  startExecution(executionId: string): Promise<Execution>
+  completeExecution(executionId: string): Promise<Execution>
+}
+
+export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): DemoVisitRepository {
   const now = () => toTaipeiIso((options.now ?? (() => new Date()))())
   const db = {
     sessions: copy(demoSessions), visits: copy(demoVisits), tasks: copy(demoTasks), executions: copy(demoExecutions),
@@ -74,7 +84,18 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
     item.rowVersion = bump(item.rowVersion)
   }
 
-  return {
+  /** 對齊 P2／P3：找出此 task 目前的執行；Demo 沒有 Plan-Store，不檢查 guard，只回報 Demo 自己的 stateRev。 */
+  function activeOf(command: TaskCommand, status: Execution['status'], code: string, message: string): Execution {
+    const task = taskOf(command.taskId)
+    if (task.sessionId !== command.sessionId) throw new VisitRuleError('TASK_NOT_IN_SESSION', '此檢查項目不屬於指定的場次。')
+    const found = db.executions.find(item => item.taskId === command.taskId && item.status === status)
+    if (!found) throw new VisitRuleError(code, message)
+    return found
+  }
+  const result = (command: TaskCommand): TaskCommandResult =>
+    ({sessionId: command.sessionId, taskId: command.taskId, outcome: 'APPLIED', revision: Number(session(command.sessionId).stateRev), actualSec: 0})
+
+  const repository: DemoVisitRepository = {
     async listSessions(page) {
       const size = 20
       return {items: copy(db.sessions.slice(page * size, page * size + size)), total: db.sessions.length, page, size}
@@ -212,6 +233,16 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
       return copy(item)
     },
 
+    async startTask(command) {
+      await repository.startExecution(activeOf(command, 'QUEUED', 'EXECUTION_NOT_QUEUED', '此項目沒有「排隊中」的執行，請先排入站點。').executionId)
+      return result(command)
+    },
+
+    async completeTask(command) {
+      await repository.completeExecution(activeOf(command, 'IN_PROGRESS', 'EXECUTION_NOT_IN_PROGRESS', '只有「進行中」可以完成。').executionId)
+      return result(command)
+    },
+
     async abortExecution(executionId, reason) {
       const item = execution(executionId)
       requireExecutable(item.sessionId)
@@ -235,4 +266,5 @@ export function createDemoVisitRepository(options: DemoRepositoryOptions = {}): 
       return copy(target)
     },
   }
+  return repository
 }

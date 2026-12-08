@@ -11,9 +11,10 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 /** 建立 V2 Retrofit 介面；不加 HTTP log，避免把 Authorization 寫進 logcat。 */
 object V2ApiFactory {
-    fun <T> create(baseUrl: String, type: Class<T>): T = Retrofit.Builder()
+    /** readTimeoutSeconds：V2.1 M1 的 P5 要等伺服器求解與驗算，呼叫端可以放寬讀取逾時。 */
+    fun <T> create(baseUrl: String, type: Class<T>, readTimeoutSeconds: Long = 15): T = Retrofit.Builder()
         .baseUrl(baseUrl)
-        .client(OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build())
+        .client(OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(readTimeoutSeconds, TimeUnit.SECONDS).build())
         .addConverterFactory(GsonConverterFactory.create(v2ContractGson()))
         .build()
         .create(type)

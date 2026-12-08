@@ -62,3 +62,40 @@
   margin: 0;
   font-size: var(--text-support);
 }
+
+/* V2.1 U2: real scheduling job progress (server phase and server elapsed time). */
+.integrated-progress {
+  display: grid;
+  gap: .375rem;
+  padding: .75rem 1.25rem;
+  border: 1px solid #d6e4e8;
+  border-left: 4px solid #3f7d8c;
+  border-radius: .5rem;
+  background: #f6fafb;
+  color: #24505c;
+}
+.integrated-progress[data-phase="DONE"] { border-left-color: #28684f; background: #f4f8f1; color: #24503c; }
+.integrated-progress[data-phase="FAILED"] { border-left-color: #b33f3f; background: #fff1ef; color: #8f2f2f; }
+.integrated-progress p { margin: 0; }
+.integrated-progress-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-support);
+}
+.integrated-progress-steps li { color: #7c8c90; }
+.integrated-progress-steps li[data-done="true"] { color: #28684f; }
+.integrated-progress-steps li[aria-current="step"] { color: #24505c; font-weight: 650; }
+.integrated-progress-steps li + li::before { content: '→'; margin-inline-end: .75rem; color: #a5b3b6; }
+.integrated-progress-result { font-size: var(--text-support); }
+.integrated-progress code { overflow-wrap: anywhere; }
+
+/* V2.1 W1: P2／P3 station queue and the optional write-account fields */
+.planstore-queue li { flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.planstore-actions { display: flex; gap: 8px; }
+.planstore-records { flex-basis: 100%; color: var(--ink-secondary); font-size: var(--text-support); }
+.integrated-writer { border: 1px solid #e3e8dc; border-radius: 10px; padding: 12px 14px; }
+.integrated-writer legend { padding: 0 6px; font-weight: 600; }

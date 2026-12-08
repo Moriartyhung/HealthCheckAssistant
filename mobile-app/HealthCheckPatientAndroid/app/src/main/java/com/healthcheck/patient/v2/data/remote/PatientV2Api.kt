@@ -1,7 +1,7 @@
 package com.healthcheck.patient.v2.data.remote
 
 import com.healthcheck.patient.v2.data.V2Collection
-import com.healthcheck.patient.v2.data.V2Execution
+import com.healthcheck.patient.v2.data.V2TaskExecutions
 import com.healthcheck.patient.v2.data.V2ExamDefinition
 import com.healthcheck.patient.v2.data.V2Session
 import com.healthcheck.patient.v2.data.V2SessionPage
@@ -42,9 +42,9 @@ interface PatientV2Api {
     @GET("api/v2/visits/{visitId}/tasks")
     suspend fun listTasks(@Header("Authorization") authorization: String, @Path("visitId") visitId: String, @Query("page") page: Int = 0, @Query("size") size: Int = 20): Response<V2TaskPage>
 
-    /** 規劃中 D01（未實作）。 */
+    /** P4：以 taskId 查詢執行紀錄（TaskExecutionsResponse）；後端只在 Plan-Store profile 提供，A2 起本機展示 profile 也提供。 */
     @GET("api/v2/tasks/{taskId}/executions")
-    suspend fun listExecutions(@Header("Authorization") authorization: String, @Path("taskId") taskId: String): Response<V2Page<V2Execution>>
+    suspend fun listExecutions(@Header("Authorization") authorization: String, @Path("taskId") taskId: String): Response<V2TaskExecutions>
 }
 
 /** 【未核定】集合回應草案 {items,total,page,size}。 */

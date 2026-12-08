@@ -31,6 +31,24 @@ export interface IntegratedPatient {
   declinedOptional?: IntegratedExam[]
 }
 
+const progressKinds = ['INITIAL', 'REPLAN', 'CANDIDATE'] as const
+const progressPhases = ['SUBMITTED', 'SOLVING', 'VALIDATING', 'DONE', 'FAILED'] as const
+/**
+ * V2.1 U2: the latest scheduling job as the server ran it. Times are server times; elapsedMs is computed by the server.
+ * There is no queue: SUBMITTED is the moment between handing the job to the single solving slot and its start.
+ */
+export interface IntegratedProgress {
+  kind: typeof progressKinds[number]
+  phase: typeof progressPhases[number]
+  startedAt: string
+  finishedAt: string | null
+  elapsedMs: number
+  serverTime: string
+  solverStatus: string | null
+  javaValidation: string | null
+  outcome: string | null
+}
+
 export interface IntegratedDemoView {
   dataClass: 'SYNTHETIC'
   publicationStatus: 'NOT_PUBLISHED'
@@ -48,7 +66,48 @@ export interface IntegratedDemoView {
   completed: {assignment: IntegratedAssignment; completedSec: number}[]
   solverStatus: string | null
   javaValidation: string | null
+  /** Null before the first job; absent from servers older than U2 (treated as null). */
+  progress: IntegratedProgress | null
+  /** V2.1 W1: the synthetic session P1–P6 address; absent from servers older than W1 (treated as null). */
+  sessionId: string | null
 }
+
+/** V2.1 U1: one exam of the logged-in patient. Station and times are null while no applied plan gives guidance. */
+export interface IntegratedSelfExam extends IntegratedExam {
+  state: 'PENDING' | 'COMPLETED'
+  stationId: string | null
+  stationName: string | null
+  startSec: number | null
+  endSec: number | null
+  completedSec: number | null
+}
+
+/**
+ * V2.1 U1: the patient-scoped read model of `GET /integrated/me` (the same one the Patient App reads from
+ * `/integrated/mobile/me`). The server picks the patient from the login; it never contains another patient.
+ */
+export interface IntegratedSelf {
+  dataClass: 'SYNTHETIC'
+  publicationStatus: 'NOT_PUBLISHED'
+  epochAt: string
+  status: IntegratedDemoStatus
+  errorCode: string | null
+  planVersion: string | null
+  guidanceAvailable: boolean
+  patientId: string
+  patientName: string
+  completedCount: number
+  totalCount: number
+  next: IntegratedAssignment | null
+  exams: IntegratedSelfExam[]
+  declinedOptional: IntegratedExam[]
+  solverStatus: string | null
+  javaValidation: string | null
+  progress: IntegratedProgress | null
+}
+
+/** Synthetic patient account names: P followed by three digits, exactly as the server accepts them. */
+export const syntheticPatientAccount = /^P[0-9]{3}$/
 
 type Request = (path: string, signal: AbortSignal, headers?: HeadersInit) => Promise<unknown>
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -69,10 +128,57 @@ function patient(value: unknown): value is IntegratedPatient {
       && value.declinedOptional.every(exam)))
 }
 
+const instant = (value: unknown): value is string => string(value) && Number.isFinite(Date.parse(value))
+
+/** Validates a progress object; undefined (older server) and null both mean "no job yet". */
+export function readProgress(value: unknown, invalid: () => Error): IntegratedProgress | null {
+  if (value === undefined || value === null) return null
+  if (!record(value) || !progressKinds.some(kind => kind === value.kind) || !progressPhases.some(phase => phase === value.phase)
+    || !instant(value.startedAt) || !instant(value.serverTime) || !(value.finishedAt === null || instant(value.finishedAt))
+    || !integer(value.elapsedMs) || !['solverStatus', 'javaValidation', 'outcome'].every(key => nullableText(value[key]))
+    || ((value.phase === 'DONE' || value.phase === 'FAILED') !== (value.finishedAt !== null))) throw invalid()
+  return value as unknown as IntegratedProgress
+}
+
 function assignment(value: unknown): value is IntegratedAssignment {
   return record(value) && ['patientId', 'taskId', 'offeringId', 'examId', 'examName', 'stationId', 'stationName']
     .every(key => string(value[key])) && integer(value.occurrenceNo) && value.occurrenceNo > 0
     && integer(value.startSec) && integer(value.endSec) && value.startSec < value.endSec
+}
+
+const nullableInteger = (value: unknown) => value === null || integer(value)
+
+function selfExam(value: unknown, guidance: boolean): value is IntegratedSelfExam {
+  if (!exam(value) || !record(value) || !['stationId', 'stationName'].every(key => nullableText(value[key]))
+    || !['startSec', 'endSec', 'completedSec'].every(key => nullableInteger(value[key]))) return false
+  const placed = value.stationId !== null && value.stationName !== null && value.startSec !== null && value.endSec !== null
+    && (value.startSec as number) < (value.endSec as number)
+  const unplaced = value.stationId === null && value.stationName === null && value.startSec === null && value.endSec === null
+  if (value.state === 'COMPLETED') return placed && value.completedSec !== null
+  return value.state === 'PENDING' && value.completedSec === null && (guidance ? placed || unplaced : unplaced)
+}
+
+/** Validates the patient-scoped model and that it belongs to the account that asked for it. */
+export function readSelf(value: unknown, account: string, invalid: () => Error): IntegratedSelf {
+  if (!record(value) || value.dataClass !== 'SYNTHETIC' || value.publicationStatus !== 'NOT_PUBLISHED'
+    || !instant(value.epochAt) || !statuses.some(status => status === value.status)
+    || !['errorCode', 'planVersion', 'solverStatus', 'javaValidation'].every(key => nullableText(value[key]))
+    || typeof value.guidanceAvailable !== 'boolean' || value.guidanceAvailable !== (value.status === 'ACTIVE')
+    || value.patientId !== account || !syntheticPatientAccount.test(account) || !string(value.patientName)
+    || !integer(value.completedCount) || !integer(value.totalCount) || value.completedCount > value.totalCount
+    || !Array.isArray(value.exams) || value.exams.length !== value.totalCount
+    || !value.exams.every(item => selfExam(item, value.guidanceAvailable as boolean))
+    || !(value.declinedOptional === undefined || value.declinedOptional === null
+      || (Array.isArray(value.declinedOptional) && value.declinedOptional.every(exam)))
+    || !(value.next === null || (assignment(value.next) && value.next.patientId === account))) throw invalid()
+  const exams = value.exams as IntegratedSelfExam[]
+  const next = value.next as IntegratedAssignment | null
+  if (new Set(exams.map(item => item.taskId)).size !== exams.length
+    || exams.filter(item => item.state === 'COMPLETED').length !== value.completedCount
+    || (next !== null && (!value.guidanceAvailable
+      || !exams.some(item => item.state === 'PENDING' && item.taskId === next.taskId)))) throw invalid()
+  return {...(value as unknown as IntegratedSelf), declinedOptional:(value.declinedOptional ?? []) as IntegratedExam[],
+    progress:readProgress(value.progress, invalid)}
 }
 
 export function createIntegratedDemoApi(request: Request, submit: Request, invalidResponse: () => Error) {
@@ -87,10 +193,13 @@ export function createIntegratedDemoApi(request: Request, submit: Request, inval
       || !Array.isArray(value.stations) || !value.stations.every(station => record(station) && string(station.id) && string(station.name))
       || !assignments(value.assignments) || !assignments(value.candidate)
       || !Array.isArray(value.completed) || value.completed.length !== value.completedCount
-      || !value.completed.every(row => record(row) && assignment(row.assignment) && integer(row.completedSec))) {
+      || !value.completed.every(row => record(row) && assignment(row.assignment) && integer(row.completedSec))
+      || !(value.sessionId === undefined || value.sessionId === null
+        || (typeof value.sessionId === 'string' && /^[1-9][0-9]{0,18}$/.test(value.sessionId)))) {
       throw invalidResponse()
     }
-    const view = value as unknown as IntegratedDemoView
+    const view = {...(value as unknown as IntegratedDemoView), progress: readProgress(value.progress, invalidResponse),
+      sessionId: (value.sessionId ?? null) as string | null}
     const owners = new Map(view.patients.flatMap(person => person.exams.map(item => [item.taskId, person.patientId])))
     const completed = view.completed.map(row => row.assignment)
     if (new Set(view.patients.map(person => person.patientId)).size !== view.patients.length
@@ -107,6 +216,10 @@ export function createIntegratedDemoApi(request: Request, submit: Request, inval
   return {
     async view(signal: AbortSignal) {
       return readView(await request(base, signal))
+    },
+    /** V2.1 U1: the logged-in synthetic patient's own visit; `account` is the login it must belong to. */
+    async me(account: string, signal: AbortSignal) {
+      return readSelf(await request(base + '/me', signal), account, invalidResponse)
     },
     async initial(signal: AbortSignal) {
       return readView(await submit(base + '/initial', signal))

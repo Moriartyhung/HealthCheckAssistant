@@ -5,7 +5,10 @@ import Foundation
 /// 實作：
 /// - Demo：`InMemoryStaffV2Repository`（只在 Debug Build）。
 /// - 正式：`RemoteStaffV2Repository`。目前沒有可信認證與可信站點身分，一律丟出 `V2Error.authUnavailable`；
-///   Execution 讀取與所有寫入命令後端尚未開放，丟出 `V2Error.notImplemented`。都不會送出請求，也不會改用 Demo 資料。
+///   P1–P4（Plan-Store）後端已實作但 iOS 尚未串接；報到 M4、排入 D04、中止 D08 屬 V2.1 待完成（後端尚未實作，未取消）。
+///   都丟出 `V2Error.notImplemented`（訊息註明哪一種），不會送出請求，也不會改用 Demo 資料。
+/// - 開始／完成的實際契約以 taskId 為鍵（P2／P3，見 `V2PlanStoreEndpoints`）；`startExecution`／`completeExecution`
+///   只供 Demo 站點流程使用，iOS 串接階段改用 `startTask`／`completeTask`。
 public protocol StaffV2Repository: Sendable {
     func listSessions() async throws -> [V2Session]
     func listCheckpoints(sessionId: String) async throws -> [V2Checkpoint]
@@ -23,25 +26,25 @@ public protocol StaffV2Repository: Sendable {
     func listTaskPage(visitId: String, page: Int, size: Int) async throws -> V2TaskList
     /// Aggregates all pages; rejects observable metadata drift and duplicate IDs.
     func listTasks(visitId: String) async throws -> [V2Task]
-    /// 【草案】D01 GET /api/v2/tasks/{taskId}/executions（未實作）。
+    /// Demo 站點流程用的執行紀錄（草案格式）。正式 P4 GET /api/v2/tasks/{taskId}/executions 的格式是 `V2TaskExecutions`。
     func listExecutions(taskId: String) async throws -> [V2Execution]
 
     /// 【草案】POST /api/v2/visits/{visitId}/check-in（未實作）。
     func checkIn(visitId: String) async throws -> V2Visit
-    /// 【草案】D04 POST /api/v2/tasks/{taskId}/executions（未實作）。
+    /// D04 排入站點：V2.1 待完成（後端尚未實作）。
     func queueTask(taskId: String, offeringId: String) async throws -> V2Execution
-    /// 【草案】D05 POST /api/v2/executions/{executionId}/start（未實作）。
+    /// Demo 站點流程的開始（以 executionId 操作）。實際後端契約是 P2（以 taskId 為鍵），見 `startTask`。
     func startExecution(executionId: String) async throws -> V2Execution
-    /// 【草案】D07 POST /api/v2/executions/{executionId}/complete（未實作）。
+    /// Demo 站點流程的完成（以 executionId 操作）。實際後端契約是 P3（以 taskId 為鍵），見 `completeTask`。
     func completeExecution(executionId: String) async throws -> V2Execution
-    /// 【草案】D08 POST /api/v2/executions/{executionId}/abort（未實作）。
+    /// D08 中止檢查：V2.1 待完成（後端尚未實作）。
     func abortExecution(executionId: String, reason: String) async throws -> V2Execution
 }
 
 /// 正式 Repository（工作人員 App）。
 /// - 沒有可信認證時，所有方法都丟出 `V2Error.authUnavailable`，不建立連線。
 /// - main 已實作的唯讀端點（場次、檢查定義、站點、offering、Visit、Task）依實際契約呼叫。
-/// - 尚未實作的讀取與所有寫入命令丟出 `V2Error.notImplemented`：不送請求、不假裝成功、不改用 Demo 資料。
+/// - P1–P4 尚未串接、V2.1 待完成的命令丟出 `V2Error.notImplemented`：不送請求、不假裝成功、不改用 Demo 資料。
 public struct RemoteStaffV2Repository: StaffV2Repository {
     private let auth: V2AuthProvider
     private let baseURL: URL
@@ -123,27 +126,47 @@ public struct RemoteStaffV2Repository: StaffV2Repository {
     }
 
     public func listExecutions(taskId: String) async throws -> [V2Execution] {
-        try planned("D01 GET /api/v2/tasks/{taskId}/executions")
+        try planned("P4 \(V2PlanStoreEndpoints.taskExecutions)（後端已實作；iOS 尚未串接）")
     }
 
     public func checkIn(visitId: String) async throws -> V2Visit {
-        try planned("POST /api/v2/visits/{visitId}/check-in")
+        try planned("M4 POST /api/v2/visits/{visitId}/check-in（V2.1 待完成）")
     }
 
     public func queueTask(taskId: String, offeringId: String) async throws -> V2Execution {
-        try planned("D04 POST /api/v2/tasks/{taskId}/executions")
+        try planned("D04 POST /api/v2/tasks/{taskId}/executions（V2.1 待完成）")
     }
 
     public func startExecution(executionId: String) async throws -> V2Execution {
-        try planned("D05 POST /api/v2/executions/{executionId}/start")
+        try planned("P2 \(V2PlanStoreEndpoints.startTask)（以 taskId 為鍵；iOS 尚未串接）")
     }
 
     public func completeExecution(executionId: String) async throws -> V2Execution {
-        try planned("D07 POST /api/v2/executions/{executionId}/complete")
+        try planned("P3 \(V2PlanStoreEndpoints.completeTask)（以 taskId 為鍵；iOS 尚未串接）")
     }
 
     public func abortExecution(executionId: String, reason: String) async throws -> V2Execution {
-        try planned("D08 POST /api/v2/executions/{executionId}/abort")
+        try planned("D08 POST /api/v2/executions/{executionId}/abort（V2.1 待完成）")
+    }
+}
+
+/// P1–P4 的 taskId 版本（實際後端契約）。iOS 串接階段才會有 HTTP 實作；目前一律丟出 `notImplemented`，不送請求。
+/// 以 extension 提供，不改既有 protocol requirement，避免影響目前無法在 Mac 以外驗證的 Demo 實作。
+public extension StaffV2Repository {
+    func planState(sessionId: String) async throws -> V2PlanState {
+        throw V2Error.notImplemented(endpoint: "P1 \(V2PlanStoreEndpoints.planState)（後端已實作；iOS 尚未串接）")
+    }
+
+    func taskExecutions(taskId: String) async throws -> V2TaskExecutions {
+        throw V2Error.notImplemented(endpoint: "P4 \(V2PlanStoreEndpoints.taskExecutions)（後端已實作；iOS 尚未串接）")
+    }
+
+    func startTask(sessionId: String, taskId: String, stateGuard: V2TaskGuard?) async throws -> V2TaskCommandResult {
+        throw V2Error.notImplemented(endpoint: "P2 \(V2PlanStoreEndpoints.startTask)（後端已實作；iOS 尚未串接）")
+    }
+
+    func completeTask(sessionId: String, taskId: String, stateGuard: V2TaskGuard?) async throws -> V2TaskCommandResult {
+        throw V2Error.notImplemented(endpoint: "P3 \(V2PlanStoreEndpoints.completeTask)（後端已實作；iOS 尚未串接）")
     }
 }
 

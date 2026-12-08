@@ -42,4 +42,6 @@ class ScenarioPatientV2Repository(
     override suspend fun findVisits(patientId: String): List<V2Visit> = if (empty) emptyList() else fail()
     override suspend fun listTasks(visitId: String): List<V2Task> = if (empty) emptyList() else fail()
     override suspend fun listExecutions(taskId: String): List<V2Execution> = if (empty) emptyList() else fail()
+    override suspend fun taskExecutions(taskId: String): V2TaskExecutions =
+        if (empty) throw V2Error.NotEnabled("P4 task executions（Demo 不提供）") else fail()
 }

@@ -2,8 +2,8 @@ package com.healthcheckassistant.v2.scheduling.oracle;
 
 import com.healthcheckassistant.v2.common.V2ApiException;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
+import com.healthcheckassistant.v2.security.PlanStoreApiMode;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,13 +16,14 @@ import org.springframework.web.bind.annotation.RestController;
 import java.security.Principal;
 
 /**
- * Stage 07B W1 plan-store API. Exists only with profile {@code scheduler-oracle-test} and
- * {@code HC_PLANSTORE_ORACLE_ENABLED=true} (the same conditions as {@link OraclePlanStoreApiConfiguration}); otherwise
- * the paths do not exist. Commands carry no body: the server takes the actual time from its clock.
+ * Stage 07B W1 plan-store API. Exists only in one of the two {@link PlanStoreApiMode} modes: the Oracle test mode
+ * (profile {@code scheduler-oracle-test} and {@code HC_PLANSTORE_ORACLE_ENABLED=true}, wired by
+ * {@link OraclePlanStoreApiConfiguration}) or the synthetic demo mode (V2.1 A2, wired by
+ * {@link DemoPlanStoreApiConfiguration}); otherwise the paths do not exist. Commands carry no body: the server takes the
+ * actual time from its clock (the demo from its simulated timeline).
  */
 @RestController
-@Profile(OraclePlanStoreApiConfiguration.PROFILE)
-@ConditionalOnProperty(name = OraclePlanStoreApiConfiguration.ENABLE, havingValue = "true")
+@Conditional(PlanStoreApiMode.Enabled.class)
 @RequestMapping("/api/v2")
 class OraclePlanStoreApiController {
     static final String STATE_REV = "X-HC-State-Rev";

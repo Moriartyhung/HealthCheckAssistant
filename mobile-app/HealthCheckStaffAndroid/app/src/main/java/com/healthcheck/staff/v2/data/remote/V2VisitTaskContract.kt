@@ -88,6 +88,24 @@ internal fun v2ContractGson(): Gson {
         })
         .registerTypeAdapter(V2TaskPage::class.java, JsonDeserializer<V2TaskPage> { json, _, _ ->
             wirePage(json, true); plain.fromJson(json, V2TaskPage::class.java)
+        })
+        .registerTypeAdapter(com.healthcheck.staff.v2.data.V2PlanState::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.planState(json); plain.fromJson(json, com.healthcheck.staff.v2.data.V2PlanState::class.java)
+        })
+        .registerTypeAdapter(com.healthcheck.staff.v2.data.V2TaskExecutions::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.taskExecutions(json); plain.fromJson(json, com.healthcheck.staff.v2.data.V2TaskExecutions::class.java)
+        })
+        .registerTypeAdapter(com.healthcheck.staff.v2.data.V2TaskCommandResult::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.command(json); plain.fromJson(json, com.healthcheck.staff.v2.data.V2TaskCommandResult::class.java)
+        })
+        .registerTypeAdapter(com.healthcheck.staff.v2.data.V2ReplanCandidate::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.replan(json); plain.fromJson(json, com.healthcheck.staff.v2.data.V2ReplanCandidate::class.java)
+        })
+        .registerTypeAdapter(com.healthcheck.staff.v2.data.V2PlanActivation::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.activation(json); plain.fromJson(json, com.healthcheck.staff.v2.data.V2PlanActivation::class.java)
+        })
+        .registerTypeAdapter(V2CsrfToken::class.java, JsonDeserializer { json, _, _ ->
+            PlanStoreWire.csrf(json); plain.fromJson(json, V2CsrfToken::class.java)
         }).create()
 }
 private fun JsonObject.field(name: String): JsonElement = get(name) ?: throw IllegalArgumentException("Missing V2 field")

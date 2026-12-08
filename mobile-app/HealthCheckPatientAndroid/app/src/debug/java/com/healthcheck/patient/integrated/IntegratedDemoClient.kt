@@ -18,6 +18,9 @@ import java.util.concurrent.TimeUnit
 /**
  * Debug-only client for the local 100-visit synthetic scheduling demo (SYNTHETIC / NOT_PUBLISHED).
  *
+ * V2.1 U1: the patient logs in with its own synthetic account (P001…) and the shared demo password and reads only
+ * `GET integrated/mobile/me`; the server picks the visit from the login. There is no roster and no visit id to pass.
+ *
  * It uses the same local Basic login, roles, loopback rule and CSRF token as the Web demo, sends the fixed
  * Android client header and never an Origin. Credentials and the CSRF cookie live only in memory, and no
  * HTTP logging interceptor is installed so the Authorization header never reaches logcat.
@@ -29,15 +32,14 @@ class IntegratedDemoClient(
     transport: OkHttpClient = DEFAULT_TRANSPORT,
 ) {
     private val base: HttpUrl = baseUrl.toHttpUrl()
+    private val account = account
     private val authorization = Credentials.basic(account, password, Charsets.UTF_8)
     private val http = transport.newBuilder().cookieJar(MemoryCookieJar()).build()
 
-    suspend fun directory(): MobileDirectory = get("integrated/mobile/directory", MobileDirectory::class.java)
-        .also { if (!it.synthetic()) throw IntegratedDemoException(0, "INVALID_RESPONSE") }
-
-    suspend fun patient(patientId: String): MobilePatient {
-        val view = get("integrated/mobile/patients/${checkedId(patientId)}", MobilePatient::class.java)
-        if (!view.synthetic() || view.patientId != patientId) throw IntegratedDemoException(0, "INVALID_RESPONSE")
+    /** The logged-in patient's own visit; a response for any other patient is refused. */
+    suspend fun me(): MobilePatient {
+        val view = get("integrated/mobile/me", MobilePatient::class.java)
+        if (!view.synthetic() || view.patientId != account) throw IntegratedDemoException(0, "INVALID_RESPONSE")
         return view
     }
 
@@ -104,7 +106,12 @@ class IntegratedDemoClient(
         private val DEFAULT_TRANSPORT: OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
 
+        private val PATIENT = Regex("P[0-9]{3}")
+
         fun validId(value: String): Boolean = ID.matches(value)
+
+        /** Synthetic patient account names, exactly as the server accepts them. */
+        fun patientAccount(value: String): Boolean = PATIENT.matches(value)
 
         private fun checkedId(value: String): String =
             value.takeIf(::validId) ?: throw IntegratedDemoException(0, "INVALID_INPUT")
@@ -131,8 +138,8 @@ class IntegratedDemoException(val status: Int, val code: String?) : Exception(co
             code == "OFFLINE" -> "無法連線到本機展示服務，請確認後端已啟動（模擬器使用 http://10.0.2.2:8080/）"
             code == "INVALID_RESPONSE" -> "展示服務回應格式不符，已停止顯示"
             code == "INVALID_INPUT" -> "代碼格式不正確"
-            status == 401 -> "展示帳號或密碼錯誤"
-            status == 403 -> "拒絕存取：僅限本機合成展示連線"
+            status == 401 -> "受檢者代碼或展示密碼錯誤"
+            status == 403 -> "拒絕存取：請以受檢者帳號登入本機合成展示"
             status == 503 -> "本機排程展示尚未啟用"
             code == "PATIENT_NOT_FOUND" -> "找不到此合成受檢者"
             code == "STATION_NOT_FOUND" -> "找不到此展示站點"

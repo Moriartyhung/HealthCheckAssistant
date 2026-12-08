@@ -104,3 +104,18 @@ it('lists executions per task (D01 shape) and never stores patient names on visi
   expect(Object.keys(await readVisitDetail(r, 'DEMO-V1'))).not.toContain('patientName')
   expect(await rejected(r.createVisit('DEMO-S2', {...input('DEMO-P03', ['DEMO-EX02']), occurrenceNo: '0'}))).toBe('INVALID_OCCURRENCE')
 })
+
+it('starts and completes by taskId like P2／P3, refusing the wrong state or another session', async () => {
+  const r = repo()
+  const command = {sessionId: 'DEMO-S2', taskId: 'DEMO-T3', guard: null}
+  expect(await rejected(r.startTask(command))).toBe('EXECUTION_NOT_QUEUED')
+  await r.queueTask('DEMO-T3', 'DEMO-O3')
+  expect(await rejected(r.completeTask(command))).toBe('EXECUTION_NOT_IN_PROGRESS')
+  expect(await rejected(r.startTask({...command, sessionId: 'DEMO-S1'}))).toBe('TASK_NOT_IN_SESSION')
+  const started = await r.startTask(command)
+  expect([started.taskId, started.outcome]).toEqual(['DEMO-T3', 'APPLIED'])
+  expect((await readVisitDetail(r, 'DEMO-V1')).tasks.find(task => task.taskId === 'DEMO-T3')?.status).toBe('IN_PROGRESS')
+  const done = await r.completeTask(command)
+  expect(done.revision).toBeGreaterThan(started.revision)
+  expect((await readVisitDetail(r, 'DEMO-V1')).tasks.find(task => task.taskId === 'DEMO-T3')?.status).toBe('COMPLETED')
+})

@@ -24,23 +24,27 @@ const v2Pages = [
 // V2 Demo：只在 npm run dev:demo 時啟用。正式建置時 import.meta.env.DEV 為 false，Demo 程式不會被打包。
 const DemoV2App = import.meta.env.DEV ? lazy(() => import('./demo/v2/DemoV2App')) : null
 const IntegratedDemoWorkspace = import.meta.env.DEV ? lazy(() => import('./pages/integrated/IntegratedDemoWorkspace')) : null
+const IntegratedPatientPage = import.meta.env.DEV ? lazy(() => import('./pages/integrated/IntegratedPatientPage')) : null
 const SchedulerDemoPage = import.meta.env.DEV ? lazy(() => import('./pages/admin/V2SchedulerDemoPage')) : null
 const schedulerPage = {path: '/admin/v2/scheduler-demo', label: '排程演算法分析'}
 export function App() {
   const location = useLocation()
   const demoEnabled = v2DemoEnabled() && DemoV2App !== null
   const schedulerEnabled = v2LocalEnabled() && SchedulerDemoPage !== null
-  const integratedEnabled = integratedDemoEnabled() && IntegratedDemoWorkspace !== null
+  const integratedEnabled = integratedDemoEnabled() && IntegratedDemoWorkspace !== null && IntegratedPatientPage !== null
   const onDemo = demoEnabled && location.pathname.startsWith('/demo/v2')
   const page = [...workflowRoles, ...v2Pages, ...(schedulerEnabled ? [schedulerPage] : [])].find(
     item => item.path === location.pathname
       || (item.path === '/admin/v2/visits' && location.pathname.startsWith(item.path + '/')))
   const breadcrumb = onDemo ? 'V2 Demo' : page?.label ?? '首頁'
-  const roleRoutes = <>
+  // V2.1 U1: in the integrated demo the patient page is outside the staff/admin workspace and has its own login.
+  const staffRoutes = <>
     <Route path="/staff" element={<StaffPage/>}/>
-    <Route path="/patient" element={<PatientPage/>}/>
     <Route path="/admin" element={<AdminPage schedulerAnalysisPath={schedulerEnabled ? schedulerPage.path : undefined}/>}/>
   </>
+  const patientRoute = integratedEnabled && IntegratedPatientPage
+    ? <Route path="/patient" element={<Suspense fallback={<p role="status">正在載入受檢者頁面…</p>}><IntegratedPatientPage/></Suspense>}/>
+    : <Route path="/patient" element={<PatientPage/>}/>
   return <div className="app-shell">
     <aside className="sidebar">
       <Link className="brand" to="/staff"><span className="brand-mark"><HeartPulse/></span><div>健檢助手<small>HealthCheck Assistant</small></div></Link>
@@ -63,9 +67,10 @@ export function App() {
           <Route path="/" element={<Navigate to="/staff" replace/>}/>
           {integratedEnabled && IntegratedDemoWorkspace
             ? <Route element={<Suspense fallback={<p role="status">正在載入三角色排程展示…</p>}><IntegratedDemoWorkspace/></Suspense>}>
-              {roleRoutes}
+              {staffRoutes}
             </Route>
-            : roleRoutes}
+            : staffRoutes}
+          {patientRoute}
           {integratedEnabled && <>
             <Route path={integratedDemoPath + '/staff'} element={<Navigate to="/staff" replace/>}/>
             <Route path={integratedDemoPath + '/patient'} element={<Navigate to="/patient" replace/>}/>

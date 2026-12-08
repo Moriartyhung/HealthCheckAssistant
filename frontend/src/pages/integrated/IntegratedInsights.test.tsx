@@ -29,6 +29,30 @@ const view = {dataClass:'SYNTHETIC', publicationStatus:'NOT_PUBLISHED', epochAt:
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
+// V2.1 U1: the patient reads only its own visit from /integrated/me after logging in as itself.
+const own42 = {dataClass:'SYNTHETIC', publicationStatus:'NOT_PUBLISHED', epochAt:view.epochAt, status:'ACTIVE',
+  errorCode:null, planVersion:'version-7', guidanceAvailable:true, patientId:'P042', patientName:'合成受檢者 042',
+  completedCount:0, totalCount:5, next:slot(41, 0),
+  exams:exams.map((_, k) => ({...patients[41].exams[k], state:'PENDING', stationId:slot(41, k).stationId,
+    stationName:slot(41, k).stationName, startSec:slot(41, k).startSec, endSec:slot(41, k).endSec, completedSec:null})),
+  declinedOptional:patients[41].declinedOptional, solverStatus:'FEASIBLE', javaValidation:'PASSED', progress:null}
+
+async function openPatient() {
+  vi.stubEnv('DEV', true)
+  vi.stubEnv('VITE_SCHEDULER_INTEGRATED_ENABLED', 'true')
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === prefix + '/integrated/me') return Response.json(own42)
+    throw Error('Unexpected request ' + url)
+  }))
+  const client = new QueryClient({defaultOptions:{queries:{retry:false}}})
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/patient']}><App/></MemoryRouter></QueryClientProvider>)
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('受檢者代碼'), 'P042')
+  await user.type(screen.getByLabelText('展示密碼'), 'shared-demo-pass')
+  await user.click(screen.getByRole('button', {name:'登入'}))
+  return user
+}
+
 async function open(path: string) {
   vi.stubEnv('DEV', true)
   vi.stubEnv('VITE_SCHEDULER_INTEGRATED_ENABLED', 'true')
@@ -63,9 +87,7 @@ it('summarises station load and flags a visit with pending exams but no next sta
 })
 
 it('orders the patient checklist by schedule and marks the next station once', async () => {
-  const user = await open('/patient')
-  await user.selectOptions(await screen.findByLabelText('合成受檢者代碼'), 'P042')
-  await user.click(screen.getByRole('button', {name:'查看進度'}))
+  await openPatient()
   const pending = await screen.findByRole('region', {name:'待完成項目'})
   const items = within(pending).getAllByRole('listitem')
   expect(items[0].textContent).toContain('下一站')

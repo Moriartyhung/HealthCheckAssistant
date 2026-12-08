@@ -1,11 +1,13 @@
 package com.healthcheckassistant.v2.scheduling.oracle;
 
+import com.healthcheckassistant.v2.scheduling.persistence.PlanStore;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Facts the plan-store API needs besides {@link com.healthcheckassistant.v2.scheduling.persistence.PlanStore}: whether a
@@ -24,6 +26,15 @@ interface PlanStoreDirectory {
 
     /** The session that owns {@code taskId}; empty when the task does not exist. */
     Optional<String> sessionOfTask(String taskId);
+
+    /**
+     * The actual time to record for a command when the session has no real clock. Empty (Oracle, the default): the
+     * actual time is the database clock minus the session epoch. The synthetic demo (V2.1 A2) has no device clock and
+     * records the same simulated times as its WS2 flow, so P2/P3 and WS1/WS2 produce the same timeline.
+     */
+    default OptionalInt simulatedActualSec(String sessionId, PlanStore.Slot slot, boolean start) {
+        return OptionalInt.empty();
+    }
 
     /** SELECT-only reads with the writer connection: {@code HC_SESSION} and {@code HC_VISIT_EXAM} of the test owner. */
     final class Oracle implements PlanStoreDirectory {
