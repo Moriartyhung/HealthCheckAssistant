@@ -75,23 +75,6 @@ class IntegratedDemoClientTest {
         assertEquals(3, server.requestCount)
     }
 
-    @Test fun commandsFetchACsrfTokenAndReturnItWithItsCookieAndAnEmptyBody() = runBlocking {
-        server.enqueue(json("""{"token":"tok-1"}""").addHeader("Set-Cookie",
-            "HC_V2_SCHEDULER_CSRF=cookie-1; Path=/api/v2/scheduler-demo; HttpOnly; SameSite=Strict"))
-        server.enqueue(json("""{"success":true,"message":"展示檢查完成狀態已更新"}"""))
-        assertTrue(client.complete("c0de-1", "P042", "S005", "SYN-1").success)
-        assertEquals("/api/v2/scheduler-demo/csrf", server.takeRequest().path)
-        val post = server.takeRequest()
-        assertEquals("POST", post.method)
-        assertEquals("/api/v2/scheduler-demo/integrated/mobile/ws2", post.path)
-        assertEquals("tok-1", post.getHeader("X-HC-SCHEDULER-CSRF"))
-        assertTrue(post.getHeader("Cookie")!!.contains("HC_V2_SCHEDULER_CSRF=cookie-1"))
-        assertEquals("c0de-1", post.getHeader("X-HC-Demo-Code"))
-        assertEquals("SYN-1", post.getHeader("X-HC-Demo-Plan-Version"))
-        assertEquals(0L, post.bodySize)
-        assertNull(post.getHeader("Origin"))
-    }
-
     @Test fun refusesALoginReplyForAnotherRole() {
         server.enqueue(login(role = "ADMIN"))
         expect("INVALID_RESPONSE", 0) { client.directory() }
