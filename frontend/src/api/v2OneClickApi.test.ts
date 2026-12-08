@@ -15,7 +15,7 @@ const hash = 'a'.repeat(64)
 const session: OneClickSession = {accessToken: 'tok-admin', expiresAt: '2026-12-08T12:00:00Z', role: 'ADMIN', subject: null}
 const metrics = {
   makespanSec: 4410, averageWaitingSec: 120.5, maxWaitingSec: 600, totalWaitingSec: 9000, tardyVisits: 0,
-  totalTardinessSec: 0, averageVisitDurationSec: 900, totalTravelSec: 300, averageTravelSec: 30, stationUtilizationPercent: 55,
+  totalTardinessSec: 0, averageVisitDurationSec: 900, totalTravelSec: 300, averageTravelSec: 30, stationUtilizationPercent: {S001: 55, S002: null},
 }
 const assignment = {
   patientId: 'P001', taskId: '12001', occurrenceNo: 1, offeringId: '21', examId: 'E1', examName: '血液檢查',
@@ -98,6 +98,23 @@ it('accepts a READY comparison with a validated candidate', () => {
   const view = readComparison(readyView)
   expect(view.candidates[0].candidateVersion).toBe('CAND-1')
   expect(view.candidates[0].result.metrics?.makespanSec).toBe(4410)
+})
+
+it('accepts the backend BigDecimal fields as numbers or numeric strings and per-station utilization', () => {
+  const fromServer = structuredClone(readyView) as unknown as {candidates: {result: {metrics: Record<string, unknown>}}[]}
+  Object.assign(fromServer.candidates[0].result.metrics, {averageWaitingSec: '120.50', averageVisitDurationSec: '900.00',
+    averageTravelSec: '30.0', stationUtilizationPercent: {S001: '55.25', S002: 40}})
+  const metrics = readComparison(fromServer).candidates[0].result.metrics!
+  expect(metrics.averageWaitingSec).toBe(120.5)
+  expect(metrics.stationUtilizationPercent).toEqual({S001: 55.25, S002: 40})
+})
+
+it('rejects metrics that are not numbers', () => {
+  for (const bad of [{averageWaitingSec: 'abc'}, {makespanSec: -1}, {stationUtilizationPercent: 55}]) {
+    const broken = structuredClone(readyView) as unknown as {candidates: {result: {metrics: Record<string, unknown>}}[]}
+    Object.assign(broken.candidates[0].result.metrics, bad)
+    expect(() => readComparison(broken)).toThrow()
+  }
 })
 
 it('rejects a candidate version without Java validation', () => {

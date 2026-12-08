@@ -30,9 +30,11 @@ const applied = {...fixture, status:'ACTIVE', planVersion:'CAND-MK', assignments
 const completed = {...applied, planVersion:'SYN-2', completedCount:1, patients:[{...person, completedCount:1}],
   assignments:[{...second, startSec:95, endSec:115}, third], completed:[{assignment:first, completedSec:65}]}
 const hash = 'c'.repeat(64)
-const metrics = (makespanSec: number, averageWaitingSec: number, maxWaitingSec: number) => ({makespanSec, averageWaitingSec,
-  maxWaitingSec, totalWaitingSec:averageWaitingSec, tardyVisits:0, totalTardinessSec:0, averageVisitDurationSec:600,
-  totalTravelSec:60, averageTravelSec:20, stationUtilizationPercent:40})
+// Shaped like the backend record: BigDecimal averages as numeric strings, utilization per station.
+const metrics = (makespanSec: number, averageWaitingSec: number, maxWaitingSec: number) => ({makespanSec,
+  averageWaitingSec:averageWaitingSec.toFixed(2), maxWaitingSec, totalWaitingSec:averageWaitingSec, tardyVisits:0,
+  totalTardinessSec:0, averageVisitDurationSec:'600.00', totalTravelSec:60, averageTravelSec:'20.00',
+  stationUtilizationPercent:{S001:'40.00', S002:'35.50'}})
 const option = (strategy: string, version: string | null, measures: ReturnType<typeof metrics> | null, status = 'OPTIMAL') => ({
   candidateVersion:version, assignments:version ? [first, second, third] : [],
   result:{strategy, objective:strategy, status:measures ? status : 'SOLVER_ERROR', javaValidation:version ? 'PASSED' : 'NOT_RUN',

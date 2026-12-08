@@ -45,7 +45,8 @@ export interface ComparisonMetrics {
   averageVisitDurationSec: number
   totalTravelSec: number
   averageTravelSec: number
-  stationUtilizationPercent: number
+  /** 各站使用率（後端為 Map<stationId, BigDecimal>）。 */
+  stationUtilizationPercent: Record<string, number | null>
 }
 
 export interface ComparisonAssignment {
@@ -180,7 +181,6 @@ function readCandidate(value: unknown): ComparisonCandidate {
   if (!text(result.strategy) || !text(result.status) || !text(result.javaValidation)
     || !nullableText(result.errorCode) || !text(result.inputHash) || !count(result.elapsedMs)
     || typeof result.optimalityProven !== 'boolean'
-    || !(result.metrics === null || readMetrics(result.metrics))
     || !(result.makespanSavedSec === null || finite(result.makespanSavedSec))
     || !record(result.improvementPercent)) throw invalid()
   // 有效候選必須通過 Java 驗算，且有對應指標；候選失敗的列不得帶版本。
@@ -188,14 +188,42 @@ function readCandidate(value: unknown): ComparisonCandidate {
   return {
     candidateVersion: value.candidateVersion as string | null,
     assignments: value.assignments.map(readAssignment),
-    result: result as unknown as ComparisonResult,
+    result: {...(result as unknown as ComparisonResult), metrics: result.metrics === null ? null : readMetrics(result.metrics)},
   }
 }
 
-function readMetrics(value: unknown): boolean {
-  return record(value) && ['makespanSec', 'maxWaitingSec', 'totalWaitingSec', 'tardyVisits', 'totalTardinessSec',
-    'averageVisitDurationSec', 'totalTravelSec'].every(key => finite(value[key]))
-    && ['averageWaitingSec', 'averageTravelSec', 'stationUtilizationPercent'].every(key => finite(value[key]))
+const METRIC_KEYS = ['makespanSec', 'averageWaitingSec', 'maxWaitingSec', 'totalWaitingSec', 'tardyVisits', 'totalTardinessSec',
+  'averageVisitDurationSec', 'totalTravelSec', 'averageTravelSec'] as const
+
+/** 後端 BigDecimal 可能序列化為數字或數字字串；兩者都接受並轉為數字，其他格式一律拒絕。 */
+function measure(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
+}
+
+function readMetrics(value: unknown): ComparisonMetrics {
+  if (!record(value)) throw invalid()
+  const out: Record<string, unknown> = {}
+  for (const key of METRIC_KEYS) {
+    const parsed = measure(value[key])
+    if (parsed === null || parsed < 0) throw invalid()
+    out[key] = parsed
+  }
+  const utilization = value.stationUtilizationPercent
+  const stations: Record<string, number | null> = {}
+  if (utilization !== undefined && utilization !== null) {
+    if (!record(utilization)) throw invalid()
+    for (const [station, raw] of Object.entries(utilization)) {
+      const parsed = raw === null ? null : measure(raw)
+      if (raw !== null && parsed === null) throw invalid()
+      stations[station] = parsed
+    }
+  }
+  return {...(out as Omit<ComparisonMetrics, 'stationUtilizationPercent'>), stationUtilizationPercent: stations}
 }
 
 function readAssignment(value: unknown): ComparisonAssignment {

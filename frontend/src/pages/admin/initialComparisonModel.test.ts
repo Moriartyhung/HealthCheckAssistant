@@ -7,7 +7,7 @@ import {
 const metrics = (overrides: Partial<ComparisonMetrics> = {}): ComparisonMetrics => ({
   makespanSec: 4485, averageWaitingSec: 600, maxWaitingSec: 1800, totalWaitingSec: 9000, tardyVisits: 2,
   totalTardinessSec: 300, averageVisitDurationSec: 900, totalTravelSec: 200, averageTravelSec: 20,
-  stationUtilizationPercent: 50, ...overrides,
+  stationUtilizationPercent: {S001: 50}, ...overrides,
 })
 
 function candidate(strategy: string, version: string | null, measures: ComparisonMetrics | null, saved: number | null = null): ComparisonCandidate {
