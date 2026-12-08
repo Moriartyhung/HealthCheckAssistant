@@ -23,9 +23,22 @@ export const STRATEGY_PURPOSE: Record<string, string> = {
   MIN_TOTAL_TARDINESS: '減少超過預定完成時間的情形。',
 }
 
+/** 沒有可用方案時的一般用語；原始代碼保留在進階分析中。 */
+const UNAVAILABLE: Record<string, string> = {
+  UNKNOWN: '在求解時間上限內未找到可行方案',
+  TIMEOUT: '在求解時間上限內未找到可行方案',
+  INFEASIBLE: '此策略在目前條件下沒有可行方案',
+  CHECK_FAILED: '方案未通過可行性檢查，不可套用',
+  SOLVER_ERROR: '求解過程發生錯誤，未產生方案',
+}
+const UNAVAILABLE_BY_CODE: Record<string, string> = {
+  SOLVER_TIMEOUT: '在求解時間上限內未找到可行方案',
+  SOLVER_EXECUTION_FAILED: '求解過程發生錯誤，未產生方案',
+}
+
 /** 求解結果的一般用語。 */
 export function solverResultText(row: Pick<ComparisonRow, 'isBaseline' | 'selectable' | 'solverStatus' | 'errorCode'>): string {
-  if (!row.selectable) return `無可用方案（${row.errorCode ?? row.solverStatus}）`
+  if (!row.selectable) return UNAVAILABLE[row.solverStatus] ?? UNAVAILABLE_BY_CODE[row.errorCode ?? ''] ?? '此策略沒有產生可用方案'
   if (row.isBaseline) return '規則式排程完成，可行性檢查通過'
   if (row.solverStatus === 'OPTIMAL') return '已找到並證明最佳解，可行性檢查通過'
   if (row.solverStatus === 'FEASIBLE') return '已找到可行解（未證明最佳），可行性檢查通過'

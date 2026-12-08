@@ -2,6 +2,7 @@ import {expect, it} from 'vitest'
 import type {ComparisonCandidate, ComparisonMetrics} from '../../api/v2OneClickApi'
 import {
   barPercentages, baselineRow, buildRows, describeDelta, improvementPercent, markersByStrategy, relativeGain,
+  solverResultText,
 } from './initialComparisonModel'
 
 const metrics = (overrides: Partial<ComparisonMetrics> = {}): ComparisonMetrics => ({
@@ -74,4 +75,10 @@ it('finds the baseline row only when it has metrics', () => {
 it('scales bars on one shared maximum and leaves missing values empty', () => {
   expect(barPercentages([100, 50, null, 0])).toEqual([100, 50, null, 0])
   expect(barPercentages([null, null])).toEqual([null, null])
+})
+
+it('explains an unavailable strategy in plain words without the raw solver code', () => {
+  const [row] = buildRows([candidate('MIN_MAX_WAITING_TIME', null, null)])
+  expect(solverResultText({...row, solverStatus: 'UNKNOWN'})).toBe('在求解時間上限內未找到可行方案')
+  expect(solverResultText(row)).toBe('求解過程發生錯誤，未產生方案')
 })

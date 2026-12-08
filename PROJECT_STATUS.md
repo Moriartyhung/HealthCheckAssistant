@@ -9,8 +9,9 @@
 - 管理端「健檢排程」：產生 → 進度（階段、目前策略、已完成策略 n / 5、已經過時間）→ 多策略比較（卡片、效益數字、長條圖、時間軸、比較表）→ 選擇 → 套用。
 - 受檢者端新增「下一站更新」進度（依 `nextStationStatus`），與健檢整體完成進度分開。
 - Android Staff／Patient 改用一鍵登入；Staff App 只保留開始／完成（P2／P3）流程。
-- 後端小修：STAFF token 可讀場次檢視；ADMIN token 可用進階分析的固定研究情境（含新增測試，**本環境無法執行 Maven，未編譯驗證**）。
-- 驗證：前端建置通過、Vitest 40 檔 358 項通過（2 項依設計略過）。Android 與後端測試、10／100 人實機驗收**尚未在本環境執行**，詳見 [`docs/V2.2_PRODUCT_INTEGRATION_REPORT.md`](docs/V2.2_PRODUCT_INTEGRATION_REPORT.md)。
+- 後端小修：STAFF token 可讀場次檢視；ADMIN token 可用進階分析的固定研究情境（含新增測試）。
+- 驗證（2026-12-08）：前端建置與 Vitest 通過；後端 `V22SyntheticLoginTest`、`IntegratedDemoPlanStoreTest`、`V22InitialComparisonTest`（含真實 CP-SAT）全部通過；Android 兩個 App 建置成功；10 人與 100 人場次 Web 三端實機驗收通過。Android 單元測試與手機操作尚未執行。
+- 發現：100 人場次在 90 秒時限下，四種 CP-SAT 策略皆未優於規則式基準，詳見報告 §11.3。
 
 ## 目前進度：V2.1 Stage 06D-2 PASS／CLOSED（2026-12-01 16:15 核准）
 
