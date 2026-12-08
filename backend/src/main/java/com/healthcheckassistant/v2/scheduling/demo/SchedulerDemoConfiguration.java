@@ -4,6 +4,7 @@ import com.healthcheckassistant.v2.common.V2ApiException;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
 import com.healthcheckassistant.v2.scheduling.contract.PythonSubprocessSolverAdapter;
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
+import com.healthcheckassistant.v2.scheduling.persistence.InMemoryPlanStore;
 import com.healthcheckassistant.v2.security.PlanStoreApiMode;
 import com.healthcheckassistant.v2.security.SchedulerDemoAccess;
 import org.springframework.beans.factory.ObjectProvider;
@@ -49,7 +50,8 @@ class SchedulerDemoConfiguration {
         requireEnabled(access);
         var size = singlePatient ? IntegratedDemoFixture.Cohort.SINGLE : IntegratedDemoFixture.Cohort.forDemo(cohort);
         return new IntegratedDemoService(adapter("strategy.py", INTEGRATED_LIMITS),
-                new DynamicRouteAnalysis(adapter("dynamic_analysis.py", INTEGRATED_LIMITS)), worker, size);
+                new DynamicRouteAnalysis(adapter("dynamic_analysis.py", INTEGRATED_LIMITS)), worker, size,
+                new InMemoryPlanStore(), adapter("baseline_dispatch.py", INTEGRATED_LIMITS));
     }
 
     /** V2.1 U1: synthetic patient accounts exist only for the patients of the running cohort. */

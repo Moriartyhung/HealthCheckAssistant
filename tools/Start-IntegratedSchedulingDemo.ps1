@@ -43,6 +43,8 @@ param(
     [switch]$Foreground,
     # 以 DPAPI 加密儲存本次輸入的帳密（存在專案資料夾外）。
     [switch]$SaveCredentials,
+    # 使用本機合成身分的一鍵登入。相容性檢查用帳密於每次啟動隨機建立。
+    [switch]$OneClick,
     # 刪除已儲存的帳密後結束。
     [switch]$ResetCredentials,
     # 只列出帳號名稱與受檢者代碼後結束（不顯示密碼）。
@@ -216,7 +218,21 @@ foreach ($port in $ports) {
 }
 Write-Ok "連接埠 $($ports -join '、') 可用（1 是離線 JDBC 佔位，不會真的連線）"
 
-$creds = Read-Credentials
+function New-SyntheticCredential([string]$name) {
+    $secret = ConvertTo-SecureString ([guid]::NewGuid().ToString('N')) -AsPlainText -Force
+    return [pscredential]::new($name, $secret)
+}
+
+if ($OneClick -and ($SaveCredentials -or $SinglePatient)) {
+    Stop-WithError '-OneClick 請搭配多人場次，且不使用 -SaveCredentials。'
+}
+$creds = if ($OneClick) {
+    [pscustomobject]@{
+        Reader = New-SyntheticCredential 'legacy-demo-reader'
+        Writer = New-SyntheticCredential 'legacy-demo-writer'
+        Patient = New-SyntheticCredential 'P001'
+    }
+} else { Read-Credentials }
 $problem = Test-Credentials $creds
 if ($problem) { Stop-WithError $problem }
 if ($SaveCredentials) { Save-Credentials $creds }
@@ -243,6 +259,7 @@ $overrides = [ordered]@{
     V2_SCHEDULER_DEMO_SCRIPT_DIR = (Join-Path $root 'scheduler-offline')
     V2_SCHEDULER_DEMO_PYTHONPATH = $null
     V2_DEMO_PLANSTORE_ENABLED = 'true'
+    V2_DEMO_ONE_CLICK_ENABLED = $OneClick.IsPresent.ToString().ToLowerInvariant()
     V2_EXECUTION_TEST_USERNAME = $creds.Writer.UserName
     V2_EXECUTION_TEST_PASSWORD = $writerPassword
     V2_DEMO_PATIENT_ACCOUNTS_ENABLED = $(if ($SinglePatient) { 'false' } else { 'true' })
@@ -349,7 +366,11 @@ if ($WithWeb) {
     Write-Host '最佳化成效分析：http://127.0.0.1:5173/admin/v2/scheduler-demo'
 }
 Write-Host 'Android 模擬器的伺服器位址：http://10.0.2.2:8080/'
-Write-Host "帳號名稱：.\tools\Start-IntegratedSchedulingDemo.ps1 -ShowAccounts -Cohort $Cohort"
+if ($OneClick) {
+    Write-Host '已啟用本機合成身分一鍵登入。'
+} else {
+    Write-Host "帳號名稱：.\tools\Start-IntegratedSchedulingDemo.ps1 -ShowAccounts -Cohort $Cohort"
+}
 Write-Host '停止服務：.\tools\Stop-IntegratedSchedulingDemo.ps1'
 Write-Host "日誌：$stateDir"
 $savedCount = @(Get-ChildItem -LiteralPath $analyticsSavedDir -Filter 'live-*.json' -File -ErrorAction SilentlyContinue).Count

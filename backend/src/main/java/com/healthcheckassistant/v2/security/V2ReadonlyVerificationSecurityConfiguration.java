@@ -49,7 +49,7 @@ public class V2ReadonlyVerificationSecurityConfiguration {
         return new ProviderManager(provider);
     }
     @Bean SecurityFilterChain v2ReadonlyChain(HttpSecurity http,AuthenticationManager manager,
-            V2LocalIdentitySource.Identity identity,ObjectMapper json) throws Exception {
+            V2LocalIdentitySource.Identity identity,ObjectMapper json,SyntheticDemoLogin login) throws Exception {
         http.securityMatcher("/api/v2/**")
                 .authenticationManager(manager)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -74,6 +74,7 @@ public class V2ReadonlyVerificationSecurityConfiguration {
                 chain.doFilter(req,res);
             }
         },BasicAuthenticationFilter.class);
+        http.addFilterBefore(login.bearerFilter(), BasicAuthenticationFilter.class);
         return http.build();
     }
     @Bean static BeanPostProcessor v2OnlyServletRegistration() {
