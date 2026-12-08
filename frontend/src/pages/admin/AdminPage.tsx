@@ -1,5 +1,3 @@
-import { v2LocalEnabled } from '../../api/v2ReadonlyApi'
-
 import { useState } from 'react'
 import { useAdmin } from '../../hooks/queries'
 import { Link } from 'react-router-dom'
@@ -15,6 +13,7 @@ import { useIntegratedRole } from '../integrated/integratedRole'
 import { Pager, usePaged } from '../integrated/integratedPaging'
 import { PlanAlerts, StationLoad, nextByPatient } from '../integrated/IntegratedInsights'
 import { ReplanPanel } from '../integrated/ReplanPanel'
+import { InitialComparisonPanel } from './InitialComparisonPanel'
 
 export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: string}) {
   const demo = useIntegratedRole()
@@ -45,10 +44,9 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
     <div className="page-intro">
       <span className="eyebrow">DAILY OVERVIEW</span>
       <h1>當日健檢進度</h1>
-      <p>{demo ? '查看本場次各合成受檢者的進度，產生並套用本次展示排程。' : '查看受檢者完成狀態，每 5 秒自動更新。'}</p>
+      <p>{demo ? '掌握今日健檢場次的受檢者進度，產生、比較並套用健檢排程。' : '查看受檢者完成狀態，每 5 秒自動更新。'}</p>
     </div>
     <div className="admin-toolbar">
-      {v2LocalEnabled() && <Link className="button-link" to="/admin/schedule">初始排程</Link>}
       <span className="hint" role="status">{isFetching ? '正在同步進度…' : dataUpdatedAt
         ? '上次更新 ' + new Date(dataUpdatedAt).toLocaleTimeString('zh-TW')
         : '等待資料'}</span>
@@ -64,6 +62,8 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
             {label === '檢查完成率' && <Progress value={rate} aria-label="整體檢查完成率"/>}
           </CardContent></Card>)}
       </div>
+      {demo?.scheduling && <InitialComparisonPanel client={demo.scheduling} appliedVersion={demo.view.planVersion}
+        onApplied={demo.refresh}/>}
       {demo && <div className="ops-grid"><StationLoad view={demo.view}/><PlanAlerts view={demo.view}/></div>}
       <Card className="admin-table">
         <div className="table-heading"><h2>受檢者一覽</h2><span>即時掌握每一位受檢者的進度</span></div>
@@ -112,8 +112,8 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
       <Card>
         <CardHeader><h2 id="admin-advanced-tools" className="text-lg font-semibold">進階工具</h2></CardHeader>
         <CardContent className="space-y-3">
-          <p>比較排程策略，查看甘特圖、求解與 Java 驗算指標。</p>
-          <Button asChild variant="outline"><Link to={schedulerAnalysisPath}>排程演算法分析</Link></Button>
+          <p>深入研究用：詳細甘特圖、求解器指標、Java 驗算資訊與完整策略比較。</p>
+          <Button asChild variant="outline"><Link to={schedulerAnalysisPath}>排程成效分析（進階）</Link></Button>
         </CardContent>
       </Card>
     </section>}

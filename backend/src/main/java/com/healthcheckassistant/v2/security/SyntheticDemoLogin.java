@@ -42,6 +42,10 @@ final class SyntheticDemoLogin {
     private static final Pattern STATE = Pattern.compile("/api/v2/(sessions/[0-9]+/plan-state|tasks/[0-9]+/executions)");
     private static final Pattern EXECUTION = Pattern.compile("/api/v2/sessions/[0-9]+/tasks/[0-9]+/(start|complete)");
     private static final Pattern REPLAN = Pattern.compile("/api/v2/sessions/[0-9]+/(replans|plans/[^/]+/activate)");
+    private static final Pattern ANALYSIS_STEP = Pattern.compile(SchedulerDemoSecurityConfiguration.BASE_PATH
+            + "/scenarios/[^/]+/steps/[^/]+/baseline-next/[^/]+");
+    private static final Pattern ANALYSIS_COMMAND = Pattern.compile(SchedulerDemoSecurityConfiguration.BASE_PATH
+            + "/scenarios/[^/]+/(runs/[^/]+|comparisons|replans/[^/]+/[^/]+)");
     private static final Pattern STAFF_MOBILE = Pattern.compile(INTEGRATED + "/mobile/(directory|(stations|patients)/[^/]+)");
 
     enum Role { ADMIN, STAFF, PATIENT }
@@ -147,15 +151,23 @@ final class SyntheticDemoLogin {
         if (get && (STATE.matcher(path).matches() || PlanStoreWriteSecurityConfiguration.CSRF_PATH.equals(path))) {
             return true;
         }
+        // V2.2 product integration: the Staff Web reads the same session view as before (station queues and every
+        // visit's next task); it still cannot submit, apply or retry plans, which stay ADMIN-only below.
         if (role == Role.STAFF) return (post && EXECUTION.matcher(path).matches())
-                || (get && STAFF_MOBILE.matcher(path).matches());
+                || (get && (STAFF_MOBILE.matcher(path).matches() || INTEGRATED.equals(path)));
         if (post && REPLAN.matcher(path).matches()) return true;
         if (get && Set.of(INTEGRATED, INTEGRATED + "/initial-comparison").contains(path)) return true;
         if (post && Set.of(INTEGRATED + "/initial-comparison", INTEGRATED + "/apply", INTEGRATED + "/retry").contains(path)) {
             return true;
         }
         String demo = SchedulerDemoSecurityConfiguration.BASE_PATH;
-        return (get || post) && (path.equals(demo + "/csrf") || path.startsWith(demo + "/analytics/"));
+        if ((get || post) && (path.equals(demo + "/csrf") || path.startsWith(demo + "/analytics/"))) return true;
+        // V2.2 product integration: the admin's advanced analysis page (fixed research scenarios, never the live session)
+        // uses the same one-click login instead of a separate test account.
+        return (get && (Set.of(demo + "/strategies", demo + "/scenarios", demo + "/dynamic/scenarios").contains(path)
+                || path.startsWith(demo + "/jobs/") || path.startsWith(demo + "/dynamic/jobs/")
+                || ANALYSIS_STEP.matcher(path).matches()))
+                || (post && ANALYSIS_COMMAND.matcher(path).matches());
     }
 
     private static boolean local(HttpServletRequest req) {

@@ -9,6 +9,7 @@
  * 此模組只處理本機合成場次；不保存帳密，token 只存在呼叫端記憶體中。
  */
 import {v2LocalEnabled} from './v2ReadonlyApi'
+import {createIntegratedDemoApi, type IntegratedDemoApi} from './v2SchedulerIntegratedDemoApi'
 
 export type OneClickRole = 'ADMIN' | 'STAFF' | 'PATIENT'
 
@@ -108,6 +109,8 @@ function messageFor(status: number, code?: string): string {
     : '排程狀態已變更，請重新查詢。'
   if (status === 429) return '排程服務正忙，請稍後再試。'
   if (status === 422) return '此操作的時間條件不符，請重新整理後再試。'
+  if (status === 502) return '服務傳回無法辨識的資料，請稍後再試。'
+  if (status === 404 && code === 'PATIENT_NOT_FOUND') return '找不到這位受檢者，請確認代碼後再試。'
   return '排程服務暫時無法使用，請稍後再試。'
 }
 
@@ -246,6 +249,41 @@ export function createOneClickClient(session: OneClickSession, baseUrl = ''): On
     },
   }
 }
+
+// ---------------------------------------------------------------- 場次檢視（Bearer）
+
+export const bearerAuthorization = (session: OneClickSession) => `Bearer ${session.accessToken}`
+
+/**
+ * 以一鍵登入 token 存取既有的場次檢視 API（GET /integrated、/integrated/me、POST /integrated/retry…）。
+ * 伺服器依 token 角色決定可用的路由；寫入前一律先取得排程 CSRF。
+ */
+export function createBearerIntegratedApi(session: OneClickSession, baseUrl = ''): IntegratedDemoApi {
+  const base = `${baseUrl}/api/v2/scheduler-demo`
+  const headersOf = (extra?: HeadersInit) => {
+    const headers: Record<string, string> = {}
+    new Headers(extra).forEach((value, key) => { headers[key] = value })
+    headers.Authorization = bearerAuthorization(session)
+    return headers
+  }
+  const request = (path: string, signal: AbortSignal, extra?: HeadersInit) => {
+    assertLocal()
+    return sendJson(base + path, {method: 'GET', headers: headersOf(extra), signal, cache: 'no-store'})
+  }
+  const submit = async (path: string, signal: AbortSignal, extra?: HeadersInit) => {
+    assertLocal()
+    const csrf = await sendJson(`${base}/csrf`, {method: 'GET', signal, cache: 'no-store'})
+    if (!record(csrf) || !text(csrf.token)) throw invalid()
+    return sendJson(base + path, {method: 'POST', signal, cache: 'no-store',
+      headers: {...headersOf(extra), 'X-HC-SCHEDULER-CSRF': csrf.token}})
+  }
+  return createIntegratedDemoApi(request, submit, invalid)
+}
+
+/** 401 代表 token 已失效（逾時或服務重啟），呼叫端應清除登入並重新登入。 */
+export const sessionExpired = (error: unknown) =>
+  (error instanceof OneClickError && error.status === 401)
+  || (!!error && typeof error === 'object' && 'status' in error && (error as {status: unknown}).status === 401)
 
 // ---------------------------------------------------------------- 共用
 

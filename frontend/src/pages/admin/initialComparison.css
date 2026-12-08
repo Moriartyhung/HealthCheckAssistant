@@ -1,40 +1,47 @@
-/* 初始排程比較：以簡潔的長條與表格為主，不使用漸層或裝飾動畫。 */
-.progress-panel { display: grid; gap: 0.5rem; }
-.progress-title { font-weight: 600; }
-.progress-track { position: relative; height: 0.75rem; overflow: hidden; border-radius: 999px; background: #e5efe9; }
-.progress-fill { height: 100%; width: 0; border-radius: inherit; background: #2f7d5b; transition: width 300ms ease; }
-.progress-track.is-indeterminate .progress-fill { width: 35%; position: absolute; left: -35%; animation: hc-indeterminate 1.4s linear infinite; }
-@keyframes hc-indeterminate { to { left: 100%; } }
-@media (prefers-reduced-motion: reduce) { .progress-track.is-indeterminate .progress-fill { animation: none; left: 0; width: 100%; opacity: 0.5; } }
+/* 健檢排程比較：沿用既有綠色醫療風格，以長條與表格為主，不使用漸層或裝飾動畫。 */
+.benefit-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.benefit { border: 1px solid #d5e5cf; border-radius: 12px; padding: .75rem 1rem; background: #f7faf6; }
+.benefit p { margin: 0; }
+.benefit strong { display: block; margin: .2rem 0; font-size: 1.15rem; color: #183e30; }
 
-.benefit-grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
-.benefit { border: 1px solid #d6e5dc; border-radius: 0.5rem; padding: 0.75rem; }
-.benefit strong { font-size: 1.05rem; }
+.strategy-cards { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.strategy-card { display: grid; gap: .5rem; align-content: start; border: 1px solid #d5e5cf; border-radius: 12px; padding: .875rem; }
+.strategy-card p { margin: 0; }
+.strategy-card[data-baseline] { background: #f7f8f2; }
+.strategy-card[data-selected] { border-color: #28684f; box-shadow: 0 0 0 2px rgba(40, 104, 79, .2); }
+.strategy-card dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; margin: 0; }
+.strategy-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.marker { display: inline-block; margin: .2rem .25rem 0 0; padding: .1rem .5rem; border-radius: 999px; font-size: .75rem;
+  background: #e3efe6; color: #1f5a41; }
+.marker.applied { background: #28684f; color: #fff; }
+.trade-off { margin: 0; padding: 0; list-style: none; font-size: .85rem; }
+.trade-off li[data-trend="better"] { color: #28684f; }
+.trade-off li[data-trend="worse"] { color: #a33a2f; }
 
-.strategy-cards { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-.strategy-card { border: 1px solid #d6e5dc; border-radius: 0.5rem; padding: 0.75rem; display: grid; gap: 0.5rem; }
-.strategy-card[data-selected] { border-color: #2f7d5b; box-shadow: 0 0 0 2px #2f7d5b33; }
-.strategy-card dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin: 0; }
-.strategy-card dd { margin: 0; text-align: right; }
-.marker { display: inline-block; margin: 0.15rem 0.25rem 0 0; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem; background: #e5efe9; color: #1f5a41; }
-
-.charts { display: grid; gap: 1rem; }
-.bar-chart h3, .timeline h3 { font-size: 0.95rem; margin-bottom: 0.25rem; }
-.bar-row, .timeline-row { display: grid; grid-template-columns: 10rem 1fr 9rem; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
-.bar-track, .timeline-track { position: relative; height: 0.9rem; background: #eef4f0; border-radius: 4px; overflow: hidden; }
-.bar-fill, .timeline-fill { height: 100%; background: #7fb59a; }
-.bar-fill[data-baseline] { background: #9aa5a0; }
-.timeline-saved { position: absolute; top: 0; height: 100%; background: #2f7d5b; color: #fff; font-size: 0.7rem; text-align: center; }
-.bar-value { font-variant-numeric: tabular-nums; text-align: right; font-size: 0.85rem; }
+.charts { display: grid; gap: 1.25rem; }
+.bar-chart h3, .timeline h3 { margin: 0 0 .35rem; font-size: .95rem; }
+.bar-row, .timeline-row { display: grid; grid-template-columns: 11rem 1fr 8.5rem; align-items: center; gap: .5rem; margin-bottom: .3rem; }
+.bar-row[data-selected] .bar-label { font-weight: 650; }
+.bar-track, .timeline-track { position: relative; height: .9rem; overflow: hidden; border-radius: 4px; background: #eef4f0; }
+.bar-fill, .timeline-fill { height: 100%; background: #7fae95; }
+.bar-row[data-selected] .bar-fill { background: #28684f; }
+.bar-fill[data-baseline] { background: #a2aca6; }
+.timeline-saved, .timeline-extra { position: absolute; top: 0; height: 100%; font-size: .7rem; line-height: .9rem; text-align: center; color: #fff; }
+.timeline-saved { background: #28684f; }
+.timeline-extra { background: #b5483c; }
+.bar-value { text-align: right; font-size: .85rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .bar-row, .timeline-row { grid-template-columns: 1fr; } .bar-value { text-align: left; } }
 
 .table-wrap { overflow-x: auto; }
-.comparison-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.comparison-table th, .comparison-table td { padding: 0.4rem 0.5rem; border-bottom: 1px solid #e3ece6; text-align: left; }
+.comparison-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.comparison-table caption { text-align: left; font-weight: 650; margin-bottom: .35rem; }
+.comparison-table th, .comparison-table td { padding: .45rem .5rem; border-bottom: 1px solid #e3ece6; text-align: left; vertical-align: top; }
 .comparison-table tr[data-selected] { background: #f1f8f4; }
 
-.select-strategy { border: 1px solid #2f7d5b; background: #fff; color: #1f5a41; border-radius: 0.375rem; padding: 0.3rem 0.6rem; cursor: pointer; }
+.select-strategy { border: 1px solid #28684f; border-radius: 8px; padding: .3rem .7rem; background: #fff; color: #1f5a41; cursor: pointer; }
 .select-strategy:disabled { border-color: #c9d3cd; color: #8a958f; cursor: not-allowed; }
-.select-strategy[aria-pressed='true'] { background: #2f7d5b; color: #fff; }
+.select-strategy[aria-pressed="true"] { background: #28684f; color: #fff; }
 
-.apply-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
-.applied-note { font-weight: 600; }
+.apply-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+  padding-top: .75rem; border-top: 1px solid #e3ece6; }
+.applied-note { margin: 0; font-weight: 650; }

@@ -1,7 +1,9 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
 import type {FormEvent} from 'react'
 import {CalendarDays, ChartNoAxesGantt, FlaskConical, Play} from 'lucide-react'
-import {createSchedulerDemoApi, SchedulerDemoError, strategyLabels} from '../../api/v2SchedulerDemoApi'
+import {createSchedulerDemoApi, createSchedulerDemoApiWithAuthorization, SchedulerDemoError, strategyLabels} from '../../api/v2SchedulerDemoApi'
+import {bearerAuthorization, OneClickError, oneClickLogin} from '../../api/v2OneClickApi'
+import {storedSession, storeSession} from '../../api/oneClickSessions'
 import type {
   SchedulerGroup, SchedulerJob, SchedulerMetrics, SchedulerResult, SchedulerScenario, SchedulerStrategy,
 } from '../../api/v2SchedulerDemoApi'
@@ -48,13 +50,21 @@ const gapPercent = new Intl.NumberFormat('en-US', {
 
 function ErrorNotice({error}: {error: unknown}) {
   return <p className="v2-error" role="alert">
-    {error instanceof SchedulerDemoError ? error.message : '排程操作失敗，請稍後再試。'}
+    {error instanceof SchedulerDemoError || error instanceof OneClickError ? error.message : '排程操作失敗，請稍後再試。'}
   </p>
 }
 
+function adminApi(): Api | null {
+  const session = storedSession('ADMIN')
+  if (!session || !v2LocalEnabled()) return null
+  return createSchedulerDemoApiWithAuthorization(bearerAuthorization(session))
+}
+
 export default function V2SchedulerDemoPage() {
-  const [api, setApi] = useState<Api | null>(null)
+  // V2.2: reuse the admin's one-click sign-in; no separate test account for the advanced analysis.
+  const [api, setApi] = useState<Api | null>(adminApi)
   const [error, setError] = useState<unknown>(null)
+  const [signingIn, setSigningIn] = useState(false)
   const form = useRef<HTMLFormElement>(null)
   const disconnect = useCallback(() => {
     form.current?.reset()
@@ -69,6 +79,20 @@ export default function V2SchedulerDemoPage() {
     window.addEventListener('pagehide', disconnect)
     return () => window.removeEventListener('pagehide', disconnect)
   }, [disconnect])
+
+  async function signIn() {
+    if (signingIn) return
+    setSigningIn(true)
+    try {
+      storeSession('ADMIN', await oneClickLogin('ADMIN', {signal:AbortSignal.timeout(15_000)}))
+      setApi(adminApi())
+      setError(null)
+    } catch (failure) {
+      setError(failure)
+    } finally {
+      setSigningIn(false)
+    }
+  }
 
   function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -99,14 +123,18 @@ export default function V2SchedulerDemoPage() {
     {v2LocalEnabled() ? api ? <SchedulerWorkspace api={api} disconnect={disconnect} expire={expire}/> :
       <Card className="scheduler-card">
         <CardContent>
-          <h2>連線至本機排程服務</h2>
-          <p className="hint">測試帳密僅保留在此頁記憶體，登出或離開頁面時清除。</p>
-          <form className="v2-login" autoComplete="off" onSubmit={connect} ref={form}>
-            <label>測試帳號<input name="username" autoComplete="off" required maxLength={64}/></label>
-            <label>測試密碼<input name="password" type="password" autoComplete="off" required maxLength={256}/></label>
-            <Button type="submit">連線並載入情境</Button>
-          </form>
+          <h2>登入健檢管理系統</h2>
+          <p className="hint">使用管理者身分登入後即可開啟進階排程分析。</p>
+          <Button type="button" disabled={signingIn} onClick={() => void signIn()}>{signingIn ? '登入中…' : '登入'}</Button>
           {error !== null && <ErrorNotice error={error}/>}
+          <details className="v2-diagnostic-login">
+            <summary>開發診斷：以本機帳號連線（未啟用一鍵登入時使用）</summary>
+            <form className="v2-login" autoComplete="off" onSubmit={connect} ref={form}>
+              <label>測試帳號<input name="username" autoComplete="off" required maxLength={64}/></label>
+              <label>測試密碼<input name="password" type="password" autoComplete="off" required maxLength={256}/></label>
+              <Button type="submit">連線並載入情境</Button>
+            </form>
+          </details>
         </CardContent>
       </Card> : <p role="alert">請透過本機 Vite 開發服務連線，並關閉 MSW。</p>}
   </section>

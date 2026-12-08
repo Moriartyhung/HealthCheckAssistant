@@ -5,7 +5,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import okhttp3.Credentials
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -27,6 +26,7 @@ import java.util.concurrent.TimeUnit
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PatientM2Test {
+    private val KNOWN = listOf("P001", "P002")
     private lateinit var server: MockWebServer
 
     /** What `mobile/me` answers right now: a JSON body, or an HTTP error status with an error code. */
@@ -57,10 +57,16 @@ class PatientM2Test {
         server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.path == "/api/v2/scheduler-demo/integrated/mobile/login") {
+                    val patientId = Regex("\"patientId\":\"(P[0-9]{3})\"").find(request.body.readUtf8())?.groupValues?.get(1)
+                    return if (request.getHeader("X-HC-Demo-Login") != "synthetic" || patientId == null)
+                        MockResponse().setResponseCode(403).setBody("""{"code":"FORBIDDEN"}""")
+                    else if (patientId !in KNOWN) MockResponse().setResponseCode(404).setBody("""{"code":"PATIENT_NOT_FOUND"}""")
+                    else MockResponse().setBody("""{"tokenType":"Bearer","accessToken":"tok-$patientId","expiresAt":"2099-01-02T08:00:00Z","role":"PATIENT","subject":"$patientId"}""")
+                }
                 if (request.path != "/api/v2/scheduler-demo/integrated/mobile/me") return MockResponse().setResponseCode(404)
-                val account = listOf("P001", "P002").firstOrNull {
-                    request.getHeader("Authorization") == Credentials.basic(it, "shared-demo-pass", Charsets.UTF_8)
-                } ?: return MockResponse().setResponseCode(401).setBody("""{"code":"UNAUTHENTICATED"}""")
+                val account = KNOWN.firstOrNull { request.getHeader("Authorization") == "Bearer tok-$it" }
+                    ?: return MockResponse().setResponseCode(401).setBody("""{"code":"UNAUTHENTICATED"}""")
                 val response = if (httpError != 0) MockResponse().setResponseCode(httpError).setBody(errorBody ?: "{}")
                 else MockResponse().setBody(body(account))
                 if (account == "P001" && p001DelayMs > 0) response.setBodyDelay(p001DelayMs, TimeUnit.MILLISECONDS)
@@ -83,7 +89,7 @@ class PatientM2Test {
 
     private fun loggedIn(account: String = "P001", vm: PatientIntegratedViewModel = PatientIntegratedViewModel(intervalMs = 60_000)):
         PatientIntegratedViewModel {
-        vm.connect(server.url("/").toString(), account, "shared-demo-pass")
+        vm.connect(server.url("/").toString(), account)
         await { vm.state.value.connected }
         return vm
     }
@@ -131,9 +137,25 @@ class PatientM2Test {
         val after = vm.state.value
         assertEquals("SYN-2", after.view?.planVersion)
         assertEquals("ST-B", after.view?.next?.stationId)
-        assertNotNull(after.versionNotice)
+        assertEquals("下一站已更新", after.versionNotice)
         vm.dismissNotice()
         assertNull(vm.state.value.versionNotice)
+    }
+
+    @Test fun nextStationUpdateFollowsTheServerStatusAndIsNotTheExamProgress() {
+        val base = MobilePatient("SYNTHETIC", "NOT_PUBLISHED", null, "ACTIVE", null, "SYN-1", true, "P001", "合成受檢者",
+            1, 3, null, emptyList(), emptyList(), null, null, null, "CURRENT_PLAN", null)
+        assertNull(nextStationUpdate(base))
+        assertEquals("檢查已完成，等待排程調整", nextStationUpdate(base.copy(nextStationStatus = "WAITING_FOR_REPLAN")))
+        val job = MobileProgress("REPLAN", "SUBMITTED", "2099-01-02T08:10:00Z", null, 10, null, null, null, null)
+        assertEquals("正在確認剩餘檢查項目",
+            nextStationUpdate(base.copy(status = "REPLANNING", nextStationStatus = "REPLANNING", progress = job)))
+        assertEquals("正在重新安排下一站",
+            nextStationUpdate(base.copy(status = "REPLANNING", nextStationStatus = "REPLANNING", progress = job.copy(phase = "SOLVING"))))
+        assertNull(nextStationUpdate(base.copy(nextStationStatus = "NEW_PLAN_ACTIVE")))
+        assertNull("a finished visit has nothing to update", nextStationUpdate(base.copy(completedCount = 3, nextStationStatus = "WAITING_FOR_REPLAN")))
+        assertEquals(Tone.PROBLEM, patientStatus(base.copy(guidanceAvailable = false, nextStationStatus = "FAILED_PLAN_RETAINED",
+            status = "REPLAN_FAILED")).tone)
     }
 
     @Test fun aFailedReplanIsExplainedWithoutShowingItsErrorCodeOnTheMainScreen() = runBlocking {
@@ -171,7 +193,7 @@ class PatientM2Test {
         val stopped = vm.state.value
         assertNull("no outdated next station while the connection fails", stopped.view)
         assertEquals(4, stopped.failures) // the first failed read and three automatic retries
-        assertEquals("本機排程展示尚未啟用", stopped.error)
+        assertEquals("健檢服務尚未啟用", stopped.error)
         assertTrue(diagnostics(stopped).any { it.contains("HTTP 503 FEATURE_DISABLED") })
         val requests = server.requestCount
         Thread.sleep(200)
@@ -210,9 +232,9 @@ class PatientM2Test {
     @Test fun aLateReplyForThePreviousLoginNeverReachesTheNextPatient() {
         p001DelayMs = 400
         val vm = PatientIntegratedViewModel(intervalMs = 60_000)
-        vm.connect(server.url("/").toString(), "P001", "shared-demo-pass")
+        vm.connect(server.url("/").toString(), "P001")
         vm.disconnect()
-        vm.connect(server.url("/").toString(), "P002", "shared-demo-pass")
+        vm.connect(server.url("/").toString(), "P002")
         await { vm.state.value.connected }
         Thread.sleep(600) // P001's delayed reply has arrived by now
         val state = vm.state.value

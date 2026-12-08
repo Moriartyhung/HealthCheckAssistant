@@ -1,0 +1,14 @@
+/* 共用工作進度條：與既有綠色醫療風格一致，不使用漸層。 */
+.job-progress { display: grid; gap: .4rem; padding: .875rem 1.25rem; border: 1px solid #d6e4e8; border-left: 4px solid #3f7d8c;
+  border-radius: 14px; background: #eef4f6; color: #24505c; }
+.job-progress p { margin: 0; }
+.job-progress-title { font-weight: 650; }
+.job-progress-track { position: relative; height: .75rem; overflow: hidden; border-radius: 999px; background: #d9e7ea; }
+.job-progress-fill { height: 100%; width: 0; border-radius: inherit; background: #28684f; transition: width 400ms ease; }
+.job-progress-track.is-indeterminate .job-progress-fill { position: absolute; left: -35%; width: 35%;
+  animation: hc-job-indeterminate 1.4s linear infinite; }
+@keyframes hc-job-indeterminate { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .job-progress-track.is-indeterminate .job-progress-fill { animation: none; left: 0; width: 100%; opacity: .45; }
+  .job-progress-fill { transition: none; }
+}

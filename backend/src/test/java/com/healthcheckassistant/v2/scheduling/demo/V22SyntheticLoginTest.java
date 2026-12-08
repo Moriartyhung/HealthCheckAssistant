@@ -65,6 +65,13 @@ class V22SyntheticLoginTest {
                 .header("X-HC-SCHEDULER-CSRF", json.readTree(schedulerCsrf.getContentAsByteArray()).path("token").asText()))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PLAN_STATE_CHANGED"));
         mvc.perform(get(WEB + "/initial-comparison").header("Authorization", staff)).andExpect(status().isForbidden());
+        mvc.perform(get(WEB).header("Authorization", staff)).andExpect(status().isOk());
+        mvc.perform(get(WEB).header("Authorization", patient)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v2/scheduler-demo/strategies").header("Authorization", staff)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v2/scheduler-demo/strategies").header("Authorization", admin))
+                .andExpect(result -> org.junit.jupiter.api.Assertions.assertNotEquals(403, result.getResponse().getStatus()));
+        mvc.perform(post(WEB + "/retry").header("Authorization", staff).header("Origin", ORIGIN)
+                .header("X-HC-SCHEDULER-CSRF", "unused")).andExpect(status().isForbidden());
         mvc.perform(get(WEB + "/me").header("Authorization", patient))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.patientId").value("P002"))
                 .andExpect(jsonPath("$.nextStationStatus").value("CURRENT_PLAN"));

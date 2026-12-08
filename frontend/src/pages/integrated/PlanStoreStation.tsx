@@ -41,7 +41,8 @@ export function PlanStoreStation({view, planStore, refresh, stationId, highlight
       return action === 'start' ? planStore.writer.startTask(cmd) : planStore.writer.completeTask(cmd)
     },
     onMutate: () => {setMessage(''); setResend(null)},
-    onSuccess: (result, {row, action}) => setMessage(`${row.patientId} ${row.examName}：${action === 'start' ? '已開始' : '已完成'}`
+    onSuccess: (result, {row, action}) => setMessage(`${row.patientId} ${row.examName}：${action === 'start' ? '已開始檢查' : '檢查完成'}`
+      + (action === 'complete' ? '。系統正在為受檢者更新下一站。' : '')
       + (result.outcome === 'REPLAYED' ? '（這個操作先前已送達，這次沒有重複記錄）' : '')),
     onError: (error, vars) => { if (error instanceof V2ApiError && error.kind === 'NETWORK') setResend(vars) },
     onSettled: () => refresh(),
@@ -55,16 +56,16 @@ export function PlanStoreStation({view, planStore, refresh, stationId, highlight
     queryFn: ({signal}) => planStore.reader.taskExecutions(records!, signal),
   })
 
-  return <section aria-label="V2 站點作業（P2／P3）" className="station-queue space-y-3">
+  return <section aria-label="站點作業" className="station-queue space-y-3">
     <div className="flex items-center justify-between gap-3">
-      <h3>站點作業（V2 P2／P3）</h3>{rows.length > 0 && <span className="count-chip">{rows.length} 筆</span>}
+      <h3>站點作業</h3>{rows.length > 0 && <span className="count-chip">{rows.length} 筆</span>}
     </div>
     <p className="hint">{state
-      ? `排程版本 ${state.active?.version ?? '尚未套用'} · revision ${state.revision}` + (state.replanPending ? ' · 有檢查進行中，自動重排會等它們完成' : '')
-      : '正在讀取排程狀態（P1）…'}</p>
+      ? (state.active ? '依目前的健檢排程作業。' : '健檢排程尚未套用。') + (state.replanPending ? '有檢查進行中，排程調整會在它們完成後進行。' : '')
+      : '正在讀取目前排程…'}</p>
     <Feedback error={planStore.stateError}/>
-    {view.status === 'REPLANNING' && <p role="status" className="hint">正在重排，暫停開始／完成；完成後畫面會自動更新。</p>}
-    {view.status !== 'ACTIVE' && view.status !== 'REPLANNING' && <p className="hint">排程尚未套用或重排失敗，暫停開始／完成。</p>}
+    {view.status === 'REPLANNING' && <p role="status" className="hint">正在調整排程，暫停開始／完成；完成後畫面會自動更新。</p>}
+    {view.status !== 'ACTIVE' && view.status !== 'REPLANNING' && <p className="hint">健檢排程尚未套用或排程調整失敗，暫停開始／完成。</p>}
     {active && !stationId && <p className="hint">請先選擇站點。</p>}
     {active && stationId && !rows.length && <p className="hint">所選站點目前沒有待檢安排。</p>}
     {rows.length > 0 && <ul className="exam-list assignment-list planstore-queue">{rows.map(row => {
@@ -77,10 +78,10 @@ export function PlanStoreStation({view, planStore, refresh, stationId, highlight
         <div className="planstore-actions">
           {running
             ? <Button size="sm" disabled={!active || command.isPending} onClick={() => send(row, 'complete')}>
-              <CheckCircle2/>完成</Button>
+              <CheckCircle2/>完成檢查</Button>
             : <Button size="sm" variant={canStart ? 'default' : 'outline'} disabled={!active || command.isPending || !canStart}
               title={canStart ? undefined : '尚未輪到這項檢查（伺服器只接受受檢者的下一項）'} onClick={() => send(row, 'start')}>
-              <Play/>開始</Button>}
+              <Play/>開始檢查</Button>}
           <Button size="sm" variant="ghost" aria-pressed={records === row.taskId}
             onClick={() => setRecords(records === row.taskId ? null : row.taskId)}><History/>紀錄</Button>
         </div>
@@ -88,7 +89,7 @@ export function PlanStoreStation({view, planStore, refresh, stationId, highlight
           <Feedback loading={executions.isPending} error={executions.error}/>
           {executions.data && (executions.data.executions.length
             ? <ul>{executions.data.executions.map(item => <li key={`${item.status}-${item.startedSec}`}>
-              {executionText[item.status] ?? item.status} · 版本 {item.planVersion ?? '—'} · 開始 {integratedTime(view.epochAt, item.startedSec)}
+              {executionText[item.status] ?? item.status} · 開始 {integratedTime(view.epochAt, item.startedSec)}
               {item.completedSec !== null && <> · 完成 {integratedTime(view.epochAt, item.completedSec)}</>}</li>)}</ul>
             : <p className="hint">尚無執行紀錄。</p>)}
         </div>}

@@ -1,4 +1,4 @@
-# START HERE｜健檢現場流程助手 V2.1 期末展示版
+# START HERE｜健檢現場流程助手 V2.2 產品整合版
 
 > 第一次拿到這個專案、或很久沒碰，**只要看這一份**就能把整套系統開起來。
 > 全部是**合成資料**、**不連 Oracle**、只在本機（127.0.0.1）執行。
@@ -8,7 +8,9 @@
 | 啟動／停止整套系統 | 本頁 §2、§3 |
 | 完整安裝步驟、Android Studio、常見問題 | [`docs/v2/integration/LOCAL_END_TO_END_TEST_GUIDE.md`](docs/v2/integration/LOCAL_END_TO_END_TEST_GUIDE.md) |
 | 期末展示逐步流程與備案 | [`docs/v2/integration/V2_1_FINAL_DEMO_SCRIPT.md`](docs/v2/integration/V2_1_FINAL_DEMO_SCRIPT.md) |
-| 本輪整合做了什麼、測試結果 | [`docs/v2/integration/v2_1_semester_final_integration_report.md`](docs/v2/integration/v2_1_semester_final_integration_report.md) |
+| V2.2 三端產品整合：做了什麼、測試結果、已知限制 | [`docs/V2.2_PRODUCT_INTEGRATION_REPORT.md`](docs/V2.2_PRODUCT_INTEGRATION_REPORT.md) |
+| V2.2 後端交接（API 與一鍵登入） | [`docs/V2.2_BACKEND_HANDOFF.md`](docs/V2.2_BACKEND_HANDOFF.md) |
+| V2.1 期末整合（歷史） | [`docs/v2/integration/v2_1_semester_final_integration_report.md`](docs/v2/integration/v2_1_semester_final_integration_report.md) |
 
 ---
 
@@ -20,42 +22,42 @@
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-git switch feature/v2-1-semester-final-integration
+git switch feature/v2-2-product-integration
 & .\tools\Initialize-SyntheticScheduler.ps1
 Set-Location frontend; npm.cmd ci; Set-Location ..
 ```
 
 最佳化分析的歷史實驗資料（選用）：把 `V2_1_Analytics_Handover.zip` 放到 `.integration-private\analytics-handover\` 並解壓，再把其中 `ui-upgrade-2026-12-03\saved-reports\live-*.json` 複製到 `backend\.integration-private\scheduling-analytics\`（檔名不可改）。兩個資料夾都不進 Git。沒有這一步，分析頁仍有 3 份內建 10 人紀錄可用。
 
-## 2. 啟動（每次展示）
+## 2. 啟動（每次使用）
 
 在專案根目錄開 PowerShell：
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\tools\Start-IntegratedSchedulingDemo.ps1 -Cohort 100 -WithWeb -SaveCredentials
+.\tools\Start-IntegratedSchedulingDemo.ps1 -Cohort 100 -WithWeb -OneClick
 ```
 
-- 第一次會問五個值：讀取帳號／密碼、寫入帳號／密碼、受檢者共用密碼（密碼 12 字元以上，自己決定）。`-SaveCredentials` 會加密存在本機（`%LOCALAPPDATA%`，不在專案內），下次不用再輸入，也可以省略這個參數。
+- `-OneClick`：三端都用一鍵登入，**不需要輸入任何帳號或密碼**。啟動器只在程序內產生臨時認證，服務停止後失效。
 - 10 人快速版：`-Cohort 10`。
 - 看到 `[OK] 全部檢查通過。` 就完成，約 1–3 分鐘。
 
 | 入口 | 網址／位置 | 登入 |
 |---|---|---|
-| 管理員 Web | http://127.0.0.1:5173/admin | 讀取帳號＋寫入帳號 |
-| 工作人員 Web | http://127.0.0.1:5173/staff | 讀取帳號＋寫入帳號 |
-| 受檢者 Web | http://127.0.0.1:5173/patient | `P001`～`P100`＋受檢者共用密碼 |
-| 最佳化成效分析 | http://127.0.0.1:5173/admin/v2/scheduler-demo | 讀取帳號 |
-| Patient App | Android Studio 開 `mobile-app\HealthCheckPatientAndroid`，debug，首頁「100 人合成排程」，位址 `http://10.0.2.2:8080/` | `P001`～`P100`＋受檢者共用密碼 |
-| Staff App | Android Studio 開 `mobile-app\HealthCheckStaffAndroid`，debug，首頁「100 人合成排程站點作業」，位址 `http://10.0.2.2:8080/` | 讀取帳號＋寫入帳號 |
+| 健檢管理系統（管理者 Web） | http://127.0.0.1:5173/admin | 按「登入」 |
+| 工作人員工作站（Web） | http://127.0.0.1:5173/staff | 按「登入」，再選擇檢查站 |
+| 受檢者 Web | http://127.0.0.1:5173/patient | 輸入受檢者代碼（`P001`～`P100`）後按「登入」 |
+| 排程成效分析（進階） | 管理者頁面「進階工具」 | 沿用管理者登入 |
+| Patient App | Android Studio 開 `mobile-app\HealthCheckPatientAndroid`，debug 版啟動後直接進入「我的健檢進度」，位址 `http://10.0.2.2:8080/` | 輸入受檢者代碼後按「登入」 |
+| Staff App | Android Studio 開 `mobile-app\HealthCheckStaffAndroid`，debug 版啟動後直接進入「工作人員工作站」，位址 `http://10.0.2.2:8080/` | 按「登入」，再輸入或掃描站點代碼 |
 
-忘記帳號：
+### 一次完整操作
 
-```powershell
-.\tools\Start-IntegratedSchedulingDemo.ps1 -ShowAccounts -Cohort 100   # 帳號名稱
-.\tools\Start-IntegratedSchedulingDemo.ps1 -CopyPassword Reader        # Reader／Writer／Patient 密碼複製到剪貼簿
-.\tools\Start-IntegratedSchedulingDemo.ps1 -ResetCredentials           # 全部重設
-```
+1. 管理者：「健檢排程」→「產生健檢排程」→ 看進度條（已完成策略 n / 5）→ 比較各方案 → 選擇一個 →「套用排程」。
+2. 工作人員：選檢查站 → 輸入或點選受檢者 →「開始檢查」→「完成檢查」。系統會自動調整後續排程。
+3. 受檢者：畫面出現「正在為您更新下一站」進度，調整完成後顯示「下一站已更新」與新的站點。
+
+未加 `-OneClick` 時，啟動器沿用 V2.1 的帳密模式（見 [V2.1 期末整合報告](docs/v2/integration/v2_1_semester_final_integration_report.md)），但 V2.2 的三端畫面只支援一鍵登入（進階分析頁保留一個開發診斷用的帳密連線）。
 
 ## 3. 停止
 
@@ -75,6 +77,6 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 | 項目 | 值 |
 |---|---|
-| 期末整合分支 | `feature/v2-1-semester-final-integration` |
-| 期末展示固定版本 | Git 標籤 `v2.1-semester-demo`（見整合報告「正式展示版本的固定及回退」） |
+| V2.2 產品整合分支 | `feature/v2-2-product-integration`（基於後端 `feature/v2-2-backend-integration`） |
+| 期末展示固定版本（V2.1，未修改） | Git 標籤 `v2.1-semester-demo` |
 | 確認目前版本 | `git log -1 --oneline` |

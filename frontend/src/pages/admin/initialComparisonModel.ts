@@ -14,6 +14,24 @@ export const STRATEGY_LABELS: Record<string, string> = {
   MIN_TOTAL_TARDINESS: '最小化總逾時時間',
 }
 
+/** 每種策略主要改善的問題（依後端實際支援的策略）。 */
+export const STRATEGY_PURPOSE: Record<string, string> = {
+  GENERAL_DISPATCH: '依到達順序安排最早可用時段，作為比較基準。',
+  MIN_TOTAL_WAITING_TIME: '減少所有受檢者加總的等待時間。',
+  MIN_MAKESPAN: '讓整批健檢最早結束。',
+  MIN_MAX_WAITING_TIME: '避免個別受檢者等太久，縮短最長等待。',
+  MIN_TOTAL_TARDINESS: '減少超過預定完成時間的情形。',
+}
+
+/** 求解結果的一般用語。 */
+export function solverResultText(row: Pick<ComparisonRow, 'isBaseline' | 'selectable' | 'solverStatus' | 'errorCode'>): string {
+  if (!row.selectable) return `無可用方案（${row.errorCode ?? row.solverStatus}）`
+  if (row.isBaseline) return '規則式排程完成，可行性檢查通過'
+  if (row.solverStatus === 'OPTIMAL') return '已找到並證明最佳解，可行性檢查通過'
+  if (row.solverStatus === 'FEASIBLE') return '已找到可行解（未證明最佳），可行性檢查通過'
+  return `可行性檢查通過（${row.solverStatus}）`
+}
+
 export type Marker = '整體完成最快' | '平均等待最短' | '最長等待最短' | '逾時最少'
 
 export interface ComparisonRow {

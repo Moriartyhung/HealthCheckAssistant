@@ -2,6 +2,16 @@
 
 更新：2026-12-01（Asia/Taipei）
 
+## 目前進度：V2.2 三端產品整合（2026-12-08，本機分支，尚未合併）
+
+- 分支 `feature/v2-2-product-integration`，基於 Codex 後端 `feature/v2-2-backend-integration`（`33f82e8`）。`v2.1-semester-demo` 標籤未修改。
+- Web 三端改用一鍵登入；移除 V1／V2 選擇、讀寫兩組帳密與 WS1／WS2 確認碼流程；一般介面改用產品用語。
+- 管理端「健檢排程」：產生 → 進度（階段、目前策略、已完成策略 n / 5、已經過時間）→ 多策略比較（卡片、效益數字、長條圖、時間軸、比較表）→ 選擇 → 套用。
+- 受檢者端新增「下一站更新」進度（依 `nextStationStatus`），與健檢整體完成進度分開。
+- Android Staff／Patient 改用一鍵登入；Staff App 只保留開始／完成（P2／P3）流程。
+- 後端小修：STAFF token 可讀場次檢視；ADMIN token 可用進階分析的固定研究情境（含新增測試，**本環境無法執行 Maven，未編譯驗證**）。
+- 驗證：前端建置通過、Vitest 40 檔 358 項通過（2 項依設計略過）。Android 與後端測試、10／100 人實機驗收**尚未在本環境執行**，詳見 [`docs/V2.2_PRODUCT_INTEGRATION_REPORT.md`](docs/V2.2_PRODUCT_INTEGRATION_REPORT.md)。
+
 ## 目前進度：V2.1 Stage 06D-2 PASS／CLOSED（2026-12-01 16:15 核准）
 
 - **06D-2＝PASS／CLOSED**，保留六項限制：Option 1；合成來源兩輪版本核對；Oracle 事實位於單一唯讀交易；不宣稱同一 SCN；Schema／Session 層級隔離；不代表正式醫療來源已核定。 [結案](docs/v2/integration/v2_1_stage06d2_closure.md)

@@ -1,31 +1,56 @@
 // @vitest-environment jsdom
+/**
+ * V2.2 product integration across the three roles: one-click sign-in per role, the admin compares strategies and applies
+ * one, staff start／complete with P2／P3, and every role reads the same applied version.
+ */
 import {afterEach, expect, it, vi} from 'vitest'
 import {cleanup, render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {MemoryRouter, useLocation} from 'react-router-dom'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {App} from '../../App'
+import {bearerFor, loginReply, resetSessions, signIn} from './oneClickTestSupport'
 
-const first = {patientId:'P001', taskId:'T1', occurrenceNo:1, offeringId:'O1', examId:'E1', examName:'胸部 X 光',
+const SESSION = '904400101'
+const first = {patientId:'P001', taskId:'1001', occurrenceNo:1, offeringId:'31', examId:'E1', examName:'胸部 X 光',
   stationId:'S002', stationName:'X 光站', startSec:30, endSec:50}
-const second = {...first, taskId:'T2', offeringId:'O2', examId:'E2', examName:'血液檢查',
+const second = {...first, taskId:'1002', offeringId:'32', examId:'E2', examName:'血液檢查',
   stationId:'S001', stationName:'抽血站', startSec:65, endSec:85}
-const third = {...second, taskId:'T3', offeringId:'O3', examId:'E3', examName:'心電圖', startSec:120, endSec:140}
+const third = {...second, taskId:'1003', offeringId:'33', examId:'E3', examName:'心電圖', startSec:120, endSec:140}
 const person = {patientId:'P001', patientName:'合成受檢甲', completedCount:0, totalCount:3,
   exams:[first, second, third].map(({taskId, examId, examName}) => ({taskId, examId, examName}))}
 const fixture = {dataClass:'SYNTHETIC', publicationStatus:'NOT_PUBLISHED',
   epochAt:'2026-11-21T08:00:00+08:00', status:'NEW', errorCode:null, planVersion:null, candidateVersion:null,
   completedCount:0, totalCount:3, stations:[{id:'S002', name:'X 光站'}, {id:'S001', name:'抽血站'}],
-  patients:[person], assignments:[], candidate:[], completed:[], solverStatus:null, javaValidation:null}
+  patients:[person], assignments:[], candidate:[], completed:[], solverStatus:null, javaValidation:null, progress:null,
+  sessionId:SESSION}
 const prefix = '/api/v2/scheduler-demo'
-const initial = {...fixture, status:'INITIAL_READY', candidateVersion:'version-1', candidate:[first, second, third],
+const applied = {...fixture, status:'ACTIVE', planVersion:'CAND-MK', assignments:[first, second, third],
   solverStatus:'OPTIMAL', javaValidation:'PASSED'}
-const applied = {...initial, status:'ACTIVE', planVersion:'version-1', candidateVersion:null,
-  assignments:[first, second, third], candidate:[]}
-const completed = {...applied, planVersion:'version-2', completedCount:1, patients:[{...person, completedCount:1}], assignments:[{...second, startSec:95, endSec:115}, third],
-  completed:[{assignment:first, completedSec:65}]}
+const completed = {...applied, planVersion:'SYN-2', completedCount:1, patients:[{...person, completedCount:1}],
+  assignments:[{...second, startSec:95, endSec:115}, third], completed:[{assignment:first, completedSec:65}]}
+const hash = 'c'.repeat(64)
+const metrics = (makespanSec: number, averageWaitingSec: number, maxWaitingSec: number) => ({makespanSec, averageWaitingSec,
+  maxWaitingSec, totalWaitingSec:averageWaitingSec, tardyVisits:0, totalTardinessSec:0, averageVisitDurationSec:600,
+  totalTravelSec:60, averageTravelSec:20, stationUtilizationPercent:40})
+const option = (strategy: string, version: string | null, measures: ReturnType<typeof metrics> | null, status = 'OPTIMAL') => ({
+  candidateVersion:version, assignments:version ? [first, second, third] : [],
+  result:{strategy, objective:strategy, status:measures ? status : 'SOLVER_ERROR', javaValidation:version ? 'PASSED' : 'NOT_RUN',
+    errorCode:measures ? null : 'SOLVER_EXECUTION_FAILED', inputHash:hash, objectiveValue:null, bestBound:null, relativeGap:null,
+    optimalityProven:status === 'OPTIMAL' && !!measures, elapsedMs:900, solverRuntimeSec:null, metrics:measures,
+    makespanSavedSec:null, improvementPercent:{}}})
+const notRequested = {status:'NOT_REQUESTED', errorCode:null, inputHash:null, progress:null, candidates:[]}
+const running = {status:'RUNNING', errorCode:null, inputHash:hash, candidates:[],
+  progress:{kind:'INITIAL_COMPARISON', phase:'SOLVING', startedAt:'2026-12-08T04:00:00Z', finishedAt:null, elapsedMs:18_000,
+    serverTime:'2026-12-08T04:00:18Z', currentStrategy:'MIN_MAKESPAN', completedStrategies:2, totalStrategies:5}}
+const ready = {status:'READY', errorCode:null, inputHash:hash, progress:null, candidates:[
+  option('GENERAL_DISPATCH', 'CAND-BASE', metrics(4485, 600, 1800), 'COMPLETE'),
+  option('MIN_TOTAL_WAITING_TIME', 'CAND-TW', metrics(4600, 300, 900)),
+  option('MIN_MAKESPAN', 'CAND-MK', metrics(4410, 700, 1500)),
+  option('MIN_MAX_WAITING_TIME', 'CAND-MW', metrics(4500, 420, 800), 'FEASIBLE'),
+  option('MIN_TOTAL_TARDINESS', null, null)]}
 
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); resetSessions(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
 function CurrentPath() {
   return <output aria-label="目前網址">{useLocation().pathname}</output>
@@ -41,138 +66,207 @@ function renderApp(path: string) {
 function setup() {
   vi.stubEnv('DEV', true)
   vi.stubEnv('VITE_SCHEDULER_INTEGRATED_ENABLED', 'true')
-  let view: unknown = fixture
-  let afterComplete: unknown = completed
+  const state: {view: unknown; comparison: unknown; afterComplete: unknown; revision: number; inProgress: string[]} =
+    {view:fixture, comparison:notRequested, afterComplete:completed, revision:1, inProgress:[]}
+  const commands: {url: string; headers: Headers}[] = []
   const requests = vi.fn(async (url: string, init?: RequestInit) => {
+    const login = loginReply(url, init)
+    if (login) return login
     const headers = new Headers(init?.headers)
-    expect(headers.get('Authorization')).toBe('Basic ' + btoa('synthetic:test-secret'))
-    if (init?.method === 'POST') expect(headers.get('X-HC-SCHEDULER-CSRF')).toBe('fixture-csrf')
+    const token = headers.get('Authorization')
+    const admin = token === bearerFor('ADMIN')
+    expect([bearerFor('ADMIN'), bearerFor('STAFF'), null]).toContain(token)
+    const post = init?.method === 'POST'
+    if (post) commands.push({url, headers})
     switch (url) {
-      case prefix + '/csrf': return Response.json({token:'fixture-csrf'})
-      case prefix + '/integrated': return Response.json(view)
-      case prefix + '/integrated/initial':
-        view = initial
-        return Response.json(view)
+      case prefix + '/csrf': return Response.json({token:'scheduler-csrf'})
+      case prefix + '/integrated': return Response.json(state.view)
+      case prefix + '/integrated/initial-comparison':
+        expect(admin).toBe(true)
+        if (post) {
+          expect(headers.get('X-HC-SCHEDULER-CSRF')).toBe('scheduler-csrf')
+          state.comparison = running
+          state.view = {...fixture, status:'INITIAL_RUNNING', progress:running.progress}
+        }
+        return Response.json(state.comparison, {status:post ? 202 : 200})
       case prefix + '/integrated/apply':
-        expect(headers.get('X-HC-Demo-Plan-Version')).toBe('version-1')
-        view = applied
-        return Response.json(view)
-      case prefix + '/integrated/ws1':
-        expect(headers.get('X-HC-Demo-Plan-Version')).toBe('version-1')
-        expect(headers.get('X-HC-Demo-Patient')).toBe('P001')
-        expect(headers.get('X-HC-Demo-Station')).toBe('S002')
-        return Response.json({allowed:true, message:'可以進行檢查', examName:'胸部 X 光', remainingExams:[], code1:'CODE-ONE'})
-      case prefix + '/integrated/ws2':
-        expect(headers.get('X-HC-Demo-Code')).toBe('CODE-ONE')
-        expect(headers.get('X-HC-Demo-Patient')).toBe('P001')
-        expect(headers.get('X-HC-Demo-Station')).toBe('S002')
-        expect(headers.get('X-HC-Demo-Plan-Version')).toBe('version-1')
-        view = afterComplete
-        return Response.json({success:true, message:'已完成'})
-      default: throw Error('Unexpected integrated demo request ' + url)
+        expect(admin).toBe(true)
+        expect(headers.get('X-HC-Demo-Plan-Version')).toBe('CAND-MK')
+        state.view = applied
+        state.comparison = {...ready, status:'APPLIED'}
+        return Response.json(applied)
+      case '/api/v2/plan-store/csrf': return Response.json({headerName:'X-HC-V2-CSRF', token:'planstore-csrf'})
+      case `/api/v2/sessions/${SESSION}/plan-state`: {
+        const view = state.view as typeof applied
+        const slots = view.assignments.map(({taskId, offeringId, startSec, endSec}) => ({taskId, offeringId, startSec, endSec}))
+        return Response.json({sessionId:SESSION, revision:state.revision, epochAt:fixture.epochAt, planBasis:0, replanPending:false,
+          completed:[], active:view.planVersion ? {version:view.planVersion, parentVersion:null, runId:null, solverStatus:'OPTIMAL',
+            javaValidation:'PASSED', slots} : null,
+          inProgress:state.inProgress.map(taskId => ({taskId, status:'IN_PROGRESS', planVersion:view.planVersion,
+            plannedSlot:slots.find(slot => slot.taskId === taskId), startedSec:30, completedSec:null}))})
+      }
     }
+    const task = url.match(/^\/api\/v2\/sessions\/(\d+)\/tasks\/(\d+)\/(start|complete)$/)
+    if (task) {
+      expect(token).toBe(bearerFor('STAFF'))
+      expect(headers.get('X-HC-V2-CSRF')).toBe('planstore-csrf')
+      state.revision += 1
+      if (task[3] === 'start') state.inProgress = [task[2]]
+      else {
+        state.inProgress = []
+        state.view = state.afterComplete
+      }
+      return Response.json({sessionId:SESSION, taskId:task[2], outcome:'APPLIED', revision:state.revision, actualSec:30})
+    }
+    throw Error('Unexpected request ' + url)
   })
   vi.stubGlobal('fetch', requests)
   const user = userEvent.setup()
-  function open(path: string) {
-    renderApp(path)
-  }
-  async function connect() {
-    await user.type(await screen.findByLabelText('測試帳號'), 'synthetic')
-    await user.type(screen.getByLabelText('測試密碼'), 'test-secret')
-    await user.click(screen.getByRole('button', {name:'連線至展示服務'}))
-  }
-  return {
-    user, open, connect, requests,
-    setView: (next: unknown) => { view = next },
-    setAfterComplete: (next: unknown) => { afterComplete = next },
-  }
+  return {user, requests, commands, state, go:(name: string) =>
+    user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name}))}
 }
 
-it('shares an applied version across roles and shows the replan after WS2', async () => {
-  const {user, open, connect, setView, setAfterComplete} = setup()
-  setAfterComplete({...completed, status:'REPLANNING', planVersion:'version-1', assignments:[]})
-  open('/admin')
-  await connect()
+it('compares strategies, applies the chosen one, and shares it with staff and patients', async () => {
+  const {user, state, commands, requests, go} = setup()
+  renderApp('/admin')
+  expect(await screen.findByRole('heading', {name:'登入健檢管理系統'})).toBeTruthy()
+  expect(screen.queryByLabelText(/密碼|帳號/)).toBeNull()
+  expect(screen.queryByText(/V1|V2|WS1|WS2|SYNTHETIC|NOT_PUBLISHED|Demo|展示/)).toBeNull()
+  await signIn(user)
   await screen.findByRole('heading', {name:'當日健檢進度'})
   const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
-  expect(nav.tabIndex).toBe(0)
   expect(within(nav).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/staff', '/patient', '/admin'])
   const tools = screen.getByRole('region', {name:'進階工具'})
-  expect(within(tools).getByRole('link', {name:'排程演算法分析'}).getAttribute('href')).toBe('/admin/v2/scheduler-demo')
-  expect(screen.getAllByRole('link', {name:'管理後台'})).toHaveLength(1)
-  expect(within(nav).getByRole('link', {name:'管理後台'}).getAttribute('aria-current')).toBe('page')
-  expect(within(nav).getByRole('link', {name:'管理後台'}).getAttribute('href')).toBe('/admin')
-  await user.click(await screen.findByRole('button', {name:'產生初始排程'}))
-  await user.click(await screen.findByRole('button', {name:'套用於本次展示'}))
-  await screen.findByText('version-1')
+  expect(within(tools).getByRole('link', {name:'排程成效分析（進階）'}).getAttribute('href')).toBe('/admin/v2/scheduler-demo')
 
-  await user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name:'工作人員'}))
+  const schedule = await screen.findByRole('region', {name:'健檢排程'})
+  await user.click(await within(schedule).findByRole('button', {name:'產生健檢排程'}))
+  const progress = await within(schedule).findByRole('region', {name:'健檢排程產生進度'})
+  expect(progress.textContent).toContain('已完成策略：2 / 5')
+  expect(progress.textContent).toContain('最小化整批完成時間')
+  expect(within(schedule).queryByRole('button', {name:'產生健檢排程'})).toBeNull()
+
+  state.comparison = ready
+  state.view = {...fixture, status:'INITIAL_READY'}
+  const card = await within(schedule).findByRole('article', {name:'最小化整批完成時間'}, {timeout:4_000})
+  expect(within(card).getByText('整體完成最快')).toBeTruthy()
+  expect(card.textContent).toContain('整批完成：節省 1.3 分鐘')
+  expect(card.textContent).toContain('平均等待：增加 1.7 分鐘')
+  expect(within(schedule).getByRole('article', {name:'最小化總等待時間'}).textContent).toContain('平均等待最短')
+  expect(within(schedule).getByRole('article', {name:'最小化最長等待時間'}).textContent).toContain('最長等待最短')
+  const failed = within(schedule).getByRole('article', {name:'最小化總逾時時間'})
+  expect((within(failed).getByRole('button', {name:'選擇此方案'}) as HTMLButtonElement).disabled).toBe(true)
+  const apply = within(schedule).getByRole('button', {name:'套用排程'}) as HTMLButtonElement
+  expect(apply.disabled).toBe(true)
+  await user.click(within(card).getByRole('button', {name:'選擇此方案'}))
+  expect(within(schedule).getByText('目前選擇：最小化整批完成時間')).toBeTruthy()
+  expect(within(schedule).getByRole('region', {name:'關鍵效益'}).textContent).toContain('節省 1.3 分鐘')
+  expect(within(schedule).getByRole('group', {name:'排程時間軸比較'}).textContent).toContain('節省')
+  expect(within(schedule).getByRole('table').textContent).toContain('最小化總逾時時間')
+  await user.click(apply)
+  await within(schedule).findByText('目前已套用：最小化整批完成時間', {}, {timeout:4_000})
+  expect(commands.filter(item => item.url.endsWith('/integrated/apply'))).toHaveLength(1)
+  await screen.findByText('健檢排程進行中', {}, {timeout:3_000})
+
+  // Staff sign in on their own; the admin token is never used for P2／P3.
+  await go('工作人員')
   expect(screen.getByLabelText('目前網址').textContent).toBe('/staff')
-  expect(screen.getByRole('heading', {name:'工作人員作業'})).toBeTruthy()
-  await user.clear(screen.getByLabelText('站點代碼'))
-  await user.type(screen.getByLabelText('站點代碼'), 'S002')
-  expect(within(screen.getByRole('region', {name:'站點安排'})).getByText('胸部 X 光')).toBeTruthy()
-  await user.click(screen.getByRole('button', {name:'判斷是否可進行檢查'}))
-  await user.click(await screen.findByRole('button', {name:'確定完成此站點'}))
-  await screen.findByText('正在重排，暫停下一站指引。')
+  await signIn(user)
+  await user.type(await screen.findByLabelText('站點代碼'), 'S002')
+  const station = await screen.findByRole('region', {name:'站點作業'})
+  const row = async () => (await within(station).findAllByRole('listitem')).find(item => item.textContent?.includes('胸部 X 光'))!
+  await waitFor(async () => expect((within(await row()).getByRole('button', {name:/開始檢查/}) as HTMLButtonElement).disabled).toBe(false))
+  await user.click(within(await row()).getByRole('button', {name:/開始檢查/}))
+  await within(station).findByText(/已開始檢查/)
+  await user.click(await within(await row()).findByRole('button', {name:/完成檢查/}, {timeout:3_000}))
+  await within(station).findByText(/檢查完成。系統正在為受檢者更新下一站/)
+  const tasks = commands.filter(item => /\/tasks\//.test(item.url))
+  expect(tasks.map(item => item.url.split('/').at(-1))).toEqual(['start', 'complete'])
+  expect(tasks.every(item => item.headers.get('Authorization') === bearerFor('STAFF'))).toBe(true)
+  expect(new Set(tasks.map(item => item.headers.get('Idempotency-Key'))).size).toBe(2)
 
-  setView(completed)
-  await screen.findByText('version-2', {}, {timeout:2_500})
-  await user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name:'管理後台'}))
-  const row = within(screen.getByRole('table')).getByRole('row', {name:/P001/})
-  expect(row.textContent).toContain('1 / 3')
-  expect(screen.getByText('version-2')).toBeTruthy()
-  expect(screen.getByText(/SYNTHETIC \/ NOT_PUBLISHED/)).toBeTruthy()
+  // Back to the admin: still signed in, the completion is visible.
+  await go('管理後台')
+  const patientRow = await screen.findByRole('row', {name:/P001/}, {timeout:3_000})
+  await waitFor(() => expect(patientRow.textContent).toContain('1 / 3'))
+  expect(screen.queryByRole('heading', {name:'登入健檢管理系統'})).toBeNull()
 
-  // V2.1 U1: the patient page is not part of the staff workspace; it asks for the patient's own login.
-  await user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name:'受檢者'}))
-  // The router navigates in a transition, so the URL changes once the lazily loaded patient page is ready.
+  await go('受檢者')
   expect(await screen.findByRole('heading', {name:'受檢者登入'}, {timeout:3_000})).toBeTruthy()
-  expect(screen.getByLabelText('目前網址').textContent).toBe('/patient')
-  expect(within(nav).getByRole('link', {name:'受檢者'}).getAttribute('aria-current')).toBe('page')
-  expect(screen.queryByLabelText('合成受檢者代碼')).toBeNull()
-  expect(screen.queryByRole('button', {name:'產生初始排程'})).toBeNull()
   expect(screen.queryByRole('table')).toBeNull()
-}, 15_000)
+  expect(requests.mock.calls.every(([url]) => !/\/ws[12]$/.test(String(url)))).toBe(true)
+}, 30_000)
 
-it('opens the existing analysis page from the admin advanced tools', async () => {
-  const {user, open, connect} = setup()
-  open('/admin')
-  await connect()
+it('opens the advanced analysis page from the admin tools', async () => {
+  const {user} = setup()
+  renderApp('/admin')
+  await signIn(user)
   const tools = await screen.findByRole('region', {name:'進階工具'})
-  await user.click(within(tools).getByRole('link', {name:'排程演算法分析'}))
+  await user.click(within(tools).getByRole('link', {name:'排程成效分析（進階）'}))
   expect(await screen.findByRole('heading', {name:'排程演算法分析'})).toBeTruthy()
   expect(screen.getByLabelText('目前網址').textContent).toBe('/admin/v2/scheduler-demo')
-  const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
-  expect(within(nav).getByRole('link', {name:'管理後台'}).getAttribute('aria-current')).toBe('page')
 })
 
-
 it('redirects the previous integrated link to its canonical role', async () => {
-  const {open} = setup()
-  open('/demo/integrated/staff')
-  await screen.findByLabelText('測試帳號')
+  setup()
+  renderApp('/demo/integrated/staff')
+  await screen.findByRole('heading', {name:'登入工作人員工作站'})
   expect(screen.getByLabelText('目前網址').textContent).toBe('/staff')
 })
 
-it('keeps the demo disabled unless the opt-in exactly matches', () => {
-  const {open, requests} = setup()
+it('keeps the integrated mode disabled unless the opt-in exactly matches', () => {
+  const {requests} = setup()
   vi.stubEnv('VITE_SCHEDULER_INTEGRATED_ENABLED', '')
-  open('/demo/integrated/admin')
+  renderApp('/demo/integrated/admin')
   expect(screen.getByRole('heading', {name:'找不到此頁面'})).toBeTruthy()
   expect(requests).not.toHaveBeenCalled()
 })
 
 it('refuses a response that claims publication', async () => {
-  const {open, connect, setView} = setup()
-  setView({...applied, publicationStatus:'PUBLISHED'})
-  open('/admin')
-  await connect()
-  expect((await screen.findByRole('alert')).textContent).toContain('排程服務傳回無效的資料')
-  expect(screen.queryByText('version-1')).toBeNull()
+  const {user, state} = setup()
+  state.view = {...applied, publicationStatus:'PUBLISHED'}
+  renderApp('/admin')
+  await signIn(user)
+  expect((await screen.findByRole('alert')).textContent).toContain('無法辨識的資料')
+  expect(screen.queryByRole('table')).toBeNull()
 })
 
+it('returns to sign-in when the token has expired', async () => {
+  const {user, requests} = setup()
+  renderApp('/admin')
+  await signIn(user)
+  await screen.findByRole('heading', {name:'當日健檢進度'})
+  requests.mockImplementation(async () => Response.json({code:'UNAUTHENTICATED'}, {status:401}))
+  expect((await screen.findByRole('alert', {}, {timeout:3_000})).textContent).toContain('登入已逾時')
+  expect(screen.getByRole('heading', {name:'登入健檢管理系統'})).toBeTruthy()
+})
+
+it('shows a shared station queue to staff and the same progress to the admin', async () => {
+  const {user, state, go} = setup()
+  const otherFirst = {...second, patientId:'P002', taskId:'2001', examName:'合成聽力檢查', startSec:65, endSec:85}
+  const other = {...person, patientId:'P002', patientName:'合成受檢乙', totalCount:1,
+    exams:[{taskId:'2001', examId:'E2', examName:'合成聽力檢查'}]}
+  state.view = {...completed, patients:[completed.patients[0], other], totalCount:4,
+    assignments:[otherFirst, ...completed.assignments]}
+  renderApp('/staff')
+  await signIn(user)
+  await user.type(await screen.findByLabelText('站點代碼'), 'S001')
+  const queue = within(await screen.findByRole('region', {name:'站點作業'}))
+  expect(queue.getAllByText('P001').length).toBeGreaterThan(0)
+  expect(queue.getAllByText('P002').length).toBeGreaterThan(0)
+  await go('管理後台')
+  await signIn(user)
+  expect((await screen.findByRole('row', {name:/P001/})).textContent).toContain('1 / 3')
+  expect(screen.getByRole('row', {name:/P002/}).textContent).toContain('0 / 1')
+})
+
+it('rejects an assignment attributed to the wrong patient', async () => {
+  const {user, state} = setup()
+  state.view = {...applied, assignments:[{...first, patientId:'P002'}, second, third]}
+  renderApp('/admin')
+  await signIn(user)
+  expect((await screen.findByRole('alert')).textContent).toContain('無法辨識的資料')
+})
 
 it.each([
   ['/patient', ['/api/patients/P001/exams', '/api/patients/P001/next']],
@@ -190,7 +284,7 @@ it.each([
   renderApp(path)
   await waitFor(() => {for (const url of expected) expect(requests.mock.calls.some(([called]) => called === url)).toBe(true)})
   expect(requests.mock.calls.every(([url]) => !url.includes('/scheduler-demo/integrated'))).toBe(true)
-  expect(screen.queryByLabelText('測試帳號')).toBeNull()
+  expect(screen.queryByRole('button', {name:'登入'})).toBeNull()
 })
 
 
@@ -221,132 +315,77 @@ it('keeps the existing staff WS1 and WS2 endpoints and request bodies when the o
     .toEqual(['/api/ws1/check', '/api/ws2/complete'])
 })
 
-// Opt in against a freshly started, isolated synthetic backend. The bridge emulates
-// Vite's same-origin proxy and the browser cookie jar for Node's fetch.
-// V2.1 U1: patients are read with their own synthetic account (shared demo password) instead of a roster.
-it.skipIf(!process.env.HC_SYNTHETIC_ROLES_PORT)('reads the real Python replan on all three canonical routes', async () => {
+// Opt in against a freshly started, isolated synthetic backend started with -OneClick. The bridge emulates Vite's
+// same-origin proxy and the browser cookie jar for Node's fetch. Not run unless HC_SYNTHETIC_ROLES_PORT is set.
+it.skipIf(!process.env.HC_SYNTHETIC_ROLES_PORT)('runs the V2.2 flow against the real backend', async () => {
   const port = process.env.HC_SYNTHETIC_ROLES_PORT
-  const username = process.env.HC_SYNTHETIC_ROLES_USER
-  const password = process.env.HC_SYNTHETIC_ROLES_PASSWORD
-  const patientPassword = process.env.HC_SYNTHETIC_ROLES_PATIENT_PASSWORD
-  if (!port || !/^[0-9]{2,5}$/.test(port) || !username || !password || !patientPassword) {
-    throw new Error('Missing loopback demo settings')
-  }
+  if (!port || !/^[0-9]{2,5}$/.test(port)) throw new Error('Missing loopback demo settings')
   vi.stubEnv('DEV', true)
   vi.stubEnv('VITE_SCHEDULER_INTEGRATED_ENABLED', 'true')
-
+  const origin = 'http://127.0.0.1:5173'
   const nativeFetch = globalThis.fetch
-  let csrfCookie = ''
+  const cookies = new Map<string, string>()
   const failedRequests: string[] = []
-  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    if (path !== prefix + '/csrf' && !path.startsWith(prefix + '/integrated')) {
-      throw new Error('Unexpected API request ' + path)
-    }
+  const live = async (path: string, init?: RequestInit) => {
+    if (!path.startsWith('/api/v2/')) throw new Error('Unexpected API request ' + path)
     const headers = new Headers(init?.headers)
-    headers.set('Origin', 'http://127.0.0.1:5173')
-    if (csrfCookie) headers.set('Cookie', csrfCookie)
+    if ((init?.method ?? 'GET') === 'POST') headers.set('Origin', origin)
+    if (cookies.size) headers.set('Cookie', [...cookies.values()].join('; '))
     const response = await nativeFetch('http://127.0.0.1:' + port + path, {...init, headers})
     for (const setCookie of response.headers.getSetCookie()) {
       const [cookie] = setCookie.split(';', 1)
-      if (cookie.startsWith('HC_V2_SCHEDULER_CSRF=')) {
-        csrfCookie = cookie === 'HC_V2_SCHEDULER_CSRF=' ? '' : cookie
-      }
+      const name = cookie.split('=', 1)[0]
+      if (cookie.endsWith('=')) cookies.delete(name)
+      else cookies.set(name, cookie)
     }
     if (!response.ok) {
       const failure = await response.clone().json().catch(() => null)
       failedRequests.push((init?.method ?? 'GET') + ' ' + path + ' ' + response.status + ' ' + (failure?.code ?? ''))
     }
     return response
-  })
-
+  }
+  vi.stubGlobal('fetch', live)
   function reportFailure(error: unknown): never {
     if (failedRequests.length) throw new Error(failedRequests.join('; '), {cause:error})
-    const alert = screen.queryByRole('alert')
-    if (alert?.textContent) throw new Error(alert.textContent, {cause:error})
     throw error
+  }
+  async function own(id: string) {
+    const login = await (await nativeFetch('http://127.0.0.1:' + port + prefix + '/integrated/login', {method:'POST',
+      headers:{'Content-Type':'application/json', 'X-HC-Demo-Login':'synthetic', Origin:origin},
+      body:JSON.stringify({role:'PATIENT', patientId:id})})).json()
+    const response = await nativeFetch('http://127.0.0.1:' + port + prefix + '/integrated/me',
+      {headers:{Accept:'application/json', Authorization:'Bearer ' + login.accessToken}})
+    if (!response.ok) throw new Error('Patient ' + id + ' read failed ' + response.status)
+    return await response.json() as {planVersion: string | null; nextStationStatus: string;
+      next: {stationId: string; examName: string} | null; exams: {state: string}[]}
   }
 
   const user = userEvent.setup()
   renderApp('/admin')
-  await user.type(await screen.findByLabelText('測試帳號'), username)
-  await user.type(screen.getByLabelText('測試密碼'), password)
-  await user.click(screen.getByRole('button', {name:'連線至展示服務'}))
-  await user.click(await screen.findByRole('button', {name:'產生初始排程'}, {timeout:10_000}).catch(reportFailure))
-  const apply = await screen.findByRole<HTMLButtonElement>('button', {name:'套用於本次展示'}, {timeout:18_000}).catch(reportFailure)
-  await waitFor(() => expect(apply.disabled).toBe(false), {timeout:5_000})
-  await user.click(apply)
-  await screen.findByText('展示排程已套用', {}, {timeout:8_000}).catch(reportFailure)
-  const version = () => screen.getByText(/目前排程版本/).querySelector('code')?.textContent
-  const initialVersion = version()
+  await signIn(user)
+  const schedule = await screen.findByRole('region', {name:'健檢排程'}, {timeout:10_000})
+  await user.click(await within(schedule).findByRole('button', {name:'產生健檢排程'}, {timeout:10_000}).catch(reportFailure))
+  const card = await within(schedule).findByRole('article', {name:'最小化整批完成時間'}, {timeout:400_000}).catch(reportFailure)
+  await user.click(within(card).getByRole('button', {name:'選擇此方案'}))
+  await user.click(within(schedule).getByRole('button', {name:'套用排程'}))
+  await within(schedule).findByText('目前已套用：最小化整批完成時間', {}, {timeout:10_000}).catch(reportFailure)
+
+  const before = await own('P001')
+  const next = before.next
+  if (!next || !/^S[0-9]{3}$/.test(next.stationId)) throw new Error('Missing next station for P001')
   const go = (name: string) => user.click(within(screen.getByRole('navigation', {name:'工作空間導覽'})).getByRole('link', {name}))
-
-  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11)
-  async function own(id: string) {
-    const response = await nativeFetch('http://127.0.0.1:' + port + prefix + '/integrated/me', {headers:{
-      Accept:'application/json', Origin:'http://127.0.0.1:5173', Authorization:'Basic ' + btoa(id + ':' + patientPassword)}})
-    if (!response.ok) throw new Error('Patient ' + id + ' login failed ' + response.status)
-    const self = await response.json()
-    expect(self.patientId).toBe(id)
-    return self as {next: {stationId: string} | null; exams: {state: string}[]}
-  }
-  async function runVisit(id: string, fromVersion: string | undefined) {
-    await waitFor(async () => expect((await own(id)).next).not.toBeNull(), {timeout:8_000})
-    const station = (await own(id)).next?.stationId
-    if (!station || !/^S[0-9]{3}$/.test(station)) throw new Error('Missing verified station')
-    expect(version()).toBe(fromVersion)
-    await go('工作人員')
-    await user.clear(screen.getByLabelText('病歷號'))
-    await user.type(screen.getByLabelText('病歷號'), id)
-    await user.click(screen.getByRole('button', {name:'查詢'}))
-    await user.type(screen.getByLabelText('站點代碼'), station)
-    expect(within(screen.getByRole('region', {name:'站點安排'})).getAllByText(id).length).toBeGreaterThan(0)
-    await user.click(screen.getByRole('button', {name:'判斷是否可進行檢查'}))
-    await user.click(await screen.findByRole('button', {name:'確定完成此站點'}, {timeout:12_000}).catch(reportFailure))
-    await waitFor(() => expect(version()).not.toBe(fromVersion), {timeout:18_000}).catch(reportFailure)
-    return version()
-  }
-
-  const firstRevision = await runVisit('P001', initialVersion)
-  await go('管理後台')
-  const patientRow = (id: string) => within(screen.getByRole('table')).getByRole('row', {name:new RegExp(id)})
-  expect(patientRow('P001').textContent).toContain('1 / 3')
-  expect(patientRow('P002').textContent).toContain('0 / 4')
-  const secondRevision = await runVisit('P002', firstRevision)
-  expect((await own('P002')).exams.filter(exam => exam.state === 'COMPLETED')).toHaveLength(1)
-  expect((await own('P001')).exams.filter(exam => exam.state === 'COMPLETED')).toHaveLength(1)
-  await go('管理後台')
-  expect(patientRow('P001').textContent).toContain('1 / 3')
-  expect(patientRow('P002').textContent).toContain('1 / 4')
-  expect(patientRow('P003').textContent).toContain('0 / 5')
-  expect(screen.getByText(/Java 驗算 PASSED · Solver (OPTIMAL|FEASIBLE)/)).toBeTruthy()
-  expect(version()).toBe(secondRevision)
-}, 45_000)
-
-it('shows a shared station queue to staff while each patient keeps their own visit', async () => {
-  const {user, open, connect, setView} = setup()
-  const otherFirst = {...first, patientId:'P002', taskId:'B1', examName:'合成聽力檢查', startSec:65, endSec:85}
-  const otherSecond = {...second, patientId:'P002', taskId:'B2', examName:'合成視力檢查', startSec:140, endSec:160}
-  const otherThird = {...third, patientId:'P002', taskId:'B3', examName:'合成血壓檢查', startSec:190, endSec:210}
-  const other = {...person, patientId:'P002', patientName:'合成受檢乙', exams:[otherFirst, otherSecond, otherThird]}
-  setView({...completed, patients:[completed.patients[0], other], totalCount:6,
-    assignments:[otherFirst, ...completed.assignments, otherSecond, otherThird]})
-  open('/staff')
-  await connect()
-  const nav = screen.getByRole('navigation', {name:'工作空間導覽'})
-  await user.type(await screen.findByLabelText('站點代碼'), 'S001')
-  const queue = within(screen.getByRole('region', {name:'站點安排'}))
-  expect(queue.getAllByText('P001').length).toBeGreaterThan(0)
-  expect(queue.getAllByText('P002').length).toBeGreaterThan(0)
-  await user.click(within(nav).getByRole('link', {name:'管理後台'}))
-  expect(screen.getByRole('row', {name:/P001/}).textContent).toContain('1 / 3')
-  expect(screen.getByRole('row', {name:/P002/}).textContent).toContain('0 / 3')
-})
-
-it('rejects an assignment attributed to the wrong patient', async () => {
-  const {open, connect, setView} = setup()
-  setView({...applied, assignments:[{...first, patientId:'P002'}, second, third]})
-  open('/admin')
-  await connect()
-  expect((await screen.findByRole('alert')).textContent).toContain('排程服務傳回無效的資料')
-  expect(screen.queryByText('version-1')).toBeNull()
-})
+  await go('工作人員')
+  await signIn(user)
+  await user.type(await screen.findByLabelText('站點代碼'), next.stationId)
+  const station = await screen.findByRole('region', {name:'站點作業'})
+  const row = async () => (await within(station).findAllByRole('listitem'))
+    .find(item => item.textContent?.includes('P001') && item.textContent.includes(next.examName))!
+  await user.click(await within(await row()).findByRole('button', {name:/開始檢查/}, {timeout:10_000}).catch(reportFailure))
+  await user.click(await within(await row()).findByRole('button', {name:/完成檢查/}, {timeout:10_000}).catch(reportFailure))
+  await waitFor(async () => {
+    const after = await own('P001')
+    expect(after.exams.filter(exam => exam.state === 'COMPLETED')).toHaveLength(1)
+    expect(after.planVersion).not.toBe(before.planVersion)
+    expect(after.nextStationStatus).toBe('NEW_PLAN_ACTIVE')
+  }, {timeout:120_000}).catch(reportFailure)
+}, 600_000)
