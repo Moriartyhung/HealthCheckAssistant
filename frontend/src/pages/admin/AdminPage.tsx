@@ -55,7 +55,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
     {!demo && <Feedback loading={query.isPending} error={query.error} retry={refresh}/>}
     {patients && <>
       <div className="metrics">
-        {([['受檢者總數', patients.length, '位'], ['已完成', completed, '位'], ['進行中', patients.length - completed, '位'],
+        {([['受檢者總數', patients.length, '位'], ['已完成', completed, '位'], ['尚未完成', patients.length - completed, '位'],
           ['檢查完成率', rate, '%']] as const)
           .map(([label, count, unit]) => <Card key={label}><CardContent><p>{label}</p>
             <strong>{count}<small>{unit}</small></strong>
@@ -73,7 +73,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
               onChange={event => {setSearch(event.target.value); paged.setPage(0)}}/></label>
             <label className="block">進度 <select value={progress}
               onChange={event => {setProgress(event.target.value as typeof progress); paged.setPage(0)}}>
-              <option value="ALL">全部</option><option value="ACTIVE">進行中</option><option value="DONE">已完成</option>
+              <option value="ALL">全部</option><option value="ACTIVE">尚未完成</option><option value="DONE">已完成</option>
               {planned && <option value="UNSCHEDULED">未排入下一站</option>}
             </select></label>
           </div>}
@@ -96,7 +96,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
                   <Progress value={percent} aria-label={patient.patientName + '完成進度'}/><span>{percent}%</span>
                 </div></TableCell>
                 {planned && <TableCell>{upcoming ? upcoming.stationName : done ? '—' : <span className="text-destructive">未排入</span>}</TableCell>}
-                <TableCell><Badge variant={done ? 'default' : 'secondary'}>{done ? '已完成' : '進行中'}</Badge></TableCell>
+                <TableCell><Badge variant={done ? 'default' : 'secondary'}>{patientStatusText(patient)}</Badge></TableCell>
               </TableRow>
             })}</TableBody>
           </Table>
@@ -118,4 +118,10 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
       </Card>
     </section>}
   </>
+}
+
+/** 受檢者狀態：還沒有完成任何項目時是「未開始」，不是「進行中」。 */
+export function patientStatusText(patient: {completedCount: number; totalCount: number}): string {
+  if (patient.totalCount > 0 && patient.completedCount === patient.totalCount) return '已完成'
+  return patient.completedCount > 0 ? '進行中' : '未開始'
 }
