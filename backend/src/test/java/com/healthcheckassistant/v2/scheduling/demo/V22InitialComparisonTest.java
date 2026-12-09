@@ -36,7 +36,9 @@ class V22InitialComparisonTest {
                     SchedulerDemoConfiguration.adapter("strategy.py", python, scripts, null, limits),
                     new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter("dynamic_analysis.py", python, scripts,
                             null, limits)), worker, size, store,
-                    SchedulerDemoConfiguration.adapter("baseline_dispatch.py", python, scripts, null, limits));
+                    SchedulerDemoConfiguration.adapter("baseline_dispatch.py", python, scripts, null, limits),
+                    SchedulerDemoConfiguration.adapter("analytics_warm_start.py", python, scripts, null, limits),
+                    SchedulerDemoConfiguration.DEFAULT_INITIAL_WORKERS);
             var submitted = service.compareInitial();
             assertThat(submitted.progress().phase()).isEqualTo("SUBMITTED");
             assertThat(submitted.progress().totalStrategies()).isEqualTo(5);
@@ -44,7 +46,7 @@ class V22InitialComparisonTest {
             assertThatThrownBy(() -> service.apply("NOT-READY")).isInstanceOf(V2ApiException.class);
 
             var result = service.comparison();
-            long deadline = System.nanoTime() + Duration.ofMinutes(7).toNanos();
+            long deadline = System.nanoTime() + Duration.ofMinutes(10).toNanos();
             while ("RUNNING".equals(result.status()) && System.nanoTime() < deadline) {
                 Thread.sleep(100);
                 result = service.comparison();
@@ -60,6 +62,19 @@ class V22InitialComparisonTest {
             var baseline = result.candidates().get(0);
             assertThat(baseline.candidateVersion()).isNotBlank();
             assertThat(baseline.result().metrics().makespanSec()).isPositive();
+            assertThat(baseline.result().warmStart()).isFalse();
+            // Every strategy starts from the verified baseline and is verified again by Java; with the hint none may
+            // report a solution worse than the baseline on its own objective, and none may be missing.
+            for (var row : result.candidates().subList(1, result.candidates().size())) {
+                var measured = row.result();
+                assertThat(measured.warmStart()).as(measured.strategy()).isTrue();
+                assertThat(measured.status()).as(measured.strategy()).isIn("FEASIBLE", "OPTIMAL");
+                assertThat(measured.javaValidation()).as(measured.strategy()).isEqualTo("PASSED");
+                assertThat(row.candidateVersion()).as(measured.strategy()).isNotBlank();
+                assertThat(measured.metrics().score(measured.strategy())).as(measured.strategy())
+                        .isLessThanOrEqualTo(baseline.result().metrics().score(measured.strategy()));
+                assertThat(measured.inputHash()).isEqualTo(baseline.result().inputHash());
+            }
             var optimized = result.candidates().stream().skip(1).filter(row -> row.candidateVersion() != null)
                     .findFirst().orElseThrow();
             assertThat(optimized.result().javaValidation()).isEqualTo("PASSED");

@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.security;
 
+import org.springframework.beans.factory.ObjectProvider;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.healthcheckassistant.v2.common.V2ErrorResponse;
 import jakarta.servlet.FilterChain;
@@ -85,7 +87,7 @@ public class PlanStoreWriteSecurityConfiguration {
     @Bean @Order(1)
     SecurityFilterChain planStoreWriteChain(HttpSecurity http, PlanStoreWriteIdentity writer, PasswordEncoder v2PasswordEncoder,
                                             V2LocalIdentitySource.Identity v2LocalIdentity, ObjectMapper json,
-                                            Environment env, SyntheticDemoLogin login) throws Exception {
+                                            Environment env, ObjectProvider<SyntheticDemoLogin> login) throws Exception {
         var users = new ArrayList<UserDetails>(List.of(writer.user()));
         if (v2LocalIdentity.enabled()) users.add(v2LocalIdentity.user());
         var provider = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(users));
@@ -120,7 +122,8 @@ public class PlanStoreWriteSecurityConfiguration {
                 chain.doFilter(req, res);
             }
         }, BasicAuthenticationFilter.class);
-        http.addFilterBefore(login.bearerFilter(), BasicAuthenticationFilter.class);
+        // The one-click controller is absent from @WebMvcTest slices; without it no token exists, so no filter.
+        login.ifAvailable(bearer -> http.addFilterBefore(bearer.bearerFilter(), BasicAuthenticationFilter.class));
         return http.build();
     }
 

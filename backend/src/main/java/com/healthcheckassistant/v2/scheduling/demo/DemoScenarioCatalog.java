@@ -43,7 +43,27 @@ final class DemoScenarioCatalog {
             request.put("requestHash", SchedulerContractHashes.hash(request));
             return request;
         }
+
+        /**
+         * The same synthetic facts solved with another CP-SAT worker count. {@code run.solverLimits} is a run
+         * parameter outside the snapshot facts, so the snapshot hash is unchanged and only the input hash is
+         * recomputed; every result is still bound to and verified against this exact input.
+         */
+        Scenario withSolverWorkers(int workers) {
+            if (workers < 1 || workers > MAX_SOLVER_WORKERS) throw new IllegalArgumentException("Solver workers out of range");
+            if (input.at("/payload/run/solverLimits/numWorkers").asInt() == workers) return this;
+            var copy = (ObjectNode) input.deepCopy();
+            ((ObjectNode) copy.at("/payload/run/solverLimits")).put("numWorkers", workers);
+            copy.put("inputHash", SchedulerContractHashes.inputHash(copy));
+            new StrictSchedulerJsonReader().readInput(SchedulerContractHashes.canonical(copy));
+            var proof = new SyntheticSnapshotEvidence(evidence.snapshotId(), evidence.snapshotHash(),
+                    copy.path("inputHash").asText(), evidence.baseRevisionHash(), evidence.validFrom(), evidence.expiresAt());
+            return new Scenario(label, copy, due, proof, tasks, exams, visits);
+        }
     }
+
+    /** Upper bound for the operator-chosen CP-SAT worker count of the integrated initial comparison. */
+    static final int MAX_SOLVER_WORKERS = 8;
 
     DemoScenarioCatalog() {
         add("three-visits", "三人策略對照", "合成展示場次");

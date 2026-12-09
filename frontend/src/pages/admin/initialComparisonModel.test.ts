@@ -82,3 +82,10 @@ it('explains an unavailable strategy in plain words without the raw solver code'
   expect(solverResultText({...row, solverStatus: 'UNKNOWN'})).toBe('在求解時間上限內未找到可行方案')
   expect(solverResultText(row)).toBe('求解過程發生錯誤，未產生方案')
 })
+
+it('carries the backend warm-start flag and defaults it to false', () => {
+  const hinted = candidate('MIN_MAKESPAN', 'C1', metrics({makespanSec: 4410}))
+  const rows = buildRows([{...hinted, result: {...hinted.result, warmStart: true}},
+    candidate('MIN_MAX_WAITING_TIME', 'C2', metrics({makespanSec: 4500}))])
+  expect(rows.map(row => row.warmStart)).toEqual([true, false])
+})

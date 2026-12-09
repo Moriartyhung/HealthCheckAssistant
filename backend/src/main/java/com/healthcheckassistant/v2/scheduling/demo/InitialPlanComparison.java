@@ -2,6 +2,8 @@ package com.healthcheckassistant.v2.scheduling.demo;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractHashes;
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
 
 import java.math.BigDecimal;
@@ -18,11 +20,21 @@ final class InitialPlanComparison {
     record Result(String strategy, String objective, String status, String javaValidation, String errorCode,
                   String inputHash, String objectiveValue, String bestBound, String relativeGap, boolean optimalityProven,
                   long elapsedMs, String solverRuntimeSec, SchedulingAnalyticsMetrics metrics, Long makespanSavedSec,
-                  Map<String, BigDecimal> improvementPercent, @JsonIgnore JsonNode slots) {}
+                  Map<String, BigDecimal> improvementPercent, boolean warmStart, @JsonIgnore JsonNode slots) {}
 
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private final SolverAdapter dispatch;
+    private final SolverAdapter warm;
     private final SchedulingAnalyticsComparison comparison;
 
     InitialPlanComparison(SolverAdapter dispatch, SolverAdapter cpsat) {
+        this(dispatch, cpsat, null);
+    }
+
+    /** A non-null {@code warm} solves every strategy with the verified baseline as CP-SAT solution hint. */
+    InitialPlanComparison(SolverAdapter dispatch, SolverAdapter cpsat, SolverAdapter warm) {
+        this.dispatch = dispatch;
+        this.warm = warm;
         comparison = new SchedulingAnalyticsComparison(dispatch, cpsat);
     }
 
@@ -33,13 +45,21 @@ final class InitialPlanComparison {
         var measures = result.metrics();
         return new Result(BASELINE, "EARLIEST_LEGAL_SLOT_WITH_ARRIVAL_PRIORITY", result.status(),
                 result.javaValidation(), result.errorCode(), result.inputHash(), null, null, null, false,
-                elapsed(started), null, measures, measures == null ? null : 0L, Map.of(), result.assignments());
+                elapsed(started), null, measures, measures == null ? null : 0L, Map.of(), false, result.assignments());
     }
 
-    Result strategy(DemoScenarioCatalog.Scenario scenario, String strategy, SchedulingAnalyticsMetrics baseline,
+    /**
+     * The hint is only a starting point: CP-SAT still enforces every constraint, Java verifies the reply as for a
+     * cold start, and a strategy that finds nothing stays unavailable instead of reporting the baseline as its own.
+     */
+    Result strategy(DemoScenarioCatalog.Scenario scenario, String strategy, Result base,
                     Duration budget, Runnable solving, Runnable validating) throws InterruptedException {
         long started = System.nanoTime();
-        var result = comparison.runStrategy(scenario, strategy, baseline, budget, solving, validating);
+        SchedulingAnalyticsMetrics baseline = base == null ? null : base.metrics();
+        boolean hinted = warm != null && base != null && "PASSED".equals(base.javaValidation()) && baseline != null
+                && base.slots() != null && base.slots().isArray() && !base.slots().isEmpty();
+        var solver = hinted ? new SchedulingAnalyticsComparison(dispatch, hinted(base.slots())) : comparison;
+        var result = solver.runStrategy(scenario, strategy, baseline, budget, solving, validating);
         var measures = result.metrics();
         String status = result.solverStatus();
         if ("OPTIMAL".equals(status) && !result.optimalityProven()) {
@@ -49,7 +69,16 @@ final class InitialPlanComparison {
                 result.objectiveValue(), result.bestBound(), result.relativeGap(), result.optimalityProven(),
                 elapsed(started), result.runtimeSec(), measures,
                 baseline == null || measures == null ? null : baseline.makespanSec() - measures.makespanSec(),
-                result.improvementPercent(), result.assignments());
+                result.improvementPercent(), hinted, result.assignments());
+    }
+
+    private SolverAdapter hinted(JsonNode assignments) {
+        return (request, timeout) -> {
+            var envelope = JSON.createObjectNode();
+            envelope.set("request", JSON.readTree(request));
+            envelope.set("assignments", assignments);
+            return warm.solve(SchedulerContractHashes.canonical(envelope), timeout);
+        };
     }
 
     private static long elapsed(long started) {

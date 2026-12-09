@@ -177,9 +177,20 @@ final class IntegratedDemoService {
 
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
                           IntegratedDemoFixture.Cohort size, PlanStore store, SolverAdapter dispatch) {
-        this.fixture = new IntegratedDemoFixture(size);
+        this(initialSolver, analysis, worker, size, store, dispatch, null, 1);
+    }
+
+    /**
+     * V2.2 initial comparison: {@code warmStart} (analytics_warm_start.py) receives the Java-verified dispatch
+     * baseline as a CP-SAT solution hint, and {@code initialWorkers} CP-SAT workers search each strategy.
+     * A null {@code warmStart} keeps the cold start.
+     */
+    IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
+                          IntegratedDemoFixture.Cohort size, PlanStore store, SolverAdapter dispatch,
+                          SolverAdapter warmStart, int initialWorkers) {
+        this.fixture = new IntegratedDemoFixture(size, initialWorkers);
         this.initialSolver = initialSolver;
-        this.initialComparison = new InitialPlanComparison(dispatch, initialSolver);
+        this.initialComparison = new InitialPlanComparison(dispatch, initialSolver, warmStart);
         this.analysis = analysis;
         this.worker = worker;
         this.store = store;
@@ -404,7 +415,7 @@ final class IntegratedDemoService {
             addInitialOption(baseline);
             for (String strategy : SchedulerDemoService.STRATEGIES) {
                 comparisonPhase(strategy);
-                addInitialOption(initialComparison.strategy(scenario, strategy, baseline.metrics(), initialBudget(), solving, validating));
+                addInitialOption(initialComparison.strategy(scenario, strategy, baseline, initialBudget(), solving, validating));
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();

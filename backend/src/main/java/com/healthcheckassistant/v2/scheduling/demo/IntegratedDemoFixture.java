@@ -104,10 +104,15 @@ final class IntegratedDemoFixture {
     }
 
     IntegratedDemoFixture(Cohort size) {
+        this(size, 1);
+    }
+
+    /** {@code initialWorkers} is the CP-SAT worker count of the initial comparison; replans keep one worker. */
+    IntegratedDemoFixture(Cohort size, int initialWorkers) {
         this.size = size;
         this.cohort = size.multiVisit();
         initial = DemoScenarioCatalog.load(size.fixture, "三角色整合展示", "合成健檢場次",
-                DemoScenarioCatalog.Limits.INTEGRATED);
+                DemoScenarioCatalog.Limits.INTEGRATED).withSolverWorkers(initialWorkers);
         payload = initial.input().path("payload");
         sessionId = payload.at("/session/sessionId").asText();
         epoch = OffsetDateTime.parse(payload.at("/time/epochAt").asText());

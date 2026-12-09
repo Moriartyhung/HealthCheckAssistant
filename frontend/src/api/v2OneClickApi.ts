@@ -78,6 +78,8 @@ export interface ComparisonResult {
   metrics: ComparisonMetrics | null
   makespanSavedSec: number | null
   improvementPercent: Record<string, string>
+  /** V2.2：此策略以通過 Java 驗算的規則式基準作為 CP-SAT 起始解（solution hint）。 */
+  warmStart?: boolean
 }
 
 export interface ComparisonCandidate {
@@ -182,6 +184,7 @@ function readCandidate(value: unknown): ComparisonCandidate {
     || !nullableText(result.errorCode) || !text(result.inputHash) || !count(result.elapsedMs)
     || typeof result.optimalityProven !== 'boolean'
     || !(result.makespanSavedSec === null || finite(result.makespanSavedSec))
+    || !(result.warmStart === undefined || typeof result.warmStart === 'boolean')
     || !record(result.improvementPercent)) throw invalid()
   // 有效候選必須通過 Java 驗算，且有對應指標；候選失敗的列不得帶版本。
   if (value.candidateVersion !== null && (result.javaValidation !== 'PASSED' || result.metrics === null)) throw invalid()

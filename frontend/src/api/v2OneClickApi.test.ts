@@ -168,3 +168,11 @@ it('reports an unreachable server without a stack', async () => {
   fetchSpy.mockRejectedValueOnce(new TypeError('Failed to fetch'))
   await expect(oneClickLogin('STAFF')).rejects.toMatchObject({status: 0})
 })
+
+it('keeps the warm-start flag of a strategy and rejects a non-boolean flag', () => {
+  const warm = structuredClone(readyView)
+  ;(warm.candidates[0].result as Record<string, unknown>).warmStart = true
+  expect(readComparison(warm).candidates[0].result.warmStart).toBe(true)
+  ;(warm.candidates[0].result as Record<string, unknown>).warmStart = 'yes'
+  expect(() => readComparison(warm)).toThrow(OneClickError)
+})

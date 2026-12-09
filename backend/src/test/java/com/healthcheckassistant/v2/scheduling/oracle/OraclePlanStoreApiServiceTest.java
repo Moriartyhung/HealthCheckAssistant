@@ -251,7 +251,8 @@ class OraclePlanStoreApiServiceTest {
             Outcome.NOT_IN_PLAN, new Object[] {409, "NOT_IN_PLAN"},
             Outcome.INVALID_TIME, new Object[] {422, "INVALID_TIME"},
             Outcome.SESSION_NOT_OPEN, new Object[] {409, "SESSION_NOT_OPEN"},
-            Outcome.VISIT_NOT_ELIGIBLE, new Object[] {409, "VISIT_NOT_ELIGIBLE"});
+            Outcome.VISIT_NOT_ELIGIBLE, new Object[] {409, "VISIT_NOT_ELIGIBLE"},
+            Outcome.PREREQUISITES_NOT_MET, new Object[] {409, "PREREQUISITES_NOT_MET"});
 
     @Test void everyOutcomeHasAnExplicitMapping() {
         var all = EnumSet.allOf(Outcome.class);

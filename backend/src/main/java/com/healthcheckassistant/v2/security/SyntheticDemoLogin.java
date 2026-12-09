@@ -3,6 +3,7 @@ package com.healthcheckassistant.v2.security;
 import com.healthcheckassistant.v2.common.V2ApiException;
 import com.healthcheckassistant.v2.common.V2ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,6 +30,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+/** Local synthetic one-click login; like the other demo controllers it is not part of the documented API. */
+@Hidden
 @RestController
 final class SyntheticDemoLogin {
     static final String INTEGRATED = SchedulerDemoSecurityConfiguration.BASE_PATH + "/integrated";

@@ -9,6 +9,7 @@
 | 完整安裝步驟、Android Studio、常見問題 | [`docs/v2/integration/LOCAL_END_TO_END_TEST_GUIDE.md`](docs/v2/integration/LOCAL_END_TO_END_TEST_GUIDE.md) |
 | 期末展示逐步流程與備案 | [`docs/v2/integration/V2_1_FINAL_DEMO_SCRIPT.md`](docs/v2/integration/V2_1_FINAL_DEMO_SCRIPT.md) |
 | V2.2 三端產品整合：做了什麼、測試結果、已知限制 | [`docs/V2.2_PRODUCT_INTEGRATION_REPORT.md`](docs/V2.2_PRODUCT_INTEGRATION_REPORT.md) |
+| V2.2 排程求解效益改善：原因、修改、前後數據 | [`docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md`](docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md) |
 | V2.2 後端交接（API 與一鍵登入） | [`docs/V2.2_BACKEND_HANDOFF.md`](docs/V2.2_BACKEND_HANDOFF.md) |
 | V2.1 期末整合（歷史） | [`docs/v2/integration/v2_1_semester_final_integration_report.md`](docs/v2/integration/v2_1_semester_final_integration_report.md) |
 

@@ -11,7 +11,7 @@
 - Android Staff／Patient 改用一鍵登入；Staff App 只保留開始／完成（P2／P3）流程。
 - 後端小修：STAFF token 可讀場次檢視；ADMIN token 可用進階分析的固定研究情境（含新增測試）。
 - 驗證（2026-12-08）：前端建置與 Vitest 通過；後端 `V22SyntheticLoginTest`、`IntegratedDemoPlanStoreTest`、`V22InitialComparisonTest`（含真實 CP-SAT）全部通過；Android 兩個 App 建置成功；10 人與 100 人場次 Web 三端實機驗收通過；Android 單元測試 Patient 60 項、Staff 67 項全部通過，模擬器操作驗收通過。實體手機尚未測試。
-- 發現：100 人場次在 90 秒時限下，四種 CP-SAT 策略皆未優於規則式基準，詳見報告 §11.3。
+- 排程求解效益改善：100 人場次原本四種 CP-SAT 策略皆未優於規則式基準。原因為初排只用 1 個 worker、且未以已驗算基準作為起始解；改為基準起始解＋4 個 worker（時間上限、模型、資料、指標不變）後，測試機上四種策略都在自己的目標上勝過基準並通過驗算。並修正 PR 既有的 54 項後端測試失敗；`mvn test` 1,486 項 0 失敗。 [改善報告](docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md)
 
 ## 目前進度：V2.1 Stage 06D-2 PASS／CLOSED（2026-12-01 16:15 核准）
 

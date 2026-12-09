@@ -160,6 +160,7 @@ function StrategyCards({rows, markers, selected, applied, baseline, disabled, on
     </dl> : null}
     {row.metrics && <TradeOff baseline={baseline} row={row}/>}
     <p className="hint">{solverResultText(row)}</p>
+    {row.warmStart && !row.isBaseline && <p className="hint">以規則式基準作為求解起點</p>}
     {!disabled && <button type="button" className="select-strategy" disabled={!row.selectable} aria-pressed={row.strategy === selected}
       onClick={() => onSelect(row.strategy)}>{row.strategy === selected ? '已選擇' : '選擇此方案'}</button>}
   </article>)}</div>

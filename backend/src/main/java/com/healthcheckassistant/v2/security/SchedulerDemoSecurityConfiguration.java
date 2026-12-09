@@ -61,7 +61,7 @@ public class SchedulerDemoSecurityConfiguration {
     SecurityFilterChain schedulerDemoChain(HttpSecurity http, AuthenticationManager manager,
                                            SchedulerDemoAccess access, ObjectMapper json, DemoPatientAccounts patients,
                                            ObjectProvider<DemoPatientDirectory> patientDirectory,
-                                           SyntheticDemoLogin login) throws Exception {
+                                           ObjectProvider<SyntheticDemoLogin> login) throws Exception {
         // U1: synthetic patient accounts first; any other username falls through to the local demo identity.
         var directory = patientDirectory.getIfAvailable();
         AuthenticationManager authentication = patients.enabled() && directory != null
@@ -112,7 +112,8 @@ public class SchedulerDemoSecurityConfiguration {
                 chain.doFilter(request, response);
             }
         }, CsrfFilter.class);
-        http.addFilterBefore(login.bearerFilter(), BasicAuthenticationFilter.class);
+        // The one-click controller is absent from @WebMvcTest slices; without it no token exists, so no filter.
+        login.ifAvailable(bearer -> http.addFilterBefore(bearer.bearerFilter(), BasicAuthenticationFilter.class));
         return http.build();
     }
 

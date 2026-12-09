@@ -256,6 +256,6 @@ npm.cmd run dev
 
 資料由 `scheduler-offline/generate_demo_fixtures.py` 以固定種子產生（`integrated-scale-100`）：每人 4 項共同必要檢查加 1～4 項必要加選，共 5～8 項、全場 632 項；每人另有 1 項「選做未選」只顯示、不排入（原型沒有可信的選做證據來源，故不排入任何未經證據核實的選做項目）。12 個站點共用容量，抽血有 3 條線（容量 3／2／2）。
 
-初排沿用原型 CP-SAT，單一 worker、上限 90 秒（Java 子程序 105 秒），通常取得 FEASIBLE，不宣稱最佳。每次 WS2 後以全場剩餘檢查重排，以上一版已驗算排程整體平移作為 CP-SAT 起始提示，上限 10 秒（Java 25 秒）；模型、硬約束與目標不變。只有 Java 硬約束驗算與版本檢查都通過才更新三端；重排中、失敗或逾時時暫停下一站指引並保留完成紀錄，可由管理端重試。管理端名單與排程清單有分頁與篩選。
+初排沿用原型 CP-SAT 模型、上限 90 秒（Java 子程序 105 秒），通常取得 FEASIBLE，不宣稱最佳。V2.2 管理端初排比較以已驗算的規則式基準作為 CP-SAT 起始解，並使用 4 個 worker（`V2_SCHEDULER_INITIAL_WORKERS`，1～8），見 [排程求解效益改善報告](docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md)。每次 WS2 後以全場剩餘檢查重排，以上一版已驗算排程整體平移作為 CP-SAT 起始提示，上限 10 秒（Java 25 秒）；模型、硬約束與目標不變。只有 Java 硬約束驗算與版本檢查都通過才更新三端；重排中、失敗或逾時時暫停下一站指引並保留完成紀錄，可由管理端重試。管理端名單與排程清單有分頁與篩選。
 
 後端開關為 `V2_SCHEDULER_INTEGRATED_ENABLED=true`，同時受 Stage 05 的本機 profile、測試身分、loopback 與 CSRF 保護。展示資料在後端程序記憶體，重啟後清除。所有排程為 `SYNTHETIC / NOT_PUBLISHED`，整合模式會拒絕所有 JDBC 連線。兩個 PowerShell 視窗各按 Ctrl+C 停止服務。原本 `dev:mock` 與 Stage 05 固定情境仍有各自的展示入口。

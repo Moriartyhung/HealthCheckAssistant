@@ -59,6 +59,8 @@ export interface ComparisonRow {
   metrics: ComparisonMetrics | null
   /** 後端回報的完成時間節省秒數；正值代表比基準省時，負值代表增加。 */
   makespanSavedSec: number | null
+  /** 後端以規則式基準作為此策略的求解起點。 */
+  warmStart: boolean
 }
 
 export function buildRows(candidates: ComparisonCandidate[]): ComparisonRow[] {
@@ -72,6 +74,7 @@ export function buildRows(candidates: ComparisonCandidate[]): ComparisonRow[] {
     errorCode: result.errorCode,
     metrics: result.metrics,
     makespanSavedSec: result.makespanSavedSec,
+    warmStart: result.warmStart === true,
   }))
 }
 

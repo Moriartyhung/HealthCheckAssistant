@@ -35,6 +35,32 @@ class IntegratedCohortFixtureTest {
     }
 
     @Test
+    void workerOverrideChangesOnlyTheRunParameterAndKeepsTheSnapshotFacts() {
+        var pinned = new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.SCALE_100).initial;
+        var tuned = new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.SCALE_100, 4).initial;
+        assertEquals(1, pinned.input().at("/payload/run/solverLimits/numWorkers").asInt());
+        assertEquals(4, tuned.input().at("/payload/run/solverLimits/numWorkers").asInt());
+        assertEquals(90, tuned.input().at("/payload/run/solverLimits/wallTimeSec").asInt(), "same time limit");
+        assertEquals(pinned.evidence().snapshotHash(), tuned.evidence().snapshotHash(), "same synthetic facts");
+        assertEquals(pinned.input().path("snapshotHash"), tuned.input().path("snapshotHash"));
+        assertNotEquals(pinned.evidence().inputHash(), tuned.evidence().inputHash());
+        assertEquals(com.healthcheckassistant.v2.scheduling.contract.SchedulerContractHashes.inputHash(tuned.input()),
+                tuned.evidence().inputHash());
+        assertEquals(tuned.evidence().inputHash(), tuned.input().path("inputHash").asText());
+        var withoutRun = pinned.input().deepCopy();
+        var tunedWithoutRun = tuned.input().deepCopy();
+        for (var node : java.util.List.of(withoutRun, tunedWithoutRun)) {
+            ((com.fasterxml.jackson.databind.node.ObjectNode) node).remove("inputHash");
+            ((com.fasterxml.jackson.databind.node.ObjectNode) node.path("payload")).remove("run");
+        }
+        assertEquals(withoutRun, tunedWithoutRun, "visits, tasks, capacity and constraints are untouched");
+        assertEquals(pinned.due(), tuned.due(), "same due times");
+        assertThrows(IllegalArgumentException.class, () -> new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.SCALE_100, 0));
+        assertThrows(IllegalArgumentException.class, () -> new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.SCALE_100,
+                DemoScenarioCatalog.MAX_SOLVER_WORKERS + 1));
+    }
+
+    @Test
     void stationsAreSharedWithCapacitySmallerThanTheirDemand() {
         var fixture = new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.SCALE_100);
         var payload = fixture.initial.input().path("payload");

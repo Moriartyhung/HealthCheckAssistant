@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.security;
 
+import org.springframework.beans.factory.ObjectProvider;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.healthcheckassistant.v2.common.V2ErrorResponse;
 import jakarta.servlet.FilterChain;
@@ -49,7 +51,7 @@ public class V2ReadonlyVerificationSecurityConfiguration {
         return new ProviderManager(provider);
     }
     @Bean SecurityFilterChain v2ReadonlyChain(HttpSecurity http,AuthenticationManager manager,
-            V2LocalIdentitySource.Identity identity,ObjectMapper json,SyntheticDemoLogin login) throws Exception {
+            V2LocalIdentitySource.Identity identity,ObjectMapper json,ObjectProvider<SyntheticDemoLogin> login) throws Exception {
         http.securityMatcher("/api/v2/**")
                 .authenticationManager(manager)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -74,7 +76,8 @@ public class V2ReadonlyVerificationSecurityConfiguration {
                 chain.doFilter(req,res);
             }
         },BasicAuthenticationFilter.class);
-        http.addFilterBefore(login.bearerFilter(), BasicAuthenticationFilter.class);
+        // The one-click controller is absent from @WebMvcTest slices; without it no token exists, so no filter.
+        login.ifAvailable(bearer -> http.addFilterBefore(bearer.bearerFilter(), BasicAuthenticationFilter.class));
         return http.build();
     }
     @Bean static BeanPostProcessor v2OnlyServletRegistration() {
