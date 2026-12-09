@@ -105,3 +105,9 @@ it('keeps a verified plan that loses to the baseline visible but not applicable'
   expect(validationText('PASSED')).toBe('Java 驗算：通過')
   expect(validationText('NOT_RUN')).toContain('未執行')
 })
+
+it('shows solver runtime with one decimal', async () => {
+  const {runtimeText} = await import('./InitialComparisonPanel')
+  expect(runtimeText({solverRuntimeSec: '90.1755012', elapsedMs: 91_000})).toBe('90.2')
+  expect(runtimeText({solverRuntimeSec: null, elapsedMs: 2_150})).toBe('2.1')
+})

@@ -74,3 +74,11 @@ fun diagnostics(state: PatientIntegratedState): List<String> {
     if (state.link != Link.LIVE) lines += "連線 ${state.link} · 連續失敗 ${state.failures} 次"
     return lines
 }
+
+/** V2.2: pending exams in planned order (earliest start first); exams without a planned time keep their order last. */
+fun pendingInPlanOrder(exams: List<MobileExam>?): List<MobileExam> =
+    exams.orEmpty().filter { it.state != "COMPLETED" }.sortedWith(compareBy(nullsLast()) { it.startSec })
+
+/** V2.2: completed exams in the order they were finished. */
+fun completedInOrder(exams: List<MobileExam>?): List<MobileExam> =
+    exams.orEmpty().filter { it.state == "COMPLETED" }.sortedWith(compareBy(nullsLast()) { it.completedSec })

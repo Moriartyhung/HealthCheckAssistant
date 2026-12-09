@@ -207,8 +207,8 @@ private fun LazyListScope.visitItems(view: MobilePatient, state: PatientIntegrat
             }
         }
     }
-    val pending = view.exams.orEmpty().filter { it.state != "COMPLETED" }
-    val completed = view.exams.orEmpty().filter { it.state == "COMPLETED" }
+    val pending = pendingInPlanOrder(view.exams)
+    val completed = completedInOrder(view.exams)
     item { Text("待完成項目（${pending.size}）", fontWeight = FontWeight.Bold) }
     items(pending, key = { it.taskId ?: "" }) { exam ->
         Text("○ ${exam.examName}" + if (status.showSchedule && exam.stationName != null)

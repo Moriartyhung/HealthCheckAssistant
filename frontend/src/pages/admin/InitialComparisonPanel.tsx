@@ -266,9 +266,15 @@ function TraceDetails({view, rows}: {view: InitialComparison; rows: ComparisonRo
         <th scope="row">{row.label}</th><td>{row.solverStatus}{row.errorCode ? `（${row.errorCode}）` : ''}</td>
         <td>{row.objectiveValue ?? '—'}</td><td>{row.bestBound ?? '—'}</td>
         <td>{row.relativeGap === null ? '—' : `${(Number(row.relativeGap) * 100).toFixed(1)}%`}</td>
-        <td>{row.solverRuntimeSec ?? (row.elapsedMs / 1000).toFixed(1)}</td>
+        <td>{runtimeText(row)}</td>
         <td>{row.javaValidation}</td><td><code>{row.candidateVersion ?? '不可套用'}</code></td>
       </tr>)}</tbody>
     </table></div>
   </details>
+}
+
+/** 求解秒數取一位小數；後端未回報時以整體耗時代替。 */
+export function runtimeText(row: Pick<ComparisonRow, 'solverRuntimeSec' | 'elapsedMs'>): string {
+  const reported = row.solverRuntimeSec === null ? NaN : Number(row.solverRuntimeSec)
+  return (Number.isFinite(reported) ? reported : row.elapsedMs / 1000).toFixed(1)
 }
