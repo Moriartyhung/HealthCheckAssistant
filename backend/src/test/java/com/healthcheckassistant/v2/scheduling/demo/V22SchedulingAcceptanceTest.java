@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
@@ -77,11 +79,11 @@ class V22SchedulingAcceptanceTest {
                 var limits = SchedulerDemoConfiguration.INTEGRATED_LIMITS;
                 try (var worker = new SchedulerDemoWorker()) {
                     var service = new IntegratedDemoService(
-                            SchedulerDemoConfiguration.adapter("strategy.py", python, scripts, null, limits),
-                            new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter("dynamic_analysis.py", python,
+                            SchedulerDemoConfiguration.adapter(SchedulerTestEngine.strategy(), python, scripts, null, limits),
+                            new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter(SchedulerTestEngine.dynamicAnalysis(), python,
                                     scripts, null, limits)), worker, cohort, new InMemoryPlanStore(),
                             SchedulerDemoConfiguration.adapter("baseline_dispatch.py", python, scripts, null, limits),
-                            SchedulerDemoConfiguration.adapter("analytics_warm_start.py", python, scripts, null, limits),
+                            SchedulerDemoConfiguration.adapter(SchedulerTestEngine.warmStart(), python, scripts, null, limits),
                             SchedulerDemoConfiguration.DEFAULT_INITIAL_WORKERS);
                     var probe = new Probe(service);
                     long started = System.nanoTime();

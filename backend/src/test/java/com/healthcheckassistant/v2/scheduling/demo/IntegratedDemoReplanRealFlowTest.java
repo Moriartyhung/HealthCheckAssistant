@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
@@ -65,8 +67,8 @@ class IntegratedDemoReplanRealFlowTest {
             String python = System.getProperty("scheduler.dynamic.python");
             String scripts = Path.of("../scheduler-offline").toAbsolutePath().normalize().toString();
             return new IntegratedDemoService(
-                    SchedulerDemoConfiguration.adapter("strategy.py", python, scripts, null, SchedulerDemoConfiguration.INTEGRATED_LIMITS),
-                    new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter("dynamic_analysis.py", python, scripts, null,
+                    SchedulerDemoConfiguration.adapter(SchedulerTestEngine.strategy(), python, scripts, null, SchedulerDemoConfiguration.INTEGRATED_LIMITS),
+                    new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter(SchedulerTestEngine.dynamicAnalysis(), python, scripts, null,
                             SchedulerDemoConfiguration.INTEGRATED_LIMITS)), worker, IntegratedDemoFixture.Cohort.COHORT_10);
         }
     }

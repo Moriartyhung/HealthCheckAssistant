@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.contract;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -320,7 +322,7 @@ class DynamicReplanIntegrationTest {
 
     private static SolverAdapter adapter() {
         return PythonSubprocessSolverAdapter.isolatedScript(
-                PYTHON, DIRECTORY, Path.of("dynamic_replan.py"), null,
+                PYTHON, DIRECTORY, Path.of(SchedulerTestEngine.dynamicReplan()), null,
                 new PythonSubprocessSolverAdapter.Limits(512_000, 512_000, 32_000));
     }
 

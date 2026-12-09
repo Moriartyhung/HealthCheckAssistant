@@ -164,6 +164,7 @@ function StrategyCards({rows, markers, selected, applied, baseline, disabled, on
     <p className="hint">{solverResultText(row)}</p>
     <p className="hint">{validationText(row.javaValidation)}</p>
     {row.warmStart && !row.isBaseline && <p className="hint">以規則式基準作為求解起點</p>}
+    {row.engine && !row.isBaseline && <p className="hint">排程引擎：{row.engine}</p>}
     {!disabled && <button type="button" className="select-strategy" disabled={!row.selectable} aria-pressed={row.strategy === selected}
       onClick={() => onSelect(row.strategy)}>{row.strategy === selected ? '已選擇' : '選擇此方案'}</button>}
   </article>)}</div>

@@ -90,6 +90,13 @@ it('carries the backend warm-start flag and defaults it to false', () => {
   expect(rows.map(row => row.warmStart)).toEqual([true, false])
 })
 
+it('carries the V2.3 engine label and keeps it null when the backend does not send one', () => {
+  const engined = candidate('MIN_MAKESPAN', 'C1', metrics({makespanSec: 4410}))
+  const rows = buildRows([{...engined, result: {...engined.result, engine: 'V2.3'}},
+    candidate('MIN_MAX_WAITING_TIME', 'C2', metrics({makespanSec: 4500}))])
+  expect(rows.map(row => row.engine)).toEqual(['V2.3', null])
+})
+
 it('describes the strategy objective against the baseline without inventing ratios', () => {
   const base = {objectiveMetric: 'totalTardinessSec', baselineObjectiveValue: 1470, objectiveScore: 0, objectiveImprovementPercent: 100}
   expect(objectiveText(base)).toBe('總逾時時間：基準 24.5 分鐘 → 此方案 0.0 分鐘（改善 100.0%）')

@@ -87,6 +87,8 @@ export interface ComparisonResult {
   objectiveScore?: number | null
   /** 相對基準的目標改善率（%）；基準為 0 時為 null。 */
   objectiveImprovementPercent?: number | null
+  /** V2.3：產生此方案的排程引擎（"V2.2" 或 "V2.3"）；基準列為 null。 */
+  engine?: string | null
 }
 
 export interface ComparisonCandidate {
@@ -207,6 +209,7 @@ function readCandidate(value: unknown): ComparisonCandidate {
     || typeof result.optimalityProven !== 'boolean'
     || !(result.makespanSavedSec === null || finite(result.makespanSavedSec))
     || !(result.warmStart === undefined || typeof result.warmStart === 'boolean')
+    || !(result.engine === undefined || nullableText(result.engine))
     || !(result.objectiveMetric === undefined || nullableText(result.objectiveMetric))
     || !optionalCount(result.baselineObjectiveValue) || !optionalCount(result.objectiveScore)
     || !(result.objectiveImprovementPercent === undefined || result.objectiveImprovementPercent === null

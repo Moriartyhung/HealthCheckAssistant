@@ -12,6 +12,7 @@ import {Button} from '../../components/ui/button'
 import {Card, CardContent} from '../../components/ui/card'
 import {SchedulerTimeline} from './SchedulerTimeline'
 import {SchedulerAnalyticsPanel} from './SchedulerAnalyticsPanel'
+import {V23ResearchPanel} from './V23ResearchPanel'
 import {V2SchedulerDynamicDemo} from './V2SchedulerDynamicDemo'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../../components/ui/table'
 import './v2Readonly.css'
@@ -233,6 +234,7 @@ function SchedulerWorkspace({api, disconnect, expire}: {api: Api; disconnect: ()
     </Card>
     {scenario && job && <SchedulerJobResult job={job} scenario={scenario}/>}
     <SchedulerAnalyticsPanel api={api.analytics} expire={expire}/>
+    <V23ResearchPanel/>
     {catalog && <V2SchedulerDynamicDemo api={api.dynamic} strategies={catalog.strategies} expire={expire}/>}
   </>
 }

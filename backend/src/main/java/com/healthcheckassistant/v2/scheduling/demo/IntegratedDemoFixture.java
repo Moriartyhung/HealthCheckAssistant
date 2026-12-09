@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicReplanFlow;
 import com.healthcheckassistant.v2.scheduling.contract.SchedulerContractHashes;
+import com.healthcheckassistant.v2.scheduling.persistence.PlanStore;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -93,6 +94,7 @@ final class IntegratedDemoFixture {
     final String sessionId;
     final OffsetDateTime epoch;
     final int horizon;
+    final int replanWorkers;
     final List<Visit> visits;
     private final Map<String, Visit> byId = new LinkedHashMap<>();
     private final Map<String, Visit> byPatient = new LinkedHashMap<>();
@@ -109,7 +111,13 @@ final class IntegratedDemoFixture {
 
     /** {@code initialWorkers} is the CP-SAT worker count of the initial comparison; replans keep one worker. */
     IntegratedDemoFixture(Cohort size, int initialWorkers) {
+        this(size, initialWorkers, 1);
+    }
+
+    /** V2.3: {@code replanWorkers} CP-SAT workers per dynamic replan (1 for the V2.2 engine). */
+    IntegratedDemoFixture(Cohort size, int initialWorkers, int replanWorkers) {
         this.size = size;
+        this.replanWorkers = replanWorkers;
         this.cohort = size.multiVisit();
         initial = DemoScenarioCatalog.load(size.fixture, "三角色整合展示", "合成健檢場次",
                 DemoScenarioCatalog.Limits.INTEGRATED).withSolverWorkers(initialWorkers);
@@ -217,6 +225,11 @@ final class IntegratedDemoFixture {
         return completed.values().stream().mapToInt(Completion::completedSec).max().orElseThrow();
     }
 
+    /** V2.3: the replan time also follows the latest start of work in progress (a start is an observation). */
+    static int replanAt(Map<String, Completion> completed, List<PlanStore.Start> started) {
+        return Math.max(replanAt(completed), started.stream().mapToInt(PlanStore.Start::startedSec).max().orElse(0));
+    }
+
     /**
      * V2.1 F1: the earliest simulated time {@code taskId}'s start (or end) may be recorded at so the fixture's hard
      * precedence rules (minimum lag from a completed predecessor) still hold on the recorded history. The fixture rules
@@ -245,7 +258,20 @@ final class IntegratedDemoFixture {
 
     byte[] prepare(String baselineRun, String baselineVersion, String run, long revision,
                    List<Slot> baselineSlots, Map<String, Completion> completed, Completion last) {
-        int at = replanAt(completed);
+        return prepare(baselineRun, baselineVersion, run, revision, baselineSlots, completed, last, List.of());
+    }
+
+    /**
+     * V2.3: {@code started} work in progress enters the replan as IN_PROGRESS tasks with an ACTUAL fixed occupancy
+     * from the recorded start to the expected end (start + planned duration, after the replan time), exactly the
+     * dynamic contract's in-progress shape (scenario S02); V2.2 passes none.
+     */
+    byte[] prepare(String baselineRun, String baselineVersion, String run, long revision,
+                   List<Slot> baselineSlots, Map<String, Completion> completed, Completion last,
+                   List<PlanStore.Start> started) {
+        int at = replanAt(completed, started);
+        var open = new LinkedHashMap<String, PlanStore.Start>();
+        started.forEach(start -> open.put(start.taskId(), start));
         var time = JSON.createObjectNode().put("epochAt", timestamp(0))
                 .put("timezoneRegion", "Asia/Taipei").put("horizonSec", horizon);
         var envelope = JSON.createObjectNode().put("contractVersion", DynamicReplanFlow.VERSION)
@@ -273,7 +299,8 @@ final class IntegratedDemoFixture {
             // A declined optional exam stays visible to the dynamic contract as an unselected, never-started
             // occurrence: NOT_SELECTED tasks get no candidate, baseline slot or execution history.
             var target = tasks.addObject()
-                    .put("status", chosen && completed.containsKey(id) ? "COMPLETED" : "PENDING")
+                    .put("status", chosen && completed.containsKey(id) ? "COMPLETED"
+                            : chosen && open.containsKey(id) ? "IN_PROGRESS" : "PENDING")
                     .put("occurrenceNo", task.path("occurrenceNo").asInt())
                     .put("earliestSec", task.path("earliestStartSec").asInt())
                     .put("selectionDecision", chosen ? "SELECTED" : "NOT_SELECTED");
@@ -306,7 +333,16 @@ final class IntegratedDemoFixture {
                     .put("actualEndSec", completion.completedSec()).put("offeringId", slot.offeringId())
                     .putNull("expectedEndSec").putNull("reason");
         }
-        facts.putArray("fixedOccupancies");
+        var occupancies = facts.putArray("fixedOccupancies");
+        for (var start : open.values()) {
+            var slot = start.slot();
+            int expected = Math.min(horizon, Math.max(start.startedSec() + slot.endSec() - slot.startSec(), at + 1));
+            history.addObject().put("taskId", slot.taskId()).put("attemptId", "SYN-ATT-" + slot.taskId())
+                    .put("observedAtSec", at).put("actualStartSec", start.startedSec()).putNull("actualEndSec")
+                    .put("expectedEndSec", expected).put("offeringId", slot.offeringId()).putNull("reason");
+            occupancies.addObject().put("taskId", slot.taskId()).put("offeringId", slot.offeringId())
+                    .put("startSec", start.startedSec()).put("endSec", expected).put("lockKind", "ACTUAL");
+        }
         facts.putArray("locks");
         var offers = facts.putArray("offerings");
         for (var offer : payload.path("offerings")) {
@@ -338,7 +374,7 @@ final class IntegratedDemoFixture {
 
         var execution = draft.putObject("run").put("runId", run).put("parentRunId", baselineRun);
         execution.putArray("capabilities").add("DYNAMIC_REPLAN");
-        execution.putObject("solverLimits").put("wallTimeSec", size.replanWallSec).put("numWorkers", 1)
+        execution.putObject("solverLimits").put("wallTimeSec", size.replanWallSec).put("numWorkers", replanWorkers)
                 .put("randomSeed", 7);
         draft.putObject("objectivePolicy").put("acceptFeasible", cohort).putObject("visitDueSec");
         draft.putArray("effectiveOfferWindows");

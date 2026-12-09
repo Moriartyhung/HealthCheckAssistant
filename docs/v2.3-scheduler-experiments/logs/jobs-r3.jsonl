@@ -1,0 +1,11 @@
+{"fixture": "integrated-scale-010.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 5, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-010.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 30, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-030.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 5, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-030.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 30, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-050.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 5, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-050.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 30, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 5, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 30, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1, "tag": "r3"}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 90, "workers": 2, "seed": 2, "tag": "r3"}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 90, "workers": 2, "seed": 3, "tag": "r3"}

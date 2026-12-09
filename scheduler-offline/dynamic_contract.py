@@ -19,6 +19,8 @@ MAX_TASKS = 800
 MAX_OFFERINGS = 500
 MAX_CANDIDATES = 2_000
 MAX_WALL_TIME_SEC = 30
+# V2.2 runs one CP-SAT worker; the V2.3 replan (dynamic_replan_v23.py) raises this for its own calls only.
+MAX_WORKERS = 1
 REVISIONS = "baseline session ruleset calendar demands executions observations locks travel policy scope"
 ENVELOPE = "contractVersion hashProfile correlationId snapshotId snapshotHash inputHash payload"
 ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
@@ -516,7 +518,7 @@ def read_problem(request):
     limits = run["solverLimits"]
     shape(limits, "wallTimeSec numWorkers randomSeed")
     integer(limits["wallTimeSec"], 1, MAX_WALL_TIME_SEC)
-    integer(limits["numWorkers"], 1, 1)
+    integer(limits["numWorkers"], 1, MAX_WORKERS)
     integer(limits["randomSeed"], 0, 2**31 - 1)
     check(type(payload["strategy"]) is str and payload["strategy"] in STRATEGIES, "UNSUPPORTED_CAPABILITY")
     policy = payload["objectivePolicy"]

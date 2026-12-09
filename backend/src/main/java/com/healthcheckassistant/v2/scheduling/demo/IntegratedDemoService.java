@@ -107,6 +107,15 @@ final class IntegratedDemoService {
 
     private final IntegratedDemoFixture fixture;
     private final SolverAdapter initialSolver;
+    /** V2.3: the engine also decides the replan protocol (V2.2 keeps its original one unchanged). */
+    private final SchedulerEngine engine;
+    /**
+     * V2.3 trigger: a completion within this many seconds of its planned end keeps the applied plan (the right shift
+     * of the plan absorbs it); a larger deviation replans. Chosen from the dynamic experiment (report §7).
+     */
+    static final int V23_REPLAN_THRESHOLD_SEC = 120;
+    /** V2.3: completions that kept the plan because they were on time (shown for traceability). */
+    private int replansSkipped;
     private final InitialPlanComparison initialComparison;
     private final DynamicRouteAnalysis analysis;
     private final SchedulerDemoWorker worker;
@@ -192,9 +201,20 @@ final class IntegratedDemoService {
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
                           IntegratedDemoFixture.Cohort size, PlanStore store, SolverAdapter dispatch,
                           SolverAdapter warmStart, int initialWorkers) {
-        this.fixture = new IntegratedDemoFixture(size, initialWorkers);
+        this(initialSolver, analysis, worker, size, store, dispatch, warmStart, initialWorkers, SchedulerEngine.V22, 1);
+    }
+
+    /**
+     * V2.3: {@code engine} names the scheduler behind {@code initialSolver}, {@code analysis} and {@code warmStart}
+     * (reported with every comparison row) and {@code replanWorkers} is the CP-SAT worker count of a dynamic replan.
+     */
+    IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
+                          IntegratedDemoFixture.Cohort size, PlanStore store, SolverAdapter dispatch,
+                          SolverAdapter warmStart, int initialWorkers, SchedulerEngine engine, int replanWorkers) {
+        this.fixture = new IntegratedDemoFixture(size, initialWorkers, replanWorkers);
+        this.engine = engine;
         this.initialSolver = initialSolver;
-        this.initialComparison = new InitialPlanComparison(dispatch, initialSolver, warmStart);
+        this.initialComparison = new InitialPlanComparison(dispatch, initialSolver, warmStart, engine.label);
         this.analysis = analysis;
         this.worker = worker;
         this.store = store;
@@ -648,6 +668,14 @@ final class IntegratedDemoService {
         observationRevision++;
         if (completions.size() == fixture.selectedCount) {
             status = Status.COMPLETE;
+        } else if (engine == SchedulerEngine.V23) {
+            // V2.3: services in progress are sent to the replan as fixed occupancies, so a replan never waits for
+            // them; and a completion close to its planned end keeps the plan instead of rerouting everyone.
+            if (Math.abs(completedAt - slot.endSec()) < V23_REPLAN_THRESHOLD_SEC) {
+                replansSkipped++;
+            } else {
+                queueReplan();
+            }
         } else if (!store.load(scope).inProgress().isEmpty()) {
             replanWaiting = true;
         } else {
@@ -677,6 +705,12 @@ final class IntegratedDemoService {
 
     /** True while a completion is waiting for in-progress work before its replan can start. */
     synchronized boolean replanWaiting() { return replanWaiting; }
+
+    /** V2.3: on-time completions that kept the applied plan instead of replanning. */
+    synchronized int replansSkipped() { return replansSkipped; }
+
+    /** V2.3: the scheduler engine of this service. */
+    SchedulerEngine engine() { return engine; }
 
     /** P2. Only the visit's next planned task, only while guidance is active; replays are left to the store. */
     synchronized PlanStore.Result apiStart(PlanStore.Start start, long expectedRevision) {
@@ -783,7 +817,7 @@ final class IntegratedDemoService {
                                 java.util.concurrent.CompletableFuture<ReplanRun> done, long id) {
         var run = new ReplanRun(null, "SOLVER_ERROR");
         try {
-            run = computeReplan(baseline, completed, observation, id);
+            run = computeReplan(baseline, completed, List.of(), observation, id);
         } finally {
             synchronized (this) {
                 if (activeReplan(baseline, observation)) {
@@ -855,10 +889,11 @@ final class IntegratedDemoService {
         apiCandidate = null;
         var baseline = applied;
         var completed = new LinkedHashMap<>(completions);
+        var started = engine == SchedulerEngine.V23 ? List.copyOf(store.load(scope).inProgress()) : List.<PlanStore.Start>of();
         long revision = observationRevision;
         long id = jobSeq + 1;
         try {
-            worker.start(() -> solveReplan(baseline, completed, revision, id));
+            worker.start(() -> solveReplan(baseline, completed, started, revision, id));
             beginJob(JobKind.REPLAN);
             status = Status.REPLANNING;
             errorCode = null;
@@ -869,10 +904,11 @@ final class IntegratedDemoService {
     }
 
     /** The automatic replan after a completion: solve, verify and activate. */
-    private void solveReplan(Plan baseline, Map<String, Completion> completed, long revision, long id) {
+    private void solveReplan(Plan baseline, Map<String, Completion> completed, List<PlanStore.Start> started,
+                             long revision, long id) {
         var run = new ReplanRun(null, "SOLVER_ERROR");
         try {
-            run = computeReplan(baseline, completed, revision, id);
+            run = computeReplan(baseline, completed, started, revision, id);
         } finally {
             synchronized (this) {
                 Plan next = run.next();
@@ -908,15 +944,16 @@ final class IntegratedDemoService {
     private record ReplanRun(Plan next, String failure) {}
 
     /** Solve and Java-verify a replan from {@code baseline} and the completions; activates nothing. */
-    private ReplanRun computeReplan(Plan baseline, Map<String, Completion> completed, long revision, long id) {
+    private ReplanRun computeReplan(Plan baseline, Map<String, Completion> completed, List<PlanStore.Start> started,
+                                    long revision, long id) {
         Plan next = null;
         String failure = "SOLVER_ERROR";
         try {
             var last = completed.values().stream().reduce((first, second) -> second).orElseThrow();
             String runId = version();
             byte[] draft = fixture.prepare(baseline.runId(), baseline.version(), runId, revision, baseline.slots(),
-                    completed, last);
-            var pinned = fixture.evidence(draft, IntegratedDemoFixture.replanAt(completed));
+                    completed, last, started);
+            var pinned = fixture.evidence(draft, IntegratedDemoFixture.replanAt(completed, started));
             phase(id, Phase.SOLVING, null);
             var run = analysis.solve(draft, () -> evidence(baseline, revision, pinned), replanBudget());
             failure = run.outcome();
@@ -926,11 +963,16 @@ final class IntegratedDemoService {
                 failure = report.outcome();
                 if ("CANDIDATE_READY".equals(report.outcome())) {
                     var slots = new ArrayList<Slot>();
+                    var running = new java.util.HashSet<String>();
+                    started.forEach(open -> running.add(open.taskId()));
                     for (var slot : baseline.slots()) {
-                        if (completed.containsKey(slot.taskId())) slots.add(slot);
+                        // completed work and (V2.3) work in progress keep the slot they were started from
+                        if (completed.containsKey(slot.taskId()) || running.contains(slot.taskId())) slots.add(slot);
                     }
-                    report.comparison().candidate().byVisit().forEach(group -> group.assignments().forEach(row ->
-                            slots.add(new Slot(row.taskId(), row.offeringId(), row.startSec(), row.endSec()))));
+                    report.comparison().candidate().byVisit().forEach(group -> group.assignments().forEach(row -> {
+                        if (!running.contains(row.taskId()))
+                            slots.add(new Slot(row.taskId(), row.offeringId(), row.startSec(), row.endSec()));
+                    }));
                     next = new Plan(runId, report.comparison().versions().candidateRevision(), slots, run.solverStatus());
                 }
             }

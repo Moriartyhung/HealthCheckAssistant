@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -84,8 +86,8 @@ class IntegratedCohortScaleTest {
     }
 
     private void run(IntegratedDemoFixture.Cohort size, int completions, boolean failures) throws Exception {
-        var initial = new Recorder(adapter("strategy.py"), null);
-        var dynamic = new Recorder(adapter("dynamic_analysis.py"), "replan-input-" + size.visits);
+        var initial = new Recorder(adapter(SchedulerTestEngine.strategy()), null);
+        var dynamic = new Recorder(adapter(SchedulerTestEngine.dynamicAnalysis()), "replan-input-" + size.visits);
         var fixture = new IntegratedDemoFixture(size);
         try (var worker = new SchedulerDemoWorker()) {
             var demo = new IntegratedDemoService(initial, new DynamicRouteAnalysis(dynamic), worker, size);

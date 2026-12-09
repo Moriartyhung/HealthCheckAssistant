@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.healthcheckassistant.v2.common.V2ApiException;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
@@ -178,7 +180,7 @@ class IntegratedDemoRestartTest {
         String station;
         List<IntegratedDemoService.Assignment> remaining;
         try (var worker = new SchedulerDemoWorker()) {
-            var demo = new IntegratedDemoService(adapter("strategy.py"), new DynamicRouteAnalysis(adapter("dynamic_analysis.py")),
+            var demo = new IntegratedDemoService(adapter(SchedulerTestEngine.strategy()), new DynamicRouteAnalysis(adapter(SchedulerTestEngine.dynamicAnalysis())),
                     worker, IntegratedDemoFixture.Cohort.SINGLE, store);
             demo.initial();
             var candidate = await(demo, view -> !"INITIAL_RUNNING".equals(view.status()));

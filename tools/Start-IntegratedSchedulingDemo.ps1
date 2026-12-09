@@ -40,6 +40,12 @@ param(
     # V2.2：管理端初排比較的 CP-SAT worker 數（預設 4）。電腦核心較少或同機執行模擬器很慢時可改為 2。
     [ValidateRange(1, 8)]
     [int]$InitialWorkers = 4,
+    # V2.3：排程引擎。V23（預設）＝V2.3 排程核心；V22＝保留的 V2.2 求解器（比較基準）。
+    [ValidateSet('V23', 'V22')]
+    [string]$Engine = 'V23',
+    # V2.3：動態重排的 CP-SAT worker 數（V22 引擎固定 1）。
+    [ValidateRange(1, 8)]
+    [int]$ReplanWorkers = 2,
     # 同時啟動 Web（Vite 開發伺服器）。
     [switch]$WithWeb,
     # 舊版行為：後端在目前視窗前景執行（Ctrl+C 停止）。不能與 -WithWeb 一起使用。
@@ -259,6 +265,8 @@ $overrides = [ordered]@{
     V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT = $SinglePatient.IsPresent.ToString().ToLowerInvariant()
     V2_SCHEDULER_INTEGRATED_COHORT = $Cohort.ToString([Globalization.CultureInfo]::InvariantCulture)
     V2_SCHEDULER_INITIAL_WORKERS = $InitialWorkers.ToString([Globalization.CultureInfo]::InvariantCulture)
+    V2_SCHEDULER_ENGINE = $Engine
+    V2_SCHEDULER_REPLAN_WORKERS = $ReplanWorkers.ToString([Globalization.CultureInfo]::InvariantCulture)
     V2_SCHEDULER_DEMO_PYTHON = $pythonExecutable
     V2_SCHEDULER_DEMO_SCRIPT_DIR = (Join-Path $root 'scheduler-offline')
     V2_SCHEDULER_DEMO_PYTHONPATH = $null
@@ -363,6 +371,7 @@ if ($WithWeb) {
 Write-Host ''
 Write-Host '================ 本機合成展示 ================' -ForegroundColor Yellow
 Write-Host "場次規模：$Cohort 人（合成資料，非真實病人；不連 Oracle）"
+Write-Host "排程引擎：$Engine（V23＝V2.3 排程核心；V22＝V2.2 比較基準）"
 Write-Host "初排比較：規則式基準＋四種 CP-SAT 策略（基準作為起始解，$InitialWorkers 個 worker）"
 if ($WithWeb) {
     Write-Host '管理員 Web：  http://127.0.0.1:5173/admin'

@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,11 +35,11 @@ class V22InitialComparisonTest {
         try (var worker = new SchedulerDemoWorker()) {
             var store = new InMemoryPlanStore();
             var service = new IntegratedDemoService(
-                    SchedulerDemoConfiguration.adapter("strategy.py", python, scripts, null, limits),
-                    new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter("dynamic_analysis.py", python, scripts,
+                    SchedulerDemoConfiguration.adapter(SchedulerTestEngine.strategy(), python, scripts, null, limits),
+                    new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter(SchedulerTestEngine.dynamicAnalysis(), python, scripts,
                             null, limits)), worker, size, store,
                     SchedulerDemoConfiguration.adapter("baseline_dispatch.py", python, scripts, null, limits),
-                    SchedulerDemoConfiguration.adapter("analytics_warm_start.py", python, scripts, null, limits),
+                    SchedulerDemoConfiguration.adapter(SchedulerTestEngine.warmStart(), python, scripts, null, limits),
                     SchedulerDemoConfiguration.DEFAULT_INITIAL_WORKERS);
             var submitted = service.compareInitial();
             assertThat(submitted.progress().phase()).isEqualTo("SUBMITTED");
