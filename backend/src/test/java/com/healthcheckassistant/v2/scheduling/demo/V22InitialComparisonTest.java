@@ -70,9 +70,15 @@ class V22InitialComparisonTest {
                 assertThat(measured.warmStart()).as(measured.strategy()).isTrue();
                 assertThat(measured.status()).as(measured.strategy()).isIn("FEASIBLE", "OPTIMAL");
                 assertThat(measured.javaValidation()).as(measured.strategy()).isEqualTo("PASSED");
-                assertThat(row.candidateVersion()).as(measured.strategy()).isNotBlank();
-                assertThat(measured.metrics().score(measured.strategy())).as(measured.strategy())
-                        .isLessThanOrEqualTo(baseline.result().metrics().score(measured.strategy()));
+                assertThat(measured.baselineObjectiveValue()).isEqualTo(baseline.result().metrics().score(measured.strategy()));
+                assertThat(measured.objectiveScore()).isEqualTo(measured.metrics().score(measured.strategy()));
+                // The safeguard decides availability: offered plans never lose to the baseline on their objective.
+                if (measured.objectiveScore() > measured.baselineObjectiveValue()) {
+                    assertThat(measured.errorCode()).isEqualTo(InitialPlanComparison.WORSE_THAN_BASELINE);
+                    assertThat(row.candidateVersion()).isNull();
+                } else {
+                    assertThat(row.candidateVersion()).as(measured.strategy()).isNotBlank();
+                }
                 assertThat(measured.inputHash()).isEqualTo(baseline.result().inputHash());
             }
             var optimized = result.candidates().stream().skip(1).filter(row -> row.candidateVersion() != null)

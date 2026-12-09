@@ -45,3 +45,12 @@
 .apply-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
   padding-top: .75rem; border-top: 1px solid #e3ece6; }
 .applied-note { margin: 0; font-weight: 650; }
+
+.objective-line { margin: .25rem 0; font-weight: 650; }
+.trace-details { border-top: 1px solid #e3ece6; padding-top: .75rem; }
+.trace-details summary { cursor: pointer; font-weight: 650; }
+.trace-hashes { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .75rem; margin: .5rem 0; }
+.trace-hashes dd { margin: 0; overflow-wrap: anywhere; }
+.trace-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.trace-table th, .trace-table td { padding: .35rem .5rem; border-bottom: 1px solid #e3ece6; text-align: left; vertical-align: top; }
+.trace-table code { overflow-wrap: anywhere; }

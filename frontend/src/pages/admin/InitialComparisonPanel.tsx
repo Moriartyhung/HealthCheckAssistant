@@ -9,8 +9,8 @@ import {Button} from '../../components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '../../components/ui/card'
 import {phaseText} from '../integrated/SchedulingProgress'
 import {
-  barPercentages, baselineRow, buildRows, describeDelta, formatMinutes, markersByStrategy, relativeGain,
-  solverResultText, STRATEGY_LABELS, STRATEGY_PURPOSE, type ComparisonRow, type Marker,
+  barPercentages, baselineRow, buildRows, describeDelta, formatMinutes, markersByStrategy, objectiveText, relativeGain,
+  solverResultText, STRATEGY_LABELS, STRATEGY_PURPOSE, validationText, type ComparisonRow, type Marker,
 } from './initialComparisonModel'
 import './initialComparison.css'
 
@@ -97,6 +97,7 @@ export function InitialComparisonPanel({client, appliedVersion, onApplied}: {
         <ComparisonCharts rows={rows} baseline={baseline} chosen={chosen}/>
         <ComparisonTable rows={rows} markers={markers} selected={chosen?.strategy ?? null} disabled={locked}
           onSelect={setSelected} baselineMetrics={baseline?.metrics ?? null}/>
+        <TraceDetails view={view} rows={rows}/>
         {!locked && <div className="apply-bar">
           <p className="hint">{chosen
             ? `目前選擇：${chosen.label}${chosen.selectable ? '' : '（不可套用）'}`
@@ -159,7 +160,9 @@ function StrategyCards({rows, markers, selected, applied, baseline, disabled, on
       <dt>逾時受檢者</dt><dd>{row.metrics.tardyVisits} 人</dd>
     </dl> : null}
     {row.metrics && <TradeOff baseline={baseline} row={row}/>}
+    {!row.isBaseline && objectiveText(row) && <p className="objective-line">{objectiveText(row)}</p>}
     <p className="hint">{solverResultText(row)}</p>
+    <p className="hint">{validationText(row.javaValidation)}</p>
     {row.warmStart && !row.isBaseline && <p className="hint">以規則式基準作為求解起點</p>}
     {!disabled && <button type="button" className="select-strategy" disabled={!row.selectable} aria-pressed={row.strategy === selected}
       onClick={() => onSelect(row.strategy)}>{row.strategy === selected ? '已選擇' : '選擇此方案'}</button>}
@@ -244,4 +247,28 @@ function ComparisonTable({rows, markers, selected, disabled, onSelect, baselineM
       </tr>
     })}</tbody>
   </table></div>
+}
+
+/** 技術追溯資訊：讓管理端套用的方案可對應到進階分析的實驗資料（同一快照雜湊＝同一份場次資料）。 */
+function TraceDetails({view, rows}: {view: InitialComparison; rows: ComparisonRow[]}) {
+  return <details className="trace-details">
+    <summary>技術追溯資訊（求解狀態、最佳界限、Gap、雜湊）</summary>
+    <dl className="trace-hashes">
+      {view.snapshotHash && <><dt>場次資料快照雜湊</dt><dd><code>{view.snapshotHash}</code></dd></>}
+      {view.inputHash && <><dt>求解輸入雜湊</dt><dd><code>{view.inputHash}</code></dd></>}
+      {view.solverWorkers != null && <><dt>CP-SAT worker 數</dt><dd>{view.solverWorkers}</dd></>}
+    </dl>
+    <p className="hint">進階分析的實驗若顯示相同的快照雜湊，即與此處使用同一份合成場次資料；求解輸入雜湊會因時間上限與 worker 數不同而不同。</p>
+    <div className="table-scroll"><table className="trace-table" aria-label="各方案求解追溯資訊">
+      <thead><tr><th scope="col">方案</th><th scope="col">求解狀態</th><th scope="col">目標值</th><th scope="col">最佳界限</th>
+        <th scope="col">Gap</th><th scope="col">求解秒數</th><th scope="col">Java 驗算</th><th scope="col">方案版本</th></tr></thead>
+      <tbody>{rows.map(row => <tr key={row.strategy}>
+        <th scope="row">{row.label}</th><td>{row.solverStatus}{row.errorCode ? `（${row.errorCode}）` : ''}</td>
+        <td>{row.objectiveValue ?? '—'}</td><td>{row.bestBound ?? '—'}</td>
+        <td>{row.relativeGap === null ? '—' : `${(Number(row.relativeGap) * 100).toFixed(1)}%`}</td>
+        <td>{row.solverRuntimeSec ?? (row.elapsedMs / 1000).toFixed(1)}</td>
+        <td>{row.javaValidation}</td><td><code>{row.candidateVersion ?? '不可套用'}</code></td>
+      </tr>)}</tbody>
+    </table></div>
+  </details>
 }

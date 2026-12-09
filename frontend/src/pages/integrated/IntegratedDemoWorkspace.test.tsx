@@ -165,7 +165,7 @@ it('compares strategies, applies the chosen one, and shares it with staff and pa
   expect(within(schedule).getByText('目前選擇：最小化整批完成時間')).toBeTruthy()
   expect(within(schedule).getByRole('region', {name:'關鍵效益'}).textContent).toContain('節省 1.3 分鐘')
   expect(within(schedule).getByRole('group', {name:'排程時間軸比較'}).textContent).toContain('節省')
-  expect(within(schedule).getByRole('table').textContent).toContain('最小化總逾時時間')
+  expect(within(schedule).getByRole('table', {name: '各策略主要指標比較'}).textContent).toContain('最小化總逾時時間')
   await user.click(apply)
   await within(schedule).findByText('目前已套用：最小化整批完成時間', {}, {timeout:4_000})
   expect(commands.filter(item => item.url.endsWith('/integrated/apply'))).toHaveLength(1)

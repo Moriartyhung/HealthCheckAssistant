@@ -2,7 +2,13 @@
 
 更新：2026-12-01（Asia/Taipei）
 
-## 目前進度：V2.2 三端產品整合（2026-12-08，本機分支，尚未合併）
+## 目前進度：V2.2 最終整合與驗收（2026-12-09，PR #21，尚未合併）
+
+- 期末展示候選版本：管理端初排比較使用基準起始解＋4 個 CP-SAT worker，新增一般派工保底機制（目標劣於基準的方案不提供套用）、目標改善率與 Java 驗算顯示、技術追溯資訊（快照雜湊、最佳界限、Gap）。啟動器新增 `-InitialWorkers`。
+- 排程驗收（產品實際路徑，雲端 2 vCPU）：10／30／50 人與 100 人三次，四種策略每次都不差於基準、全部通過 Java 驗算；求解期間三端讀取 ≤ 10 ms。Windows 驗收、Android 與三端實機待使用者執行。
+- 後端 1,490 項 0 失敗；Web 366 項通過。 [最終驗收報告](docs/V2.2_FINAL_ACCEPTANCE_REPORT.md)｜[展示操作手冊](docs/V2.2_FINAL_DEMO_GUIDE.md)
+
+## 歷史進度：V2.2 三端產品整合（2026-12-08）
 
 - 分支 `feature/v2-2-product-integration`，基於 Codex 後端 `feature/v2-2-backend-integration`（`33f82e8`）。`v2.1-semester-demo` 標籤未修改。
 - Web 三端改用一鍵登入；移除 V1／V2 選擇、讀寫兩組帳密與 WS1／WS2 確認碼流程；一般介面改用產品用語。

@@ -7,7 +7,9 @@
 |---|---|
 | 啟動／停止整套系統 | 本頁 §2、§3 |
 | 完整安裝步驟、Android Studio、常見問題 | [`docs/v2/integration/LOCAL_END_TO_END_TEST_GUIDE.md`](docs/v2/integration/LOCAL_END_TO_END_TEST_GUIDE.md) |
-| 期末展示逐步流程與備案 | [`docs/v2/integration/V2_1_FINAL_DEMO_SCRIPT.md`](docs/v2/integration/V2_1_FINAL_DEMO_SCRIPT.md) |
+| **V2.2 期末展示操作手冊（啟動、帳號、展示順序、備案）** | [`docs/V2.2_FINAL_DEMO_GUIDE.md`](docs/V2.2_FINAL_DEMO_GUIDE.md) |
+| **V2.2 最終驗收報告（提交、測試、最佳化數據、尚存問題）** | [`docs/V2.2_FINAL_ACCEPTANCE_REPORT.md`](docs/V2.2_FINAL_ACCEPTANCE_REPORT.md) |
+| V2.1 期末展示逐步流程（歷史） | [`docs/v2/integration/V2_1_FINAL_DEMO_SCRIPT.md`](docs/v2/integration/V2_1_FINAL_DEMO_SCRIPT.md) |
 | V2.2 三端產品整合：做了什麼、測試結果、已知限制 | [`docs/V2.2_PRODUCT_INTEGRATION_REPORT.md`](docs/V2.2_PRODUCT_INTEGRATION_REPORT.md) |
 | V2.2 排程求解效益改善：原因、修改、前後數據 | [`docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md`](docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md) |
 | V2.2 後端交接（API 與一鍵登入） | [`docs/V2.2_BACKEND_HANDOFF.md`](docs/V2.2_BACKEND_HANDOFF.md) |
@@ -40,7 +42,8 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
 - `-OneClick`：三端都用一鍵登入，**不需要輸入任何帳號或密碼**。啟動器只在程序內產生臨時認證，服務停止後失效。
-- 10 人快速版：`-Cohort 10`。
+- 10 人快速版：`-Cohort 10`（另有 `-Cohort 30`、`-Cohort 50`）。
+- 初排比較預設用 4 個 CP-SAT worker；電腦較慢或同時開模擬器很卡時加 `-InitialWorkers 2`。
 - 看到 `[OK] 全部檢查通過。` 就完成，約 1–3 分鐘。
 
 | 入口 | 網址／位置 | 登入 |

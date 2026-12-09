@@ -62,8 +62,12 @@ final class IntegratedDemoService {
                         String solverStatus, String javaValidation, String outcome, String currentStrategy,
                         Integer completedStrategies, Integer totalStrategies) {}
     record InitialOption(String candidateVersion, InitialPlanComparison.Result result, List<Assignment> assignments) {}
-    record ComparisonView(String status, String errorCode, String inputHash, ProgressView progress,
-                          List<InitialOption> candidates) {}
+    /**
+     * {@code snapshotHash} identifies the synthetic facts; analytics experiments on the same fixture carry the same
+     * value, so their data can be traced to the plan applied here. {@code solverWorkers} is the CP-SAT worker count.
+     */
+    record ComparisonView(String status, String errorCode, String inputHash, String snapshotHash, int solverWorkers,
+                          ProgressView progress, List<InitialOption> candidates) {}
     /** One exam of one visit for the mobile read model. Schedule fields are null unless guidance is available. */
     record MobileExam(String taskId, String examId, String examName, String state, String stationId,
                       String stationName, Integer startSec, Integer endSec, Integer completedSec) {}
@@ -387,7 +391,9 @@ final class IntegratedDemoService {
     synchronized ComparisonView comparison() {
         var progress = job != null && job.kind == JobKind.INITIAL_COMPARISON ? progressView() : finishedComparisonProgress;
         return new ComparisonView(comparisonStatus, "FAILED".equals(comparisonStatus) ? progress.outcome() : null,
-                fixture.initial.evidence().inputHash(), progress, List.copyOf(comparisonOptions));
+                fixture.initial.evidence().inputHash(), fixture.initial.evidence().snapshotHash(),
+                fixture.initial.input().at("/payload/run/solverLimits/numWorkers").asInt(), progress,
+                List.copyOf(comparisonOptions));
     }
 
     synchronized ComparisonView compareInitial() {

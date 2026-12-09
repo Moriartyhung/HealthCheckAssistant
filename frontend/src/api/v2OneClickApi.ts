@@ -80,6 +80,13 @@ export interface ComparisonResult {
   improvementPercent: Record<string, string>
   /** V2.2：此策略以通過 Java 驗算的規則式基準作為 CP-SAT 起始解（solution hint）。 */
   warmStart?: boolean
+  /** 此策略最小化的指標鍵（基準列為 null）。 */
+  objectiveMetric?: string | null
+  /** 基準在此目標上的分數與此方案的分數（秒，與 metrics 同定義）。 */
+  baselineObjectiveValue?: number | null
+  objectiveScore?: number | null
+  /** 相對基準的目標改善率（%）；基準為 0 時為 null。 */
+  objectiveImprovementPercent?: number | null
 }
 
 export interface ComparisonCandidate {
@@ -92,6 +99,10 @@ export interface InitialComparison {
   status: ComparisonStatus
   errorCode: string | null
   inputHash: string | null
+  /** 場次事實雜湊；與進階分析實驗的快照雜湊相同即為同一份資料。 */
+  snapshotHash?: string | null
+  /** 初排比較使用的 CP-SAT worker 數。 */
+  solverWorkers?: number | null
   progress: ComparisonProgress | null
   candidates: ComparisonCandidate[]
 }
@@ -126,6 +137,14 @@ const count = (value: unknown): value is number => typeof value === 'number' && 
 const nullableCount = (value: unknown): value is number | null => value === null || count(value)
 const instant = (value: unknown): value is string => text(value) && Number.isFinite(Date.parse(value))
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+const optionalCount = (value: unknown) => value === undefined || value === null || count(value)
+/** 後端 BigDecimal 可能為數字或數字字串，改善率可為負。 */
+const signedNumber = (value: unknown): number | null => {
+  if (finite(value)) return value
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value)
+  return null
+}
+const isSignedNumber = (value: unknown) => signedNumber(value) !== null
 
 const COMPARISON_STATUSES: readonly ComparisonStatus[] = ['NOT_REQUESTED', 'RUNNING', 'READY', 'APPLIED', 'FAILED']
 const COMPARISON_PHASES: readonly ComparisonPhase[] = ['SUBMITTED', 'PREPARING', 'SOLVING', 'VALIDATING', 'DONE', 'FAILED']
@@ -163,7 +182,10 @@ export function readComparison(value: unknown): InitialComparison {
   }
   return {
     status: value.status as ComparisonStatus, errorCode: value.errorCode as string | null,
-    inputHash: value.inputHash as string | null, progress, candidates,
+    inputHash: value.inputHash as string | null,
+    snapshotHash: nullableText(value.snapshotHash) ? value.snapshotHash : null,
+    solverWorkers: count(value.solverWorkers) ? value.solverWorkers : null,
+    progress, candidates,
   }
 }
 
@@ -185,13 +207,18 @@ function readCandidate(value: unknown): ComparisonCandidate {
     || typeof result.optimalityProven !== 'boolean'
     || !(result.makespanSavedSec === null || finite(result.makespanSavedSec))
     || !(result.warmStart === undefined || typeof result.warmStart === 'boolean')
+    || !(result.objectiveMetric === undefined || nullableText(result.objectiveMetric))
+    || !optionalCount(result.baselineObjectiveValue) || !optionalCount(result.objectiveScore)
+    || !(result.objectiveImprovementPercent === undefined || result.objectiveImprovementPercent === null
+      || isSignedNumber(result.objectiveImprovementPercent))
     || !record(result.improvementPercent)) throw invalid()
   // 有效候選必須通過 Java 驗算，且有對應指標；候選失敗的列不得帶版本。
   if (value.candidateVersion !== null && (result.javaValidation !== 'PASSED' || result.metrics === null)) throw invalid()
   return {
     candidateVersion: value.candidateVersion as string | null,
     assignments: value.assignments.map(readAssignment),
-    result: {...(result as unknown as ComparisonResult), metrics: result.metrics === null ? null : readMetrics(result.metrics)},
+    result: {...(result as unknown as ComparisonResult), metrics: result.metrics === null ? null : readMetrics(result.metrics),
+      objectiveImprovementPercent: signedNumber(result.objectiveImprovementPercent)},
   }
 }
 

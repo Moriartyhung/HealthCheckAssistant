@@ -20,7 +20,17 @@ final class InitialPlanComparison {
     record Result(String strategy, String objective, String status, String javaValidation, String errorCode,
                   String inputHash, String objectiveValue, String bestBound, String relativeGap, boolean optimalityProven,
                   long elapsedMs, String solverRuntimeSec, SchedulingAnalyticsMetrics metrics, Long makespanSavedSec,
-                  Map<String, BigDecimal> improvementPercent, boolean warmStart, @JsonIgnore JsonNode slots) {}
+                  Map<String, BigDecimal> improvementPercent, boolean warmStart,
+                  String objectiveMetric, Long baselineObjectiveValue, Long objectiveScore,
+                  BigDecimal objectiveImprovementPercent, @JsonIgnore JsonNode slots) {}
+
+    /** Error code of a verified strategy whose own objective is worse than the verified baseline: not offered. */
+    static final String WORSE_THAN_BASELINE = "WORSE_THAN_BASELINE";
+
+    /** Metric that each strategy minimises (same definitions as SchedulingAnalyticsMetrics.score). */
+    static final Map<String, String> SCORE_METRIC = Map.of(
+            "MIN_TOTAL_WAITING_TIME", "totalWaitingSec", "MIN_MAKESPAN", "makespanSec",
+            "MIN_MAX_WAITING_TIME", "maxWaitingSec", "MIN_TOTAL_TARDINESS", "totalTardinessSec");
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private final SolverAdapter dispatch;
@@ -45,7 +55,8 @@ final class InitialPlanComparison {
         var measures = result.metrics();
         return new Result(BASELINE, "EARLIEST_LEGAL_SLOT_WITH_ARRIVAL_PRIORITY", result.status(),
                 result.javaValidation(), result.errorCode(), result.inputHash(), null, null, null, false,
-                elapsed(started), null, measures, measures == null ? null : 0L, Map.of(), false, result.assignments());
+                elapsed(started), null, measures, measures == null ? null : 0L, Map.of(), false,
+                null, null, null, null, result.assignments());
     }
 
     /**
@@ -65,11 +76,26 @@ final class InitialPlanComparison {
         if ("OPTIMAL".equals(status) && !result.optimalityProven()) {
             status = measures == null ? "CHECK_FAILED" : "FEASIBLE";
         }
-        return new Result(strategy, strategy, status, result.javaValidation(), result.errorCode(), result.inputHash(),
+        Long baseScore = baseline == null ? null : baseline.score(strategy);
+        Long ownScore = measures == null ? null : measures.score(strategy);
+        String error = safeguard(result.errorCode(), result.javaValidation(), baseScore, ownScore);
+        return new Result(strategy, strategy, status, result.javaValidation(), error, result.inputHash(),
                 result.objectiveValue(), result.bestBound(), result.relativeGap(), result.optimalityProven(),
                 elapsed(started), result.runtimeSec(), measures,
                 baseline == null || measures == null ? null : baseline.makespanSec() - measures.makespanSec(),
-                result.improvementPercent(), hinted, result.assignments());
+                result.improvementPercent(), hinted, SCORE_METRIC.get(strategy), baseScore, ownScore,
+                baseScore == null || ownScore == null ? null
+                        : SchedulingAnalyticsMetrics.improvementPercent(BigDecimal.valueOf(baseScore), BigDecimal.valueOf(ownScore)),
+                result.assignments());
+    }
+
+    /**
+     * Dispatch safeguard: a verified plan that loses to the verified baseline on the strategy's own objective keeps
+     * its real numbers but is never offered for applying, so the baseline stays the fallback.
+     */
+    static String safeguard(String errorCode, String javaValidation, Long baselineScore, Long score) {
+        if (errorCode != null || baselineScore == null || score == null || !"PASSED".equals(javaValidation)) return errorCode;
+        return score > baselineScore ? WORSE_THAN_BASELINE : null;
     }
 
     private SolverAdapter hinted(JsonNode assignments) {

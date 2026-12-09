@@ -176,3 +176,17 @@ it('keeps the warm-start flag of a strategy and rejects a non-boolean flag', () 
   ;(warm.candidates[0].result as Record<string, unknown>).warmStart = 'yes'
   expect(() => readComparison(warm)).toThrow(OneClickError)
 })
+
+it('reads the objective comparison and traceability fields, accepting BigDecimal strings', () => {
+  const view = structuredClone(readyView) as Record<string, unknown> & typeof readyView
+  ;(view as Record<string, unknown>).snapshotHash = 'f'.repeat(64)
+  ;(view as Record<string, unknown>).solverWorkers = 4
+  Object.assign(view.candidates[0].result as Record<string, unknown>,
+    {objectiveMetric: 'makespanSec', baselineObjectiveValue: 7740, objectiveScore: 7050, objectiveImprovementPercent: '8.915'})
+  const parsed = readComparison(view)
+  expect(parsed.snapshotHash).toBe('f'.repeat(64))
+  expect(parsed.solverWorkers).toBe(4)
+  expect(parsed.candidates[0].result.objectiveImprovementPercent).toBeCloseTo(8.915)
+  ;(view.candidates[0].result as Record<string, unknown>).objectiveScore = -1
+  expect(() => readComparison(view)).toThrow(OneClickError)
+})

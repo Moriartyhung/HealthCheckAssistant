@@ -2,7 +2,7 @@ import {expect, it} from 'vitest'
 import type {ComparisonCandidate, ComparisonMetrics} from '../../api/v2OneClickApi'
 import {
   barPercentages, baselineRow, buildRows, describeDelta, improvementPercent, markersByStrategy, relativeGain,
-  solverResultText,
+  objectiveText, solverResultText, validationText, WORSE_THAN_BASELINE,
 } from './initialComparisonModel'
 
 const metrics = (overrides: Partial<ComparisonMetrics> = {}): ComparisonMetrics => ({
@@ -88,4 +88,20 @@ it('carries the backend warm-start flag and defaults it to false', () => {
   const rows = buildRows([{...hinted, result: {...hinted.result, warmStart: true}},
     candidate('MIN_MAX_WAITING_TIME', 'C2', metrics({makespanSec: 4500}))])
   expect(rows.map(row => row.warmStart)).toEqual([true, false])
+})
+
+it('describes the strategy objective against the baseline without inventing ratios', () => {
+  const base = {objectiveMetric: 'totalTardinessSec', baselineObjectiveValue: 1470, objectiveScore: 0, objectiveImprovementPercent: 100}
+  expect(objectiveText(base)).toBe('總逾時時間：基準 24.5 分鐘 → 此方案 0.0 分鐘（改善 100.0%）')
+  expect(objectiveText({...base, baselineObjectiveValue: 0, objectiveScore: 0, objectiveImprovementPercent: null}))
+    .toContain('與基準相同')
+  expect(objectiveText({...base, objectiveScore: 1500, objectiveImprovementPercent: -2.041})).toContain('變差 2.0%')
+  expect(objectiveText({...base, objectiveMetric: null})).toBeNull()
+})
+
+it('keeps a verified plan that loses to the baseline visible but not applicable', () => {
+  const row = {isBaseline: false, selectable: false, solverStatus: 'FEASIBLE', errorCode: WORSE_THAN_BASELINE}
+  expect(solverResultText(row)).toContain('不提供套用')
+  expect(validationText('PASSED')).toBe('Java 驗算：通過')
+  expect(validationText('NOT_RUN')).toContain('未執行')
 })

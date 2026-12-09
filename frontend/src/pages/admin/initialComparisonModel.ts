@@ -31,6 +31,8 @@ const UNAVAILABLE: Record<string, string> = {
   CHECK_FAILED: '方案未通過可行性檢查，不可套用',
   SOLVER_ERROR: '求解過程發生錯誤，未產生方案',
 }
+/** 通過驗算但自身目標劣於基準：照實顯示數字，但不提供套用（保底機制）。 */
+export const WORSE_THAN_BASELINE = 'WORSE_THAN_BASELINE'
 const UNAVAILABLE_BY_CODE: Record<string, string> = {
   SOLVER_TIMEOUT: '在求解時間上限內未找到可行方案',
   SOLVER_EXECUTION_FAILED: '求解過程發生錯誤，未產生方案',
@@ -38,6 +40,9 @@ const UNAVAILABLE_BY_CODE: Record<string, string> = {
 
 /** 求解結果的一般用語。 */
 export function solverResultText(row: Pick<ComparisonRow, 'isBaseline' | 'selectable' | 'solverStatus' | 'errorCode'>): string {
+  if (!row.selectable && row.errorCode === WORSE_THAN_BASELINE) {
+    return '此方案的目標值比規則式基準差，不提供套用；可改選規則式基準'
+  }
   if (!row.selectable) return UNAVAILABLE[row.solverStatus] ?? UNAVAILABLE_BY_CODE[row.errorCode ?? ''] ?? '此策略沒有產生可用方案'
   if (row.isBaseline) return '規則式排程完成，可行性檢查通過'
   if (row.solverStatus === 'OPTIMAL') return '已找到並證明最佳解，可行性檢查通過'
@@ -61,6 +66,43 @@ export interface ComparisonRow {
   makespanSavedSec: number | null
   /** 後端以規則式基準作為此策略的求解起點。 */
   warmStart: boolean
+  javaValidation: string
+  /** 此策略最小化的指標，以及基準與此方案在該指標上的值（秒）與改善率（%）。 */
+  objectiveMetric: string | null
+  baselineObjectiveValue: number | null
+  objectiveScore: number | null
+  objectiveImprovementPercent: number | null
+  /** 技術追溯資訊（求解器原始回報）。 */
+  objectiveValue: string | null
+  bestBound: string | null
+  relativeGap: string | null
+  solverRuntimeSec: string | null
+  elapsedMs: number
+}
+
+/** 目標指標的中文名稱。 */
+export const OBJECTIVE_LABELS: Record<string, string> = {
+  totalWaitingSec: '總等待時間',
+  makespanSec: '整批完成時間',
+  maxWaitingSec: '最長等待時間',
+  totalTardinessSec: '總逾時時間',
+}
+
+/** 「目標：基準 → 此方案（改善率）」；沒有資料時回傳 null。 */
+export function objectiveText(row: Pick<ComparisonRow, 'objectiveMetric' | 'baselineObjectiveValue' | 'objectiveScore' | 'objectiveImprovementPercent'>): string | null {
+  if (!row.objectiveMetric || row.baselineObjectiveValue === null || row.objectiveScore === null) return null
+  const name = OBJECTIVE_LABELS[row.objectiveMetric] ?? row.objectiveMetric
+  const change = row.objectiveImprovementPercent === null
+    ? (row.objectiveScore === row.baselineObjectiveValue ? '與基準相同' : '基準為 0，不計算比例')
+    : `${row.objectiveImprovementPercent >= 0 ? '改善' : '變差'} ${Math.abs(row.objectiveImprovementPercent).toFixed(1)}%`
+  return `${name}：基準 ${formatMinutes(row.baselineObjectiveValue)} → 此方案 ${formatMinutes(row.objectiveScore)}（${change}）`
+}
+
+/** Java 驗算結果的一般用語。 */
+export function validationText(value: string): string {
+  if (value === 'PASSED') return 'Java 驗算：通過'
+  if (value === 'FAILED') return 'Java 驗算：未通過'
+  return 'Java 驗算：未執行（沒有可驗算的方案）'
 }
 
 export function buildRows(candidates: ComparisonCandidate[]): ComparisonRow[] {
@@ -75,6 +117,16 @@ export function buildRows(candidates: ComparisonCandidate[]): ComparisonRow[] {
     metrics: result.metrics,
     makespanSavedSec: result.makespanSavedSec,
     warmStart: result.warmStart === true,
+    javaValidation: result.javaValidation,
+    objectiveMetric: result.objectiveMetric ?? null,
+    baselineObjectiveValue: result.baselineObjectiveValue ?? null,
+    objectiveScore: result.objectiveScore ?? null,
+    objectiveImprovementPercent: result.objectiveImprovementPercent ?? null,
+    objectiveValue: result.objectiveValue,
+    bestBound: result.bestBound,
+    relativeGap: result.relativeGap,
+    solverRuntimeSec: result.solverRuntimeSec,
+    elapsedMs: result.elapsedMs,
   }))
 }
 
