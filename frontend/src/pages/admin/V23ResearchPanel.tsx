@@ -1,4 +1,7 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useId, useState} from 'react'
+import {FlaskConical} from 'lucide-react'
+import {Button} from '../../components/ui/button'
+import {Card, CardContent} from '../../components/ui/card'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../../components/ui/table'
 
 /** V2.3 research evidence shown on the analysis page. The data file is generated from the raw experiment records
@@ -26,10 +29,25 @@ export function isSummary(value: unknown): value is V23ResearchSummary {
 }
 
 export function V23ResearchPanel({source = '/v23-research-summary.json'}: {source?: string}) {
+  const heading = useId()
   const [open, setOpen] = useState(false)
-  if (!open) return <section className="panel v23-research"><h2>V2.3 排程核心研究成果</h2>
-    <button type="button" onClick={() => setOpen(true)}>顯示 V2.3 研究成果</button></section>
-  return <V23ResearchContent source={source}/>
+  return <section className="scheduler-analytics v23-research" aria-labelledby={heading}>
+    <Card className="analytics-controls-card">
+      <CardContent>
+        <div className="analytics-section-head">
+          <div className="analytics-section-title">
+            <span className="analytics-title-icon" aria-hidden="true"><FlaskConical size={22}/></span>
+            <div>
+              <h2 id={heading}>V2.3 排程核心研究成果</h2>
+              <p className="hint">理論下界、V2.2 與 V2.3 的固定預算比較，以及動態重排模擬結果。</p>
+            </div>
+          </div>
+          {!open && <Button variant="outline" onClick={() => setOpen(true)}>顯示 V2.3 研究成果</Button>}
+        </div>
+        {open && <V23ResearchContent source={source}/>}
+      </CardContent>
+    </Card>
+  </section>
 }
 
 function V23ResearchContent({source}: {source: string}) {
@@ -42,12 +60,11 @@ function V23ResearchContent({source}: {source: string}) {
       .catch(() => { if (alive) setError(true) })
     return () => { alive = false }
   }, [source])
-  if (error) return <section className="panel v23-research"><h2>V2.3 排程核心研究成果</h2><p className="hint">尚未產生研究摘要。</p></section>
-  if (!data) return <section className="panel v23-research"><h2>V2.3 排程核心研究成果</h2><p role="status">正在載入研究摘要…</p></section>
+  if (error) return <p className="hint">尚未產生研究摘要。</p>
+  if (!data) return <p role="status">正在載入研究摘要…</p>
   const unitFor = (strategy: string) => strategy === 'MIN_TOTAL_WAITING_TIME' || strategy === 'MIN_TOTAL_TARDINESS'
     ? (n: number) => n.toLocaleString('zh-TW') + ' 秒' : minutes
-  return <section className="panel v23-research" aria-label="V2.3 排程核心研究成果">
-    <h2>V2.3 排程核心研究成果</h2>
+  return <div className="v23-research-body" aria-label="V2.3 研究摘要內容">
     <p className="hint">{data.environment}；產生時間 {data.generatedAt}。數據來自原始實驗紀錄，皆經 Python 檢查器與 Java 驗算。</p>
     <ul>{data.conclusions.map(c => <li key={c}>{c}</li>)}</ul>
     <h3>場次完工時間：理論下界與最佳可行解</h3>
@@ -83,5 +100,5 @@ function V23ResearchContent({source}: {source: string}) {
         <TableCell>{r.solveSecTotal.toFixed(1)} 秒</TableCell>
       </TableRow>)}</TableBody>
     </Table>
-  </section>
+  </div>
 }
