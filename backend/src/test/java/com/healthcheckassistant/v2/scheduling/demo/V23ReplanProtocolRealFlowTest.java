@@ -118,7 +118,13 @@ class V23ReplanProtocolRealFlowTest {
         var kept = read(mvc.perform(get(WEB).with(httpBasic(USERNAME, PASSWORD))).andExpect(status().isOk()));
         assertEquals("ACTIVE", kept.path("status").asText(), kept::toString);
         assertEquals(v1, kept.path("planVersion").asText());
+        assertEquals("DEVIATION", kept.path("replanPolicy").asText(), kept::toString);
+        assertEquals(1, kept.path("replansSkipped").asInt(), kept::toString);
         assertEquals(1, demo.replansSkipped());
+        var view = demo.view();
+        assertEquals("DEVIATION", view.replanPolicy());
+        assertEquals(IntegratedDemoService.V23_REPLAN_THRESHOLD_SEC, view.replanThresholdSec());
+        assertEquals(1, view.replansSkipped());
 
         // (2) "early" can only finish now, well after its planned end: replan while "open" is still in progress.
         var earlyDone = read(mvc.perform(command(session, early.path("taskId").asText(), "complete", "v23-c-early", revision, csrf))

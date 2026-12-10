@@ -123,12 +123,41 @@ def dynamic_tables():
                 label += (f"（{r['wall']} 秒" + (f"、{r['workers']} workers" if r["policy"] == "C" else "")
                           + ("、無穩定機制" if r.get("tag") == "raw" else "")
                           + ("、產品設定" if r.get("tag") == "product" else "")
-                          + ("、多目標" if r.get("tag") == "wait2" else "") + "）")
+                          + ("、多目標" if r.get("tag") == "wait2" else "")
+                          + ("、產品設定＋多目標（現行產品）" if r.get("tag") == "product2" else "") + "）")
             out.append(f"| {label} | {fmt(m['makespanSec'])} | {fmt(m['totalWaitingSec'])} | {fmt(m['maxWaitingSec'])} | "
                        f"{m['tardyVisits']}／{fmt(m['totalTardinessSec'])} | {r['replans']}（{r['appliedReplans']}） | "
                        f"{c['nextStationChanged']} | {c['orderChanged']} | {c['tasksMoved5min']} | "
                        f"{r['solveSecMean']}／{r['solveSecMax']} 秒 | {r['solveSecTotal']} 秒 | "
-                       f"{'通過' if not r['check'] else '未通過'}{'＋Java' if r.get('java') == 'PASSED' else ''} |")
+                       f"{'通過' if not r['check'] else '未通過'} |")
+    return "\n".join(out)
+
+
+def time_to_quality_table():
+    """Q7: the shortest V2.3 budget that already matches V2.2's 90-second result (same fixture, strategy, seed 1, 2 workers)."""
+    rows = load("initial-matrix.jsonl") + load("initial-r3.jsonl")
+
+    def find(fx, e, w, s):
+        tags = (["r3"] if e == "v23warm" and w < 60 else []) + ["r2", ""]
+        for tag in tags:
+            for r in rows:
+                if (r["fixture"] == fx and r["engine"] == e and r["wall"] == w and r["strategy"] == s and r["seed"] == 1
+                        and r["workers"] == 2 and (r.get("tag") or "") == tag and r.get("score") is not None):
+                    return r
+        return None
+    out = ["| 情境 | 策略 | V2.2（90 秒） | V2.3 5 秒 | V2.3 30 秒 | V2.3 90 秒 | V2.3 達到 V2.2 90 秒品質所需預算 |",
+           "|---|---|---:|---:|---:|---:|---|"]
+    for fx in ["integrated-scale-010.json", "integrated-scale-030.json", "integrated-scale-050.json", "integrated-scale-100.json"]:
+        for s in S:
+            ref = find(fx, "v22warm", 90, s)
+            if ref is None:
+                continue
+            got = {w: find(fx, "v23warm", w, s) for w in (5, 30, 90)}
+            need = next((f"{w} 秒" + (f"（實際 {got[w]['seconds']} 秒，已證明最佳）" if got[w].get("status") == "OPTIMAL" else "")
+                         for w in (5, 30, 90) if got[w] and got[w]["score"] <= ref["score"]), "90 秒內未達到")
+            cell = lambda r: "—" if r is None else f"{r['score']:,}" + ("＊" if r.get("status") == "OPTIMAL" else "")
+            out.append(f"| {fx[11:-5]} | {SN[s]} | {cell(ref)} | {cell(got[5])} | {cell(got[30])} | {cell(got[90])} | {need} |")
+    out.append("\n＊＝已證明最佳（OPTIMAL）；—＝該預算內未回傳可行解（UNKNOWN）。同一台雲端 2 vCPU、2 workers、seed 1；V2.3 5／30 秒取修正下界計算後的重跑紀錄。")
     return "\n".join(out)
 
 

@@ -3,6 +3,7 @@ import {afterEach, expect, it} from 'vitest'
 import {cleanup, render, screen} from '@testing-library/react'
 import {createIntegratedDemoApi, readProgress, type IntegratedProgress} from '../../api/v2SchedulerIntegratedDemoApi'
 import {formatElapsed, SchedulingProgress} from './SchedulingProgress'
+import {replanPolicyText} from './IntegratedDemoWorkspace'
 
 afterEach(cleanup)
 
@@ -75,4 +76,21 @@ it('carries the progress through the integrated view and accepts servers older t
   expect((await fetchView({...base, progress:comparing})).progress).toEqual(comparing)
   expect((await fetchView(base)).progress).toBeNull()
   await expect(fetchView({...base, progress:{...running, phase:'QUEUED'}})).rejects.toThrow('invalid')
+})
+
+it('reads the V2.3 replan policy, defaults it for older servers and explains it to the administrator', async () => {
+  const base = {dataClass:'SYNTHETIC', publicationStatus:'NOT_PUBLISHED', epochAt:'2026-12-02T08:00:00+08:00', status:'ACTIVE',
+    errorCode:null, planVersion:'v1', candidateVersion:null, completedCount:0, totalCount:1,
+    patients:[{patientId:'P001', patientName:'合成受檢者', completedCount:0, totalCount:1, exams:[{taskId:'T1', examId:'E1', examName:'抽血'}]}],
+    stations:[], assignments:[], candidate:[], completed:[], solverStatus:null, javaValidation:null}
+  const fetchView = (body: unknown) => createIntegratedDemoApi(async () => body, async () => body, invalid).view(new AbortController().signal)
+  const older = await fetchView(base)
+  expect([older.replanPolicy, older.replanThresholdSec, older.replansSkipped]).toEqual([null, null, 0])
+  expect(replanPolicyText(older)).toBeNull()
+  const v23 = await fetchView({...base, replanPolicy:'DEVIATION', replanThresholdSec:120, replansSkipped:3})
+  expect(replanPolicyText(v23)).toBe('動態重排：檢查完成時間與排程相差 2 分鐘以上才重新排程；目前已有 3 次完成與排程相符，維持原排程。')
+  expect(replanPolicyText({...v23, status:'INITIAL_READY'})).toBeNull()
+  expect(replanPolicyText(await fetchView({...base, replanPolicy:'EVERY_COMPLETION', replanThresholdSec:null, replansSkipped:0}))).toBeNull()
+  await expect(fetchView({...base, replanPolicy:'SOMETIMES'})).rejects.toThrow('invalid')
+  await expect(fetchView({...base, replansSkipped:-1})).rejects.toThrow('invalid')
 })

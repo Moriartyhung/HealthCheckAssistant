@@ -51,7 +51,7 @@ final class IntegratedDemoService {
                 String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
                 int totalCount, List<Patient> patients, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
                 List<Completed> completed, String solverStatus, String javaValidation, ProgressView progress,
-                String sessionId) {}
+                String sessionId, String replanPolicy, Integer replanThresholdSec, int replansSkipped) {}
     /**
      * V2.1 U2: the latest scheduling job as it really ran. {@code kind} INITIAL, REPLAN (automatic, after a completion) or
      * CANDIDATE (P5). {@code phase} SUBMITTED (handed to the single solving slot, not yet running), SOLVING, VALIDATING
@@ -279,7 +279,9 @@ final class IntegratedDemoService {
                         .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
                 candidate != null ? candidate.solverStatus() : status == Status.ACTIVE ? applied.solverStatus() : null,
                 candidate != null || status == Status.ACTIVE ? "PASSED" : "CHECK_FAILED".equals(errorCode) ? "FAILED" : null,
-                progressView(), fixture.sessionId);
+                progressView(), fixture.sessionId,
+                engine == SchedulerEngine.V23 ? "DEVIATION" : "EVERY_COMPLETION",
+                engine == SchedulerEngine.V23 ? V23_REPLAN_THRESHOLD_SEC : null, replansSkipped);
     }
 
     /** V2.1 U1: whether a synthetic patient account belongs to this cohort. */
