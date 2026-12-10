@@ -1,0 +1,446 @@
+{
+ "generatedAt": "2026-12-10",
+ "environment": "雲端工作區 2 vCPU、OR-Tools 9.15.6755、2 workers（初排 90 秒）",
+ "lowerBounds": [
+  {
+   "fixture": "cohort-10",
+   "visits": 10,
+   "makespanLowerBoundSec": 4410,
+   "bestMakespanSec": 4410,
+   "gapPercent": 0.0
+  },
+  {
+   "fixture": "scale-010",
+   "visits": 10,
+   "makespanLowerBoundSec": 4260,
+   "bestMakespanSec": 4260,
+   "gapPercent": 0.0
+  },
+  {
+   "fixture": "scale-030",
+   "visits": 30,
+   "makespanLowerBoundSec": 6420,
+   "bestMakespanSec": 6420,
+   "gapPercent": 0.0
+  },
+  {
+   "fixture": "scale-050",
+   "visits": 50,
+   "makespanLowerBoundSec": 5850,
+   "bestMakespanSec": 5850,
+   "gapPercent": 0.0
+  },
+  {
+   "fixture": "scale-100",
+   "visits": 100,
+   "makespanLowerBoundSec": 6645,
+   "bestMakespanSec": 6765,
+   "gapPercent": 1.8
+  }
+ ],
+ "initial100": [
+  {
+   "strategy": "MIN_TOTAL_WAITING_TIME",
+   "label": "總等待",
+   "baseline": 107250,
+   "v22": {
+    "best": 105450,
+    "median": 105851,
+    "worst": 106317
+   },
+   "v23": {
+    "best": 104010,
+    "median": 104055,
+    "worst": 104730
+   },
+   "v23Bound": "0",
+   "v23Status": "可行、可行、可行"
+  },
+  {
+   "strategy": "MIN_MAKESPAN",
+   "label": "場次完工",
+   "baseline": 7740,
+   "v22": {
+    "best": 7425,
+    "median": 7440,
+    "worst": 7500
+   },
+   "v23": {
+    "best": 6810,
+    "median": 6825,
+    "worst": 6825
+   },
+   "v23Bound": "6645",
+   "v23Status": "可行、可行、可行"
+  },
+  {
+   "strategy": "MIN_MAX_WAITING_TIME",
+   "label": "最長等待",
+   "baseline": 2580,
+   "v22": {
+    "best": 2190,
+    "median": 2220,
+    "worst": 2265
+   },
+   "v23": {
+    "best": 2115,
+    "median": 2160,
+    "worst": 2205
+   },
+   "v23Bound": "0",
+   "v23Status": "可行、可行、可行"
+  },
+  {
+   "strategy": "MIN_TOTAL_TARDINESS",
+   "label": "總逾期",
+   "baseline": 1470,
+   "v22": {
+    "best": 0,
+    "median": 15,
+    "worst": 15
+   },
+   "v23": {
+    "best": 0,
+    "median": 0,
+    "worst": 0
+   },
+   "v23Bound": "0",
+   "v23Status": "最佳、最佳、最佳"
+  }
+ ],
+ "dynamic": [
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "A 規則式順延",
+   "makespanSec": 9568,
+   "totalWaitingSec": 88558,
+   "maxWaitingSec": 6261,
+   "tardyVisits": 9,
+   "replans": 0,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "A 規則式順延",
+   "makespanSec": 9573,
+   "totalWaitingSec": 317033,
+   "maxWaitingSec": 6369,
+   "tardyVisits": 42,
+   "replans": 0,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "B1 V2.2 整合流程（10 秒）",
+   "makespanSec": 9568,
+   "totalWaitingSec": 89068,
+   "maxWaitingSec": 6583,
+   "tardyVisits": 9,
+   "replans": 2,
+   "appliedReplans": 2,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0.01
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "B1 V2.2 整合流程（10 秒）",
+   "makespanSec": 9753,
+   "totalWaitingSec": 313488,
+   "maxWaitingSec": 6092,
+   "tardyVisits": 39,
+   "replans": 4,
+   "appliedReplans": 4,
+   "nextStationChanged": 1,
+   "solveSecTotal": 10.15
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "C V2.3（3 秒）",
+   "makespanSec": 8676,
+   "totalWaitingSec": 88535,
+   "maxWaitingSec": 6261,
+   "tardyVisits": 10,
+   "replans": 16,
+   "appliedReplans": 5,
+   "nextStationChanged": 10,
+   "solveSecTotal": 15.29
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "C V2.3（3 秒）",
+   "makespanSec": 9573,
+   "totalWaitingSec": 317033,
+   "maxWaitingSec": 6369,
+   "tardyVisits": 42,
+   "replans": 40,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 38.65
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "B2 V2.2 模型（1 秒）",
+   "makespanSec": 8653,
+   "totalWaitingSec": 116490,
+   "maxWaitingSec": 6733,
+   "tardyVisits": 12,
+   "replans": 183,
+   "appliedReplans": 138,
+   "nextStationChanged": 958,
+   "solveSecTotal": 133.61
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "B2 V2.2 模型（10 秒）",
+   "makespanSec": 8620,
+   "totalWaitingSec": 112833,
+   "maxWaitingSec": 6080,
+   "tardyVisits": 11,
+   "replans": 181,
+   "appliedReplans": 181,
+   "nextStationChanged": 1962,
+   "solveSecTotal": 972.94
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "B2 V2.2 模型（1 秒）",
+   "makespanSec": 9744,
+   "totalWaitingSec": 392145,
+   "maxWaitingSec": 6953,
+   "tardyVisits": 72,
+   "replans": 549,
+   "appliedReplans": 357,
+   "nextStationChanged": 2529,
+   "solveSecTotal": 415.52
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "C V2.3（產品設定）（10 秒）",
+   "makespanSec": 8751,
+   "totalWaitingSec": 103101,
+   "maxWaitingSec": 5591,
+   "tardyVisits": 12,
+   "replans": 17,
+   "appliedReplans": 13,
+   "nextStationChanged": 12,
+   "solveSecTotal": 79.86
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "C V2.3（產品設定）（10 秒）",
+   "makespanSec": 9573,
+   "totalWaitingSec": 332109,
+   "maxWaitingSec": 6376,
+   "tardyVisits": 51,
+   "replans": 57,
+   "appliedReplans": 20,
+   "nextStationChanged": 23,
+   "solveSecTotal": 71.56
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "A 規則式順延",
+   "makespanSec": 7869,
+   "totalWaitingSec": 79137,
+   "maxWaitingSec": 5409,
+   "tardyVisits": 5,
+   "replans": 0,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "B1 V2.2 整合流程（10 秒）",
+   "makespanSec": 7869,
+   "totalWaitingSec": 79137,
+   "maxWaitingSec": 5409,
+   "tardyVisits": 5,
+   "replans": 0,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "C V2.3（3 秒）",
+   "makespanSec": 8326,
+   "totalWaitingSec": 107466,
+   "maxWaitingSec": 5656,
+   "tardyVisits": 9,
+   "replans": 16,
+   "appliedReplans": 2,
+   "nextStationChanged": 18,
+   "solveSecTotal": 30.14
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "C V2.3（產品設定）（10 秒）",
+   "makespanSec": 7845,
+   "totalWaitingSec": 94991,
+   "maxWaitingSec": 5190,
+   "tardyVisits": 11,
+   "replans": 18,
+   "appliedReplans": 17,
+   "nextStationChanged": 8,
+   "solveSecTotal": 122.24
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "A 規則式順延",
+   "makespanSec": 8339,
+   "totalWaitingSec": 70612,
+   "maxWaitingSec": 4870,
+   "tardyVisits": 4,
+   "replans": 0,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "B1 V2.2 整合流程（10 秒）",
+   "makespanSec": 8339,
+   "totalWaitingSec": 70612,
+   "maxWaitingSec": 4870,
+   "tardyVisits": 4,
+   "replans": 0,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "C V2.3（3 秒）",
+   "makespanSec": 8498,
+   "totalWaitingSec": 87291,
+   "maxWaitingSec": 5470,
+   "tardyVisits": 3,
+   "replans": 18,
+   "appliedReplans": 3,
+   "nextStationChanged": 6,
+   "solveSecTotal": 32.01
+  },
+  {
+   "size": "030",
+   "scenario": "混合事件",
+   "label": "C V2.3（產品設定）（10 秒）",
+   "makespanSec": 8331,
+   "totalWaitingSec": 91956,
+   "maxWaitingSec": 5230,
+   "tardyVisits": 4,
+   "replans": 18,
+   "appliedReplans": 12,
+   "nextStationChanged": 5,
+   "solveSecTotal": 100.61
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "A 規則式順延",
+   "makespanSec": 9518,
+   "totalWaitingSec": 319129,
+   "maxWaitingSec": 6488,
+   "tardyVisits": 49,
+   "replans": 0,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "C V2.3（3 秒）",
+   "makespanSec": 9518,
+   "totalWaitingSec": 328279,
+   "maxWaitingSec": 6503,
+   "tardyVisits": 48,
+   "replans": 43,
+   "appliedReplans": 1,
+   "nextStationChanged": 11,
+   "solveSecTotal": 58.11
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "C V2.3（產品設定）（10 秒）",
+   "makespanSec": 9698,
+   "totalWaitingSec": 348335,
+   "maxWaitingSec": 6396,
+   "tardyVisits": 59,
+   "replans": 56,
+   "appliedReplans": 40,
+   "nextStationChanged": 49,
+   "solveSecTotal": 157.68
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "A 規則式順延",
+   "makespanSec": 9131,
+   "totalWaitingSec": 312568,
+   "maxWaitingSec": 6101,
+   "tardyVisits": 38,
+   "replans": 0,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 0
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "C V2.3（3 秒）",
+   "makespanSec": 9131,
+   "totalWaitingSec": 312568,
+   "maxWaitingSec": 6101,
+   "tardyVisits": 38,
+   "replans": 39,
+   "appliedReplans": 0,
+   "nextStationChanged": 0,
+   "solveSecTotal": 54.28
+  },
+  {
+   "size": "100",
+   "scenario": "混合事件",
+   "label": "C V2.3（產品設定）（10 秒）",
+   "makespanSec": 9131,
+   "totalWaitingSec": 336660,
+   "maxWaitingSec": 6101,
+   "tardyVisits": 52,
+   "replans": 57,
+   "appliedReplans": 27,
+   "nextStationChanged": 49,
+   "solveSecTotal": 130.56
+  }
+ ],
+ "conclusions": [
+  "100 人四種單一目標下，V2.3 在相同 90 秒、2 核心條件中三次重複的中位數均優於 V2.2，且全部通過獨立 Java 驗算。",
+  "完工時間下界為 6,645 秒（約 110.8 分）：由心電圖站 2 台、47 人必做所決定；V2.3 中位數 6,825 秒，距下界 2.7%。",
+  "等待時間的下界幾乎無法提高（鬆弛只得到 0），因此等待目標只能報告 FEASIBLE 與實際改善，不宣稱接近最佳。",
+  "V2.3 的改寫（時間刻度、可互換抽血站合併、路徑精簡等）均經證明不改變可行解集合，沒有放寬任何醫療必要限制。",
+  "動態重排：V2.3 只在偏離達 2 分鐘時重排、不等候進行中的檢查，重排次數與變更幅度遠少於每次完成都重排的 V2.2 模型。",
+  "建議：期末展示預設使用 V2.3 引擎，保留 V2.2 作為可切換的比較基準（-Engine V22）。"
+ ]
+}

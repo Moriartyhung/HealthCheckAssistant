@@ -26,4 +26,15 @@ Staff App、Patient App 不需要修改：它們讀取的計畫版本、下一�
 - 進行中的檢查保留原時段：`computeReplan` 對進行中的檢查使用原計畫時段，`store.activate` 因此不會看到被移動的已開始工作。
 - Java 驗算器沒有放寬：初排仍逐位重算目標值與 Gap；動態仍逐列驗證候選範圍、固定佔用、路徑、容量。`V23ReplanProtocolRealFlowTest` 走 HTTP 驗證整個流程。
 
-<!-- REGRESSION -->
+### 8.3 回歸測試
+
+| 項目 | 結果 |
+|---|---|
+| 後端完整 `mvn test`（真實求解器測試開啟，預設 V2.3 引擎） | 1,565 項：0 失敗、1 錯誤、49 略過（Oracle 等需外部環境的測試）。唯一錯誤是 `IntegratedDemoConcurrentCompletionRealFlowTest` 的測試前提：它假設「第一個開始的檢查之後，一定有另一人的下一項較晚結束」，V2.3 的計畫不符合這個假設。已改為依計畫結束時間挑選，測試目的不變，修正後單獨重跑通過 |
+| 產品實際路徑驗收（`V22SchedulingAcceptanceTest`，V2.3 引擎，10／30／50／100 人） | 每個策略都 `javaValidation=PASSED`、可套用；紀錄在 `acceptance-v23/` |
+| V2.3 新增 Java 測試 | `SchedulerEngineTest`、`V23ReplanProtocolRealFlowTest`（HTTP 全流程：準時完成不重排、延誤完成時帶著進行中檢查重排、Java 驗算通過、進行中檢查完成）、`V23RealizedScheduleVerificationTest`（重驗全部模擬執行排程，並驗證 5 種竄改都會被拒絕） |
+| 動態契約（`DynamicReplanIntegrationTest`、`DynamicRouteAnalysisTest`，V2.3 腳本） | | 動態相關 Java（V2.3 引擎，含多目標第二階段後重跑） | DynamicRouteAnalysisTest 29、DynamicReplanIntegrationTest 52、IntegratedDemoReplanRealFlowTest 1、V23ReplanProtocolRealFlowTest 1、V23RealizedScheduleVerificationTest 2：85 個全部通過（mvn exit 0） | |
+| Python | `test_dynamic_replan_v23.py`：V2.2 的全部動態契約案例改用 V2.3 求解，結果與預期相同 |
+| 前端 | `tsc -b` 通過；`vitest` 42 個檔案 372 項通過、2 項略過（新增 `V23ResearchPanel.test.tsx`、引擎欄位測試） |
+
+V2.2 引擎（`-Dscheduler.engine=V22`、`V2_SCHEDULER_ENGINE=V22`）的程式路徑沒有改變：舊的建構子仍建立 V2.2 協定，`dynamic_contract.MAX_WORKERS` 在 V2.2 程序中仍是 1。
