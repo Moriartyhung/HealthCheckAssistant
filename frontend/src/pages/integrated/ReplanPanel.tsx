@@ -22,6 +22,15 @@ export function changedSlots(view: IntegratedDemoView, planStore: IntegratedPlan
   })
 }
 
+/** V2.3: when a completion replans automatically (V2.2: every completion; V2.3: only a completion off its plan). */
+export function automaticReplanText(view: Pick<IntegratedDemoView, 'replanPolicy' | 'replanThresholdSec'>): string {
+  if (view.replanPolicy === 'DEVIATION' && view.replanThresholdSec !== null) {
+    const limit = view.replanThresholdSec % 60 === 0 ? `${view.replanThresholdSec / 60} 分鐘` : `${view.replanThresholdSec} 秒`
+    return `檢查完成時間與排程相差 ${limit}以上時，系統會自動調整後續排程；準時完成則維持原排程。`
+  }
+  return '每次檢查完成後，系統會自動調整後續排程。'
+}
+
 /**
  * V2.1 W1: the staff's explicit replan path (design review D-8 option A). P5 asks the server to solve and verify a candidate
  * without applying it; P6 applies exactly that candidate. A failed solve or verification leaves the applied plan in force
@@ -56,7 +65,7 @@ export function ReplanPanel({view, planStore, refresh}: {
   const changes = candidate ? changedSlots(view, planStore, candidate) : []
 
   return <Card role="region" aria-label="動態排程調整"><CardHeader><CardTitle>動態排程調整</CardTitle>
-    <p className="hint">每次檢查完成後，系統會自動調整後續排程。如需手動調整，可依目前的完成紀錄重新規劃，
+    <p className="hint">{automaticReplanText(view)}如需手動調整，可依目前的完成紀錄重新規劃，
       確認變更內容後再套用；重新規劃失敗時，原排程維持不變。</p>
   </CardHeader><CardContent className="space-y-3">
     {!state && <p className="hint">正在讀取目前排程…</p>}

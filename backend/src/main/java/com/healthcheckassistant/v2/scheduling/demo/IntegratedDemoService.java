@@ -116,6 +116,8 @@ final class IntegratedDemoService {
     static final int V23_REPLAN_THRESHOLD_SEC = 120;
     /** V2.3: completions that kept the plan because they were on time (shown for traceability). */
     private int replansSkipped;
+    /** V2.3: completions since the active plan was stored that kept it (on time); they are covered by that plan. */
+    private int keptSinceBasis;
     private final InitialPlanComparison initialComparison;
     private final DynamicRouteAnalysis analysis;
     private final SchedulerDemoWorker worker;
@@ -253,13 +255,25 @@ final class IntegratedDemoService {
         observationRevision = completions.size();
         if (completions.size() == fixture.selectedCount) {
             status = Status.COMPLETE;
-        } else if (state.replanPending()) {
+        } else if (state.replanPending() && !(engine == SchedulerEngine.V23 && onlyKeptAfterBasis(state))) {
             // The process stopped after a completion and before its replan was stored: guidance stays paused.
             status = Status.REPLAN_FAILED;
             errorCode = "REPLAN_INTERRUPTED";
         } else {
             status = Status.ACTIVE;
         }
+    }
+
+    /**
+     * V2.3 restart: the completions after the stored plan basis owe a replan only if one of them was off its planned end
+     * by the replan threshold; on-time ones kept the plan before the stop, so the plan stays active.
+     */
+    private boolean onlyKeptAfterBasis(PlanStore.State state) {
+        var after = state.completed().subList(state.planBasis(), state.completed().size());
+        boolean onTime = after.stream().allMatch(done -> Math.abs(done.completion().completedSec()
+                - done.completion().slot().endSec()) < V23_REPLAN_THRESHOLD_SEC);
+        if (onTime) keptSinceBasis = after.size();
+        return onTime;
     }
 
     private PlanStore.Plan stored(Plan plan, String parent) {
@@ -536,6 +550,7 @@ final class IntegratedDemoService {
         if (plan == null) throw conflict("STALE_PLAN");
         try {
             revision = store.activate(scope, stored(plan, applied == null ? null : applied.version()), revision);
+            keptSinceBasis = 0;
         } catch (PlanStore.Stale changed) {
             throw conflict("STALE_PLAN");
         }
@@ -675,6 +690,7 @@ final class IntegratedDemoService {
             // them; and a completion close to its planned end keeps the plan instead of rerouting everyone.
             if (Math.abs(completedAt - slot.endSec()) < V23_REPLAN_THRESHOLD_SEC) {
                 replansSkipped++;
+                keptSinceBasis++;
             } else {
                 queueReplan();
             }
@@ -703,7 +719,16 @@ final class IntegratedDemoService {
     }
 
     /** P1/P4 read the store this instance writes; its revision is the one every command must present. */
-    PlanStore.State storedState() { return store.load(scope); }
+    /**
+     * The stored state for the plan-store API. V2.3: an on-time completion keeps the active plan, so the plan covers it
+     * and the state does not report a replan as pending (V2.2 counts every completion after the plan as owed).
+     */
+    synchronized PlanStore.State storedState() {
+        var state = store.load(scope);
+        if (keptSinceBasis == 0 || state.active() == null) return state;
+        int basis = Math.min(state.completed().size(), state.planBasis() + keptSinceBasis);
+        return new PlanStore.State(state.revision(), state.active(), basis, state.completed(), state.inProgress());
+    }
 
     /** True while a completion is waiting for in-progress work before its replan can start. */
     synchronized boolean replanWaiting() { return replanWaiting; }
@@ -850,6 +875,7 @@ final class IntegratedDemoService {
                 || observationRevision != candidate.observationRevision()) throw conflict("STALE_PLAN");
         try {
             revision = store.activate(scope, stored(candidate.plan(), applied.version()), revision);
+            keptSinceBasis = 0;
         } catch (RuntimeException refused) {
             throw conflict("STALE_PLAN");
         }
@@ -919,6 +945,7 @@ final class IntegratedDemoService {
                     if (next != null) {
                         try {
                             this.revision = store.activate(scope, stored(next, baseline.version()), this.revision);
+                            keptSinceBasis = 0;
                         } catch (RuntimeException rejected) {
                             // Any store failure (stale revision, invalid plan, I/O) must not skip worker.finish().
                             next = null;

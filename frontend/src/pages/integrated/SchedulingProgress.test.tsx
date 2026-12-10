@@ -94,3 +94,11 @@ it('reads the V2.3 replan policy, defaults it for older servers and explains it 
   await expect(fetchView({...base, replanPolicy:'SOMETIMES'})).rejects.toThrow('invalid')
   await expect(fetchView({...base, replansSkipped:-1})).rejects.toThrow('invalid')
 })
+
+it('describes the automatic replan rule of the running engine', async () => {
+  const {automaticReplanText} = await import('./ReplanPanel')
+  expect(automaticReplanText({replanPolicy:'DEVIATION', replanThresholdSec:120}))
+    .toBe('檢查完成時間與排程相差 2 分鐘以上時，系統會自動調整後續排程；準時完成則維持原排程。')
+  expect(automaticReplanText({replanPolicy:'EVERY_COMPLETION', replanThresholdSec:null})).toBe('每次檢查完成後，系統會自動調整後續排程。')
+  expect(automaticReplanText({replanPolicy:null, replanThresholdSec:null})).toBe('每次檢查完成後，系統會自動調整後續排程。')
+})

@@ -125,6 +125,9 @@ class V23ReplanProtocolRealFlowTest {
         assertEquals("DEVIATION", view.replanPolicy());
         assertEquals(IntegratedDemoService.V23_REPLAN_THRESHOLD_SEC, view.replanThresholdSec());
         assertEquals(1, view.replansSkipped());
+        // the plan store API (Staff App, Staff Web) sees no owed replan either
+        var keptState = planState(session);
+        assertEquals(false, keptState.path("replanPending").asBoolean(), keptState::toString);
 
         // (2) "early" can only finish now, well after its planned end: replan while "open" is still in progress.
         var earlyDone = read(mvc.perform(command(session, early.path("taskId").asText(), "complete", "v23-c-early", revision, csrf))
