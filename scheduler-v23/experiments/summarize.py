@@ -166,7 +166,9 @@ def summary_json(conclusions):
     lbs = json.load(open(os.path.join(D, "lower-bounds.json")))
     best = defaultdict(lambda: None)
     for r in rows:
-        if r.get("score") is None or r["strategy"] != "MIN_MAKESPAN" or r["engine"] != "v23warm":
+        # Default V2.3 configuration only: ablation runs (noscale, nopool, ...) are a different model setting.
+        if r.get("score") is None or r["strategy"] != "MIN_MAKESPAN" or r["engine"] != "v23warm" \
+                or r.get("tag") not in (None, "", "quiet", "r2", "r3"):
             continue
         fx = r["fixture"].replace(".json", "")
         best[fx] = r["score"] if best[fx] is None else min(best[fx], r["score"])
@@ -190,20 +192,23 @@ def summary_json(conclusions):
                      "v22": trip["v22warm"], "v23": trip["v23warm"], "v23Bound": max((r.get("bound") or "0" for r in v),
                                                                                     key=float) if v else None,
                      "v23Status": "、".join(ST.get(r.get("status"), r.get("status")) for r in v)})
+    # One fixed event sequence (combined scenario, seed 1, 2 workers); one row per method so nothing is mixed.
+    wanted = [("A", 0, None, "A 規則式順延"), ("B1", 10, None, "B1 V2.2 整合流程（10 秒）"),
+              ("B2", 1, None, "B2 V2.2 每次完成都重排（1 秒）"), ("B2", 10, None, "B2 V2.2 每次完成都重排（10 秒）"),
+              ("C", 3, None, "C V2.3 研究設定（3 秒）"), ("C", 10, "product2", "C V2.3 產品設定（10 秒）")]
+    runs = {(r["size"], r["policy"], r["wall"], r.get("tag")): r for r in load("dynamic.jsonl")
+            if r["scenario"] == "combined" and r["seed"] == 1 and (r["policy"] != "C" or r["workers"] == 2)}
     dyn = []
-    labels = {"A": "A 規則式順延", "B1": "B1 V2.2 整合流程", "B2": "B2 V2.2 模型", "C": "C V2.3"}
-    for r in load("dynamic.jsonl"):
-        if r["scenario"] != "combined":
-            continue
-        if r["policy"] == "C" and not (r.get("tag") == "product" or (r["wall"] == 3 and r["workers"] == 2 and not r.get("tag"))):
-            continue
-        label = labels[r["policy"]] + ("（產品設定）" if r.get("tag") == "product" else "") + \
-            (f"（{r['wall']} 秒）" if r["policy"] in ("B1", "B2", "C") else "")
-        m, c = r["metrics"], r["changes"]
-        dyn.append({"size": r["size"], "scenario": "混合事件", "label": label, "makespanSec": m["makespanSec"],
-                    "totalWaitingSec": m["totalWaitingSec"], "maxWaitingSec": m["maxWaitingSec"],
-                    "tardyVisits": m["tardyVisits"], "replans": r["replans"], "appliedReplans": r["appliedReplans"],
-                    "nextStationChanged": c["nextStationChanged"], "solveSecTotal": r["solveSecTotal"]})
+    for size in ("030", "100"):
+        for policy, wall, tag, label in wanted:
+            r = runs.get((size, policy, wall, tag))
+            if r is None:
+                continue
+            m, c = r["metrics"], r["changes"]
+            dyn.append({"size": size, "scenario": "混合事件", "label": label, "makespanSec": m["makespanSec"],
+                        "totalWaitingSec": m["totalWaitingSec"], "maxWaitingSec": m["maxWaitingSec"],
+                        "tardyVisits": m["tardyVisits"], "replans": r["replans"], "appliedReplans": r["appliedReplans"],
+                        "nextStationChanged": c["nextStationChanged"], "solveSecTotal": r["solveSecTotal"]})
     return {"generatedAt": __import__("datetime").date.today().isoformat(),
             "environment": "雲端工作區 2 vCPU、OR-Tools 9.15.6755、2 workers（初排 90 秒）",
             "lowerBounds": lower, "initial100": init, "dynamic": dyn, "conclusions": conclusions}

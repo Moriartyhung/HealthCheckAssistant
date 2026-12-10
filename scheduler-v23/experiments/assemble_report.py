@@ -36,11 +36,13 @@ lb = json.load(open(os.path.join(D, "lower-bounds.json")))
 best = {}
 rows = S.load("initial-matrix.jsonl") + S.load("initial-quiet.jsonl") + S.load("initial-extra.jsonl") + S.load("initial-r3.jsonl")
 for r in rows:
-    if r["strategy"] == "MIN_MAKESPAN" and r.get("score") is not None:
+    # Default configuration only; ablation runs (noscale, nopool, ...) use a different model setting.
+    if r["strategy"] == "MIN_MAKESPAN" and r.get("score") is not None and r.get("tag") in (None, "", "quiet", "r2", "r3"):
         k = (r["fixture"].replace(".json", ""), r["engine"])
         best[k] = min(best.get(k, 10 ** 9), r["score"])
 t = ["| 情境 | 人數 | 個人下界 B1 | 瓶頸資源（容量） | 能量下界 B2 | ERD 精確下界 B3 | **場次完工下界** | V2.3 最佳 | V2.2 最佳 | 一般派工 | V2.3 距下界 |",
      "|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|"]
+t_note = "「V2.3 最佳」「V2.2 最佳」取預設設定在所有預算、所有重複中的最佳值，不含 §6 的消融實驗；距下界以 (解－界)/解 計算。"
 for x in lb:
     g = max(x["groups"], key=lambda g: max(g["energyBound"], g["erdBound"] or 0))
     fx = x["fixture"]
@@ -49,7 +51,7 @@ for x in lb:
     gap = "—" if b3 is None else ("**已證明最佳**" if b3 == x["makespanLowerBoundSec"] else f"{(b3 - x['makespanLowerBoundSec']) / b3 * 100:.1f}%")
     t.append(f"| {fx.replace('integrated-', '')} | {x['visits']} | {x['personBoundSec']:,} | {'+'.join(g['stations'])}（{g['capacity']}） | "
              f"{g['energyBound']:,} | {S.fmt(g['erdBound'])} | **{x['makespanLowerBoundSec']:,}** | {S.fmt(b3)} | {S.fmt(b2)} | {S.fmt(base)} | {gap} |")
-lb_table = "\n".join(t)
+lb_table = "\n".join(t) + "\n\n" + t_note
 joint = S.load("lower-bound-joint.jsonl")
 if joint:
     lb_table += "\n\n聯合放鬆（身體測量、血壓、心電圖三站＋前後順序＋每人不重疊，300 秒）：\n\n| 情境 | 放鬆問題的可行解 | 證明的界 |\n|---|---:|---:|\n" + \
