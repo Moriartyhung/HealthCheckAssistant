@@ -135,7 +135,7 @@ def dynamic_tables():
 
 def time_to_quality_table():
     """Q7: the shortest V2.3 budget that already matches V2.2's 90-second result (same fixture, strategy, seed 1, 2 workers)."""
-    rows = load("initial-matrix.jsonl") + load("initial-r3.jsonl")
+    rows = load("initial-matrix.jsonl") + load("initial-r3.jsonl") + load("initial-quiet.jsonl")
 
     def find(fx, e, w, s):
         tags = (["r3"] if e == "v23warm" and w < 60 else []) + ["r2", ""]
@@ -150,6 +150,10 @@ def time_to_quality_table():
     for fx in ["integrated-scale-010.json", "integrated-scale-030.json", "integrated-scale-050.json", "integrated-scale-100.json"]:
         for s in S:
             ref = find(fx, "v22warm", 90, s)
+            quiet = sorted(r["score"] for r in rows if r.get("tag") == "quiet" and r["fixture"] == fx
+                           and r["engine"] == "v22warm" and r["strategy"] == s and r.get("score") is not None)
+            if quiet:   # 100 people: the first matrix ran under CPU contention, so use the quiet three-run median
+                ref = {"score": int(statistics.median(quiet)), "status": "FEASIBLE"}
             if ref is None:
                 continue
             got = {w: find(fx, "v23warm", w, s) for w in (5, 30, 90)}
@@ -157,7 +161,38 @@ def time_to_quality_table():
                          for w in (5, 30, 90) if got[w] and got[w]["score"] <= ref["score"]), "90 秒內未達到")
             cell = lambda r: "—" if r is None else f"{r['score']:,}" + ("＊" if r.get("status") == "OPTIMAL" else "")
             out.append(f"| {fx[11:-5]} | {SN[s]} | {cell(ref)} | {cell(got[5])} | {cell(got[30])} | {cell(got[90])} | {need} |")
-    out.append("\n＊＝已證明最佳（OPTIMAL）；—＝該預算內未回傳可行解（UNKNOWN）。同一台雲端 2 vCPU、2 workers、seed 1；V2.3 5／30 秒取修正下界計算後的重跑紀錄。")
+    out.append("\n＊＝已證明最佳（OPTIMAL）；—＝該預算內未回傳可行解（UNKNOWN）。同一台雲端 2 vCPU、2 workers、seed 1；V2.3 取修正下界計算後的重跑紀錄（5／30 秒優先 r3，其次 r2）；100 人的 V2.2 參考值為無其他負載時三次重跑的中位數。")
+    return "\n".join(out)
+
+
+def dynamic_final_table():
+    """Every scenario, seed 1, one row per method (A, B1, B2 1 s, C research 3 s, C product), change against A."""
+    rows = [r for r in load("dynamic.jsonl") if r["seed"] == 1]
+    methods = [("B1", None, 10, None, "B1 V2.2 整合流程"), ("B2", None, 1, None, "B2 V2.2 每次完成都重排"),
+               ("C", None, 3, 2, "C V2.3 研究設定"), ("C", "product2", 10, 2, "C V2.3 產品設定")]
+    names = {"single_delay": "單一延誤", "multi_delay": "多項延誤", "station_pause": "瓶頸站暫停",
+             "late_arrival": "遲到", "no_show": "缺席", "combined": "混合事件"}
+    out = ["| 情境 | 方法 | 完工（相對 A） | 總等待（相對 A） | 最長等待 | 逾期人數 | 重排（套用） | 下一站變更 | 累積運算 |",
+           "|---|---|---:|---:|---:|---:|---|---:|---:|"]
+    for size in ("030", "100"):
+        for sc in names:
+            a = next((r for r in rows if r["size"] == size and r["scenario"] == sc and r["policy"] == "A"), None)
+            if a is None:
+                continue
+            am = a["metrics"]
+            out.append(f"| {int(size)} 人／{names[sc]} | A 規則式順延 | {am['makespanSec']:,} | {am['totalWaitingSec']:,} | "
+                       f"{am['maxWaitingSec']:,} | {am['tardyVisits']} | 0（0） | 0 | 0 秒 |")
+            for pol, tag, wall, workers, label in methods:
+                r = next((r for r in rows if r["size"] == size and r["scenario"] == sc and r["policy"] == pol
+                          and r.get("tag") == tag and r["wall"] == wall and (workers is None or r["workers"] == workers)), None)
+                if r is None:
+                    out.append(f"| | {label} | 未執行 | | | | | | |")
+                    continue
+                m = r["metrics"]
+                rel = lambda k: f"{m[k]:,}（{(m[k] - am[k]) / am[k] * 100:+.1f}%）"
+                out.append(f"| | {label}（{wall} 秒） | {rel('makespanSec')} | {rel('totalWaitingSec')} | {m['maxWaitingSec']:,} | "
+                           f"{m['tardyVisits']} | {r['replans']}（{r['appliedReplans']}） | {r['changes']['nextStationChanged']} | "
+                           f"{r['solveSecTotal']:.0f} 秒 |")
     return "\n".join(out)
 
 

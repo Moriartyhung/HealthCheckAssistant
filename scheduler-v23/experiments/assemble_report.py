@@ -71,7 +71,7 @@ else:
     pareto_table = "（尚無資料）"
 
 report = head + "\n\n" + summary + "\n\n" + body
-for key, val in (("<!-- INITIAL-TABLES -->", core.strip() + "\n\n" + sizes.strip()), ("<!-- ABLATION -->", abl_table),
+for key, val in (("<!-- TIME-TO-QUALITY -->", S.time_to_quality_table()), ("<!-- INITIAL-TABLES -->", core.strip() + "\n\n" + sizes.strip()), ("<!-- ABLATION -->", abl_table),
                  ("<!-- MODEL-SIZE -->", model_size), ("<!-- LB-TABLE -->", lb_table),
                  ("<!-- DYNAMIC-RESULTS -->", "### 7.5 結果\n\n" + dyn + "\n\n" + open(os.path.join(ROOT, "docs/v2.3-report-parts/07b-dynamic-reading.md")).read().strip() if os.path.exists(os.path.join(ROOT, "docs/v2.3-report-parts/07b-dynamic-reading.md")) else dyn),
                  ("<!-- PARETO -->", pareto_table)):

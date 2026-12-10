@@ -79,3 +79,7 @@ tmp/
 
 # Unverified patient fixture: excluded pending explicit provenance review.
 /docs/v2/phase-02b/health-check-test/12_v1_fixture_TEST.sql
+
+# Python bytecode (V2.3 scheduler scripts)
+__pycache__/
+*.pyc
