@@ -1,10 +1,14 @@
 # START HERE｜健檢現場流程助手 V2.2 產品整合版
 
 > 第一次拿到這個專案、或很久沒碰，**只要看這一份**就能把整套系統開起來。
+> V2.3 分支（`feature/v2-3-scheduler-optimization`）的啟動指令與 V2.2 相同，預設使用 V2.3 排程引擎；加 `-Engine V22` 可切回 V2.2。
 > 全部是**合成資料**、**不連 Oracle**、只在本機（127.0.0.1）執行。
 
 | 你想做的事 | 看哪裡 |
 |---|---|
+| **V2.3 排程核心（建議期末展示版本）：最終驗收報告** | [`docs/V2.3_FINAL_ACCEPTANCE_REPORT.md`](docs/V2.3_FINAL_ACCEPTANCE_REPORT.md) |
+| **V2.3 期末展示操作手冊** | [`docs/V2.3_FINAL_DEMO_GUIDE.md`](docs/V2.3_FINAL_DEMO_GUIDE.md) |
+| V2.3 排程核心研究報告（模型審查、下界、實驗） | [`docs/V2.3_SCHEDULER_RESEARCH_REPORT.md`](docs/V2.3_SCHEDULER_RESEARCH_REPORT.md) |
 | 啟動／停止整套系統 | 本頁 §2、§3 |
 | 完整安裝步驟、Android Studio、常見問題 | [`docs/v2/integration/LOCAL_END_TO_END_TEST_GUIDE.md`](docs/v2/integration/LOCAL_END_TO_END_TEST_GUIDE.md) |
 | **V2.2 期末展示操作手冊（啟動、帳號、展示順序、備案）** | [`docs/V2.2_FINAL_DEMO_GUIDE.md`](docs/V2.2_FINAL_DEMO_GUIDE.md) |
