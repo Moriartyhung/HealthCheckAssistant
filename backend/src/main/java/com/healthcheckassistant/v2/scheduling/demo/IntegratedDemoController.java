@@ -44,6 +44,18 @@ class IntegratedDemoController {
         return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(demo.getObject().initial());
     }
 
+    @GetMapping("/initial-comparison")
+    ResponseEntity<IntegratedDemoService.ComparisonView> comparison(HttpServletRequest request) {
+        bodyless(request);
+        return ok(demo.getObject().comparison());
+    }
+
+    @PostMapping("/initial-comparison")
+    ResponseEntity<IntegratedDemoService.ComparisonView> compareInitial(HttpServletRequest request) {
+        bodyless(request);
+        return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(demo.getObject().compareInitial());
+    }
+
     @PostMapping("/apply")
     ResponseEntity<IntegratedDemoService.View> apply(HttpServletRequest request) {
         bodyless(request);

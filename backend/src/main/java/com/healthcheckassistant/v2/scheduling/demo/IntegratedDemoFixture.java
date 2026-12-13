@@ -104,10 +104,15 @@ final class IntegratedDemoFixture {
     }
 
     IntegratedDemoFixture(Cohort size) {
+        this(size, 1);
+    }
+
+    /** {@code initialWorkers} is the CP-SAT worker count of the initial comparison; replans keep one worker. */
+    IntegratedDemoFixture(Cohort size, int initialWorkers) {
         this.size = size;
         this.cohort = size.multiVisit();
         initial = DemoScenarioCatalog.load(size.fixture, "三角色整合展示", "合成健檢場次",
-                DemoScenarioCatalog.Limits.INTEGRATED);
+                DemoScenarioCatalog.Limits.INTEGRATED).withSolverWorkers(initialWorkers);
         payload = initial.input().path("payload");
         sessionId = payload.at("/session/sessionId").asText();
         epoch = OffsetDateTime.parse(payload.at("/time/epochAt").asText());
@@ -174,7 +179,21 @@ final class IntegratedDemoFixture {
     List<Station> stations() { return List.copyOf(stations.values()); }
     Exam exam(String taskId) { return exams.get(initial.tasks().get(taskId).path("examDefId").asText()); }
     Visit patient(String patientId) { return byPatient.get(patientId); }
-    Visit owner(String taskId) { return byId.get(initial.tasks().get(taskId).path("visitId").asText()); }
+    Visit owner(String taskId) {
+        var task = initial.tasks().get(taskId);
+        return task == null ? null : byId.get(task.path("visitId").asText());
+    }
+
+    boolean allowsStart(Slot slot, int at) {
+        int duration = slot.endSec() - slot.startSec();
+        for (var row : payload.path("candidates")) {
+            if (slot.taskId().equals(row.path("taskId").asText())
+                    && slot.offeringId().equals(row.path("offeringId").asText())
+                    && at >= row.path("earliestSec").asInt()
+                    && (long) at + duration <= row.path("latestEndSec").asInt()) return true;
+        }
+        return false;
+    }
 
     private JsonNode offering(Slot slot) {
         for (var item : payload.path("offerings")) {

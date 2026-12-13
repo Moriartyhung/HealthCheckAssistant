@@ -49,10 +49,15 @@ const blocked = (key: V2EndpointKey) => {
 }
 
 export function createPlanStoreClient(username: string, password: string, options: PlanStoreClientOptions = {}): PlanStoreClient {
+  const basic = `Basic ${btoa(Array.from(new TextEncoder().encode(`${username}:${password}`), byte => String.fromCharCode(byte)).join(''))}`
+  return createPlanStoreClientWithAuthorization(basic, options)
+}
+
+/** V2.2：以一鍵登入取得的 `Bearer <token>`（或其他現成的 Authorization 值）建立客戶端。 */
+export function createPlanStoreClientWithAuthorization(authorization: string, options: PlanStoreClientOptions = {}): PlanStoreClient {
   if (!v2LocalEnabled()) throw new V2ApiError('FORBIDDEN', '僅限本機 Vite 開發；正式建置不提供測試認證。', 403)
   const available = options.available ?? ((key: V2EndpointKey) => V2_ENDPOINTS[key].frontendAvailable)
   const newKey = options.idempotencyKey ?? (() => crypto.randomUUID())
-  const authorization = `Basic ${btoa(Array.from(new TextEncoder().encode(`${username}:${password}`), byte => String.fromCharCode(byte)).join(''))}`
 
   async function send(method: 'GET' | 'POST', path: string, signal: AbortSignal | undefined, extra: Record<string, string> = {}): Promise<unknown> {
     if (!v2LocalEnabled()) throw new V2ApiError('FORBIDDEN', '僅限本機 Vite 開發；正式建置不提供測試認證。', 403)

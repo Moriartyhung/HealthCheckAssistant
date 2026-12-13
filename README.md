@@ -203,6 +203,22 @@ Windows 本機回歸紀錄（2026-11-24）
 
 Java 唯一跳過的是選用的 `SyntheticCpsatBenchmarkTest`。示範命令連續執行兩次，兩份輸出 JSON 的 SHA-256 各自一致。
 
+## V2.2 三端產品整合（目前主要流程）
+
+V2.2 以 V2 作為唯一主要流程，三端改用一鍵登入，不再有 V1／V2 選擇、讀寫兩組帳密或 WS1／WS2 確認碼。
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\tools\Start-IntegratedSchedulingDemo.ps1 -Cohort 100 -WithWeb -OneClick
+```
+
+- 管理者 [http://127.0.0.1:5173/admin](http://127.0.0.1:5173/admin)：按「登入」→「健檢排程」→「產生健檢排程」→ 依進度條等待規則式基準與四種最佳化策略完成 → 比較卡片、長條圖、時間軸與比較表 → 選擇方案 →「套用排程」。
+- 工作人員 [http://127.0.0.1:5173/staff](http://127.0.0.1:5173/staff)：按「登入」→ 選檢查站 →「開始檢查」／「完成檢查」，完成後系統自動進行動態排程調整。
+- 受檢者 [http://127.0.0.1:5173/patient](http://127.0.0.1:5173/patient)：輸入受檢者代碼後按「登入」，完成檢查後會看到「正在為您更新下一站」及「下一站已更新」。
+- Android（debug 版）啟動後直接進入一鍵登入的整合畫面，位址 `http://10.0.2.2:8080/`。
+
+完整說明、指標定義、測試結果與已知限制見 [`docs/V2.2_PRODUCT_INTEGRATION_REPORT.md`](docs/V2.2_PRODUCT_INTEGRATION_REPORT.md)。下方 V2.1 的帳密操作說明保留作為歷史紀錄。
+
 ## 三角色與 Stage 05 動態排程整合展示
 
 需要 Windows、JDK 17、Node.js 與 uv。從 Clone 根目錄執行。完整安裝與測試見 [Claude 交接手冊](docs/HANDOFF_TO_CLAUDE.md)。
@@ -240,6 +256,6 @@ npm.cmd run dev
 
 資料由 `scheduler-offline/generate_demo_fixtures.py` 以固定種子產生（`integrated-scale-100`）：每人 4 項共同必要檢查加 1～4 項必要加選，共 5～8 項、全場 632 項；每人另有 1 項「選做未選」只顯示、不排入（原型沒有可信的選做證據來源，故不排入任何未經證據核實的選做項目）。12 個站點共用容量，抽血有 3 條線（容量 3／2／2）。
 
-初排沿用原型 CP-SAT，單一 worker、上限 90 秒（Java 子程序 105 秒），通常取得 FEASIBLE，不宣稱最佳。每次 WS2 後以全場剩餘檢查重排，以上一版已驗算排程整體平移作為 CP-SAT 起始提示，上限 10 秒（Java 25 秒）；模型、硬約束與目標不變。只有 Java 硬約束驗算與版本檢查都通過才更新三端；重排中、失敗或逾時時暫停下一站指引並保留完成紀錄，可由管理端重試。管理端名單與排程清單有分頁與篩選。
+初排沿用原型 CP-SAT 模型、上限 90 秒（Java 子程序 105 秒），通常取得 FEASIBLE，不宣稱最佳。V2.2 管理端初排比較以已驗算的規則式基準作為 CP-SAT 起始解，並使用 4 個 worker（`V2_SCHEDULER_INITIAL_WORKERS`，1～8），見 [排程求解效益改善報告](docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md)。每次 WS2 後以全場剩餘檢查重排，以上一版已驗算排程整體平移作為 CP-SAT 起始提示，上限 10 秒（Java 25 秒）；模型、硬約束與目標不變。只有 Java 硬約束驗算與版本檢查都通過才更新三端；重排中、失敗或逾時時暫停下一站指引並保留完成紀錄，可由管理端重試。管理端名單與排程清單有分頁與篩選。
 
 後端開關為 `V2_SCHEDULER_INTEGRATED_ENABLED=true`，同時受 Stage 05 的本機 profile、測試身分、loopback 與 CSRF 保護。展示資料在後端程序記憶體，重啟後清除。所有排程為 `SYNTHETIC / NOT_PUBLISHED`，整合模式會拒絕所有 JDBC 連線。兩個 PowerShell 視窗各按 Ctrl+C 停止服務。原本 `dev:mock` 與 Stage 05 固定情境仍有各自的展示入口。

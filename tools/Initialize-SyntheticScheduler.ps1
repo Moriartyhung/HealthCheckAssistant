@@ -15,12 +15,15 @@ try {
     $env:UV_PYTHON_INSTALL_DIR = Join-Path $target.FullName 'interpreters'
     $env:UV_CACHE_DIR = Join-Path $target.FullName 'uv-cache'
 
-    git cat-file -e "$prototypeCommit^{commit}" 2>$null
-    if ($LASTEXITCODE -ne 0) {
+    # A missing object is expected after cloning only main. Windows PowerShell must reach the fetch branch.
+    $prototypeType = cmd.exe /d /c "git cat-file -t $prototypeCommit 2>nul"
+    if ($prototypeType -ne 'commit') {
         git fetch --no-tags origin refs/heads/feature/v2-ortools-prototype | Out-Host
         Assert-NativeSuccess 'Fetching the prototype branch from origin'
-        git cat-file -e "$prototypeCommit^{commit}"
-        Assert-NativeSuccess 'Finding the pinned prototype. Use a complete clone of the original repository'
+        $prototypeType = cmd.exe /d /c "git cat-file -t $prototypeCommit 2>nul"
+        if ($prototypeType -ne 'commit') {
+            throw 'Finding the pinned prototype failed. Use a complete clone of the original repository.'
+        }
     }
     git -c core.autocrlf=false archive --format=tar "--output=$runtime/prototype.tar" $prototypeCommit scheduler-prototype docs/v2/reference/checkpoint_utf8.txt
     Assert-NativeSuccess 'Exporting the pinned Stage 05 prototype'

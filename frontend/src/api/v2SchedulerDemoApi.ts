@@ -167,9 +167,13 @@ function untilAbort<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
 }
 
 export function createSchedulerDemoApi(username: string, password: string) {
-  if (!v2LocalEnabled()) throw new SchedulerDemoError(403)
   const bytes = new TextEncoder().encode(`${username}:${password}`)
-  const authorization = `Basic ${btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))}`
+  return createSchedulerDemoApiWithAuthorization(`Basic ${btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))}`)
+}
+
+/** V2.2: the same client with a ready-made Authorization value, such as the admin's one-click `Bearer` token. */
+export function createSchedulerDemoApiWithAuthorization(authorization: string) {
+  if (!v2LocalEnabled()) throw new SchedulerDemoError(403)
 
   async function send(path: string, signal: AbortSignal, extra?: HeadersInit, csrf?: string, body?: string): Promise<unknown> {
     if (!v2LocalEnabled()) throw new SchedulerDemoError(403)

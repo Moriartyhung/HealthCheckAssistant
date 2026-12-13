@@ -2,6 +2,23 @@
 
 更新：2026-12-01（Asia/Taipei）
 
+## 目前進度：V2.2 最終整合與驗收（2026-12-09，PR #21，尚未合併）
+
+- 期末展示候選版本：管理端初排比較使用基準起始解＋4 個 CP-SAT worker，新增一般派工保底機制（目標劣於基準的方案不提供套用）、目標改善率與 Java 驗算顯示、技術追溯資訊（快照雜湊、最佳界限、Gap）。啟動器新增 `-InitialWorkers`。
+- 排程驗收（產品實際路徑，Windows 8 核心＋雲端 2 核心）：10／30／50 人與 100 人三次，四種策略每次都不差於基準、全部通過 Java 驗算。Windows 100 人三次：整批完成 −9.7%、最長等待 −16.3%～−17.4%、逾時 6 人 → 0 人（證明最佳）、總等待 −1.2%～−1.5%；求解期間三端讀取 ≤ 10 ms。Android 與三端實機待使用者執行。
+- 後端 1,490 項 0 失敗（雲端與 Windows）；Web 366 項通過。 [最終驗收報告](docs/V2.2_FINAL_ACCEPTANCE_REPORT.md)｜[展示操作手冊](docs/V2.2_FINAL_DEMO_GUIDE.md)
+
+## 歷史進度：V2.2 三端產品整合（2026-12-08）
+
+- 分支 `feature/v2-2-product-integration`，基於 Codex 後端 `feature/v2-2-backend-integration`（`33f82e8`）。`v2.1-semester-demo` 標籤未修改。
+- Web 三端改用一鍵登入；移除 V1／V2 選擇、讀寫兩組帳密與 WS1／WS2 確認碼流程；一般介面改用產品用語。
+- 管理端「健檢排程」：產生 → 進度（階段、目前策略、已完成策略 n / 5、已經過時間）→ 多策略比較（卡片、效益數字、長條圖、時間軸、比較表）→ 選擇 → 套用。
+- 受檢者端新增「下一站更新」進度（依 `nextStationStatus`），與健檢整體完成進度分開。
+- Android Staff／Patient 改用一鍵登入；Staff App 只保留開始／完成（P2／P3）流程。
+- 後端小修：STAFF token 可讀場次檢視；ADMIN token 可用進階分析的固定研究情境（含新增測試）。
+- 驗證（2026-12-08）：前端建置與 Vitest 通過；後端 `V22SyntheticLoginTest`、`IntegratedDemoPlanStoreTest`、`V22InitialComparisonTest`（含真實 CP-SAT）全部通過；Android 兩個 App 建置成功；10 人與 100 人場次 Web 三端實機驗收通過；Android 單元測試 Patient 60 項、Staff 67 項全部通過，模擬器操作驗收通過。實體手機尚未測試。
+- 排程求解效益改善：100 人場次原本四種 CP-SAT 策略皆未優於規則式基準。原因為初排只用 1 個 worker、且未以已驗算基準作為起始解；改為基準起始解＋4 個 worker（時間上限、模型、資料、指標不變）後，測試機上四種策略都在自己的目標上勝過基準並通過驗算。並修正 PR 既有的 54 項後端測試失敗；`mvn test` 1,486 項 0 失敗。 [改善報告](docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md)
+
 ## 目前進度：V2.1 Stage 06D-2 PASS／CLOSED（2026-12-01 16:15 核准）
 
 - **06D-2＝PASS／CLOSED**，保留六項限制：Option 1；合成來源兩輪版本核對；Oracle 事實位於單一唯讀交易；不宣稱同一 SCN；Schema／Session 層級隔離；不代表正式醫療來源已核定。 [結案](docs/v2/integration/v2_1_stage06d2_closure.md)

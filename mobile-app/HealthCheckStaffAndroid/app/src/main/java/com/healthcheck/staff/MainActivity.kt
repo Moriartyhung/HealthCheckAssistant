@@ -29,9 +29,10 @@ class MainActivity : ComponentActivity() {
                 // V2 Demo 只在 Debug 版提供（Release 版的 V2DemoEntry.AVAILABLE 為 false）
                 val demoAvailable = V2DemoEntry.AVAILABLE && BuildConfig.DEBUG
                 var showV2Demo by rememberSaveable { mutableStateOf(false) }
-                // 100 人合成排程：Debug 限定，連線本機展示後端（Release 版的 AVAILABLE 為 false）
+                // V2.2：本機整合模式（Debug 版）以一鍵登入的整合流程作為唯一主要流程，啟動後直接進入。
+                // Release 版的 IntegratedDemoEntry.AVAILABLE 為 false，仍使用原本的流程。
                 val integratedAvailable = IntegratedDemoEntry.AVAILABLE && BuildConfig.DEBUG
-                var showIntegrated by rememberSaveable { mutableStateOf(false) }
+                var showIntegrated by rememberSaveable { mutableStateOf(integratedAvailable) }
                 if (integratedAvailable && showIntegrated) {
                     IntegratedDemoEntry.Screen(onBack = { showIntegrated = false })
                 } else if (demoAvailable && showV2Demo) {
@@ -47,7 +48,8 @@ class MainActivity : ComponentActivity() {
                 } else {
                     StaffHomeScreen(
                         vm,
-                        onOpenV2Demo = if (demoAvailable) ({ showV2Demo = true }) else null,
+                        // V2.2：不再提供舊版／模擬資料流程的選擇。
+                        onOpenV2Demo = null,
                         onOpenIntegrated = if (integratedAvailable) ({ showIntegrated = true }) else null,
                     )
                 }

@@ -18,7 +18,7 @@ class IntegratedDemoClientTest {
 
     @Before fun start() {
         server = MockWebServer().apply { start() }
-        client = IntegratedDemoClient(server.url("/").toString(), "synthetic", "test-secret")
+        client = IntegratedDemoClient(server.url("/").toString())
     }
 
     @After fun stop() = server.shutdown()
@@ -41,13 +41,23 @@ class IntegratedDemoClientTest {
         "stationName":"合成抽血站 A","startSec":0,"endSec":420,"completedSec":420}],
         "declinedOptional":[{"taskId":"2419","examId":"E010","examName":"骨密度"}],"solverStatus":"FEASIBLE","javaValidation":"PASSED"}"""
 
-    @Test fun readsOnlyTheSelectedVisitWithLoginAndAndroidHeaderAndNoOrigin() = runBlocking {
+    private fun login(token: String = "tok-1", role: String = "STAFF") =
+        json("""{"tokenType":"Bearer","accessToken":"$token","expiresAt":"2099-01-02T08:00:00Z","role":"$role","subject":"synthetic-staff"}""")
+
+    @Test fun signsInWithOneClickThenReadsTheSelectedVisitWithAndroidHeaderAndNoOrigin() = runBlocking {
+        server.enqueue(login())
         server.enqueue(json(patient))
         val view = client.patient("P042")
+        val signIn = server.takeRequest()
+        assertEquals("/api/v2/scheduler-demo/integrated/mobile/login", signIn.path)
+        assertEquals("""{"role":"STAFF"}""", signIn.body.readUtf8())
+        assertEquals("synthetic", signIn.getHeader("X-HC-Demo-Login"))
+        assertNull(signIn.getHeader("Origin"))
         val request = server.takeRequest()
         assertEquals("GET", request.method)
         assertEquals("/api/v2/scheduler-demo/integrated/mobile/patients/P042", request.path)
-        assertTrue(request.getHeader("Authorization")!!.startsWith("Basic "))
+        assertEquals("Bearer tok-1", request.getHeader("Authorization"))
+        assertEquals("Bearer tok-1", client.authorizationHeader())
         assertEquals("android-synthetic", request.getHeader("X-HC-Demo-Client"))
         assertNull(request.getHeader("Origin"))
         assertEquals("S005", view.next?.stationId)
@@ -56,39 +66,37 @@ class IntegratedDemoClientTest {
     }
 
     @Test fun refusesAResponseForAnotherVisitOrNonSyntheticData() {
+        server.enqueue(login())
         server.enqueue(json(patient))
         expect("INVALID_RESPONSE", 0) { client.patient("P043") }
         server.enqueue(json(patient.replace("\"SYNTHETIC\"", "\"FORMAL\"")))
         expect("INVALID_RESPONSE", 0) { client.patient("P042") }
         expect("INVALID_INPUT", 0) { client.patient("P042/../P001") }
-        assertEquals(2, server.requestCount)
+        assertEquals(3, server.requestCount)
     }
 
-    @Test fun commandsFetchACsrfTokenAndReturnItWithItsCookieAndAnEmptyBody() = runBlocking {
-        server.enqueue(json("""{"token":"tok-1"}""").addHeader("Set-Cookie",
-            "HC_V2_SCHEDULER_CSRF=cookie-1; Path=/api/v2/scheduler-demo; HttpOnly; SameSite=Strict"))
-        server.enqueue(json("""{"success":true,"message":"展示檢查完成狀態已更新"}"""))
-        assertTrue(client.complete("c0de-1", "P042", "S005", "SYN-1").success)
-        assertEquals("/api/v2/scheduler-demo/csrf", server.takeRequest().path)
-        val post = server.takeRequest()
-        assertEquals("POST", post.method)
-        assertEquals("/api/v2/scheduler-demo/integrated/mobile/ws2", post.path)
-        assertEquals("tok-1", post.getHeader("X-HC-SCHEDULER-CSRF"))
-        assertTrue(post.getHeader("Cookie")!!.contains("HC_V2_SCHEDULER_CSRF=cookie-1"))
-        assertEquals("c0de-1", post.getHeader("X-HC-Demo-Code"))
-        assertEquals("SYN-1", post.getHeader("X-HC-Demo-Plan-Version"))
-        assertEquals(0L, post.bodySize)
-        assertNull(post.getHeader("Origin"))
+    @Test fun refusesALoginReplyForAnotherRole() {
+        server.enqueue(login(role = "ADMIN"))
+        expect("INVALID_RESPONSE", 0) { client.directory() }
+        assertNull(client.authorizationHeader())
+    }
+
+    @Test fun logsInAgainOnceWhenTheTokenHasExpired() = runBlocking {
+        server.enqueue(login("tok-old"))
+        server.enqueue(json("""{"code":"UNAUTHENTICATED","message":"x"}""", 401))
+        server.enqueue(login("tok-new"))
+        server.enqueue(json(patient))
+        assertEquals("P042", client.patient("P042").patientId)
+        assertEquals("Bearer tok-new", client.authorizationHeader())
     }
 
     @Test fun mapsAuthenticationConflictsAndOfflineErrors() {
+        server.enqueue(login())
+        server.enqueue(json("""{"code":"UNAUTHENTICATED","message":"x"}""", 401))
         server.enqueue(json("""{"code":"UNAUTHENTICATED","message":"x"}""", 401))
         expect("UNAUTHENTICATED", 401) { client.directory() }
-        server.enqueue(json("""{"token":"t"}"""))
-        server.enqueue(json("""{"code":"STALE_PLAN","message":"x"}""", 409))
-        expect("STALE_PLAN", 409) { client.check("P042", "S005", "SYN-old") }
-        assertEquals("排程版本已更新，請重新查詢後再操作", IntegratedDemoException(409, "STALE_PLAN").text)
-        assertEquals("確認碼已使用，請勿重複送出", IntegratedDemoException(409, "CODE_ALREADY_USED").text)
+        assertEquals("登入已逾時，請重新登入", IntegratedDemoException(401, "UNAUTHENTICATED").text)
+        assertEquals("排程已更新，請重新查詢後再操作", IntegratedDemoException(409, "STALE_PLAN").text)
         server.shutdown()
         expect("OFFLINE", 0) { client.directory() }
     }

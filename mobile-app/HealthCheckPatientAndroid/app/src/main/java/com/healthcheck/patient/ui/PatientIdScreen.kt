@@ -104,7 +104,7 @@ fun PatientIdScreen(
             if (onOpenIntegrated != null) {
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(onClick = onOpenIntegrated, modifier = Modifier.fillMaxWidth()) {
-                    Text("100 人合成排程（本機展示，Debug 限定）")
+                    Text("前往我的健檢進度")
                 }
             }
         }

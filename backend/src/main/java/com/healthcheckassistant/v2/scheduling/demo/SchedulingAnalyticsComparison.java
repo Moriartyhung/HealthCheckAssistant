@@ -65,9 +65,16 @@ final class SchedulingAnalyticsComparison {
     }
 
     Baseline runBaseline(DemoScenarioCatalog.Scenario scenario, Duration timeout) throws InterruptedException {
+        return runBaseline(scenario, timeout, () -> {}, () -> {});
+    }
+
+    Baseline runBaseline(DemoScenarioCatalog.Scenario scenario, Duration timeout, Runnable solving, Runnable validating)
+            throws InterruptedException {
         String hash = scenario.evidence().inputHash();
         try {
-            byte[] reply = dispatch.solve(SchedulerContractHashes.canonical(scenario.input()), timeout);
+            byte[] input = SchedulerContractHashes.canonical(scenario.input());
+            solving.run();
+            byte[] reply = dispatch.solve(input, timeout);
             var proposal = JSON.readTree(reply);
             if (proposal == null || !proposal.path("inputHash").asText().equals(hash)) {
                 return unavailableBaseline(hash, "CHECK_FAILED", "REJECTED", "RESULT_BINDING_MISMATCH");
@@ -76,6 +83,7 @@ final class SchedulingAnalyticsComparison {
                 return new Baseline("INCOMPLETE", "NOT_RUN", "NOT_RUN", "BASELINE_UNASSIGNED_TASKS",
                         hash, null, empty(), empty(), proposal.path("unassignedTaskIds"));
             }
+            validating.run();
             var verdict = AnalyticsBaselineVerifier.validate(scenario.input(), proposal);
             if (!verdict.accepted()) {
                 return unavailableBaseline(hash, "CHECK_FAILED", "REJECTED", verdict.code());
@@ -92,9 +100,15 @@ final class SchedulingAnalyticsComparison {
 
     Strategy runStrategy(DemoScenarioCatalog.Scenario scenario, String strategy,
                                  SchedulingAnalyticsMetrics baseline, Duration timeout) throws InterruptedException {
+        return runStrategy(scenario, strategy, baseline, timeout, () -> {}, () -> {});
+    }
+
+    Strategy runStrategy(DemoScenarioCatalog.Scenario scenario, String strategy, SchedulingAnalyticsMetrics baseline,
+                         Duration timeout, Runnable solving, Runnable validating) throws InterruptedException {
         String hash = scenario.evidence().inputHash();
         try {
             var initial = SchedulerDemoService.prepareInitial(scenario, strategy);
+            solving.run();
             byte[] reply = cpsat.solve(initial.input(), timeout);
             var status = initial.verifier().boundStatus(reply);
             if (List.of("UNKNOWN", "INFEASIBLE").contains(status.status())) {
@@ -105,6 +119,7 @@ final class SchedulingAnalyticsComparison {
             if (!List.of("OPTIMAL", "FEASIBLE").contains(status.status())) {
                 return unavailableStrategy(strategy, hash, status.status(), "NOT_RUN", status.status(), status.runtimeSec());
             }
+            validating.run();
             var verified = initial.verifier().verify(reply);
             var result = verified.result();
             var assignments = result.get("assignments");

@@ -99,3 +99,7 @@
 .planstore-records { flex-basis: 100%; color: var(--ink-secondary); font-size: var(--text-support); }
 .integrated-writer { border: 1px solid #e3e8dc; border-radius: 10px; padding: 12px 14px; }
 .integrated-writer legend { padding: 0 6px; font-weight: 600; }
+
+.integrated-progress-line { margin: 0; padding: .5rem 1rem; border-left: 4px solid #28684f; border-radius: 10px;
+  background: #f4f8f1; color: #24503c; font-size: var(--text-support); }
+.integrated-progress-line[data-phase="FAILED"] { border-left-color: #b33f3f; background: #fff1ef; color: #8f2f2f; }

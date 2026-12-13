@@ -95,6 +95,8 @@ public interface PlanStore {
         NOT_IN_PLAN,
         /** The actual time is in the future, before the session, or not after the start. */
         INVALID_TIME,
+        /** A required predecessor has no accepted completion. */
+        PREREQUISITES_NOT_MET,
         /** The session is not LIVE and OPEN (DRAFT, CLOSED or ARCHIVED); nothing is written. */
         SESSION_NOT_OPEN,
         /** Start/complete: the task's visit is not CHECKED_IN; nothing is written. */

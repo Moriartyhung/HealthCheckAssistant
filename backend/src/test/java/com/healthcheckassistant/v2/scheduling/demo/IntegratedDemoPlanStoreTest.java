@@ -106,6 +106,8 @@ class IntegratedDemoPlanStoreTest {
             assertEquals(PlanStore.Outcome.APPLIED, started.outcome());
             assertEquals(revision + 1, started.revision());
             assertEquals(PlanStore.Outcome.REPLAYED, demo.start(first, "s-1", revision).outcome());
+            assertEquals(PlanStore.Outcome.KEY_REUSED, demo.start(second, "s-1", started.revision()).outcome());
+            assertEquals(PlanStore.Outcome.KEY_REUSED, demo.complete(first, "s-1", started.revision()).outcome());
             assertEquals(PlanStore.Outcome.ALREADY_STARTED, demo.start(first, "s-1b", started.revision()).outcome());
             assertEquals(1, demo.bridge().load(demo.session()).inProgress().size());
             assertEquals("ACTIVE", demo.service().view().status());
@@ -120,6 +122,10 @@ class IntegratedDemoPlanStoreTest {
             assertEquals(first.taskId(), view.completed().get(0).assignment().taskId());
             assertEquals(first.endSec(), view.completed().get(0).completedSec());
             assertEquals("REPLAN_FAILED", settled(demo.service()));
+            var patient = demo.service().patient("P001");
+            assertEquals("FAILED_PLAN_RETAINED", patient.nextStationStatus());
+            assertEquals(demo.plan().version(), patient.planVersion());
+            assertFalse(patient.guidanceAvailable());
             // Replays still answer from the store; new work waits for active guidance.
             assertEquals(PlanStore.Outcome.REPLAYED, demo.complete(first, "c-1", started.revision()).outcome());
             assertEquals(PlanStore.Outcome.STALE_PLAN, demo.start(second, "s-2", demo.revisionNow()).outcome());
@@ -138,6 +144,7 @@ class IntegratedDemoPlanStoreTest {
             // b is still in progress: no replan yet, guidance stays on the verified plan.
             assertEquals("ACTIVE", demo.service().view().status());
             assertTrue(demo.service().replanWaiting());
+            assertEquals("WAITING_FOR_REPLAN", demo.service().patient("P001").nextStationStatus());
             assertEquals(1, demo.service().view().completedCount());
             // Completing the last in-progress task starts the owed replan.
             assertEquals(PlanStore.Outcome.APPLIED, demo.complete(b, "c-b", revision).outcome());

@@ -3,10 +3,11 @@ import {useOutletContext} from 'react-router-dom'
 import type {IntegratedDemoApi, IntegratedDemoView} from '../../api/v2SchedulerIntegratedDemoApi'
 import type {PlanState, PlanStoreClient} from '../../api/v2/planStoreApi'
 import {V2ApiError} from '../../api/v2/v2Errors'
+import type {OneClickClient} from '../../api/v2OneClickApi'
 
 /**
- * V2.1 W1: the P1–P6 connection of the integrated demo. P1／P4 use the demo read account; P2／P3／P5／P6 use the
- * dedicated write account (V2_READ + V2_EXECUTION_WRITE, loopback only, its own CSRF). Credentials stay in the clients.
+ * V2.2: the plan-store connection of one signed-in role. Admin and staff each use their own one-click Bearer token;
+ * the server decides what each role may read or change. reader and writer are the same client.
  */
 export interface IntegratedPlanStore {
   sessionId: string
@@ -24,8 +25,12 @@ export interface IntegratedRoleContext {
   refresh: () => Promise<void>
   fetching: boolean
   fetchedAt: number
-  /** Present only when the workspace was connected with the write account and the server names its session. */
+  /** Present once the server names its session. */
   planStore?: IntegratedPlanStore | null
+  /** V2.2: the signed-in role of this workspace. */
+  role?: 'ADMIN' | 'STAFF'
+  /** V2.2: initial schedule comparison (admin only). */
+  scheduling?: OneClickClient | null
 }
 
 export function useIntegratedRole() {
@@ -42,7 +47,7 @@ export function integratedTime(epochAt: string, seconds: number) {
 
 export function integratedCommandError(error: Error | null) {
   if (!error || !('code' in error)) return error
-  if (error.code === 'STALE_PLAN') return new Error('展示排程版本已變更，請重新判斷。')
+  if (error.code === 'STALE_PLAN') return new Error('排程已更新，請重新查詢後再操作。')
   if (error.code === 'CODE_ALREADY_USED') return new Error('確認碼已使用。')
   return error
 }
@@ -61,7 +66,9 @@ const planStoreText: Record<string, string> = {
   WORK_IN_PROGRESS: '還有檢查進行中，請等進行中的檢查完成後再重排。',
   SCHEDULER_BUSY: '求解器正在處理另一個排程工作，請稍後再試。',
   CANDIDATE_NOT_FOUND: '這個重排候選已失效（可能有新的完成紀錄或已被取代），請重新產生。',
-  SESSION_NOT_FOUND: '找不到這個展示場次，請重新連線。',
+  SESSION_NOT_FOUND: '找不到今日健檢場次，請重新登入。',
+  PREREQUISITES_NOT_MET: '這項檢查的前置檢查尚未完成，暫時不能開始。',
+  PLAN_STATE_CHANGED: '排程狀態已變更，已重新讀取，請再確認一次。',
 }
 
 export function planStoreCommandError(error: Error | null): Error | null {
@@ -70,7 +77,7 @@ export function planStoreCommandError(error: Error | null): Error | null {
   if (error.status === 429) return new Error(planStoreText.SCHEDULER_BUSY + '（SCHEDULER_BUSY）')
   if (error.code && planStoreText[error.code]) return new Error(`${planStoreText[error.code]}（${error.code}）`)
   if (error.status === 422) return new Error(`求解或 Java 驗算沒有產生可用的候選，原有排程維持不變。（${error.code ?? 'UNPROCESSABLE'}）`)
-  if (error.kind === 'FORBIDDEN') return new Error('寫入帳號沒有權限，或不是從本機連線。（FORBIDDEN）')
-  if (error.kind === 'UNAUTHENTICATED') return new Error('寫入帳號或密碼錯誤，請斷開後重新連線。（UNAUTHENTICATED）')
+  if (error.kind === 'FORBIDDEN') return new Error('目前的登入身分無法執行此操作。（FORBIDDEN）')
+  if (error.kind === 'UNAUTHENTICATED') return new Error('登入已逾時，請重新登入。（UNAUTHENTICATED）')
   return error
 }

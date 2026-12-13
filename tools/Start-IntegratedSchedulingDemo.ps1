@@ -37,12 +37,17 @@ param(
     [switch]$SinglePatient,
     [ValidateSet(10, 30, 50, 100)]
     [int]$Cohort = 10,
+    # V2.2：管理端初排比較的 CP-SAT worker 數（預設 4）。電腦核心較少或同機執行模擬器很慢時可改為 2。
+    [ValidateRange(1, 8)]
+    [int]$InitialWorkers = 4,
     # 同時啟動 Web（Vite 開發伺服器）。
     [switch]$WithWeb,
     # 舊版行為：後端在目前視窗前景執行（Ctrl+C 停止）。不能與 -WithWeb 一起使用。
     [switch]$Foreground,
     # 以 DPAPI 加密儲存本次輸入的帳密（存在專案資料夾外）。
     [switch]$SaveCredentials,
+    # 使用本機合成身分的一鍵登入。相容性檢查用帳密於每次啟動隨機建立。
+    [switch]$OneClick,
     # 刪除已儲存的帳密後結束。
     [switch]$ResetCredentials,
     # 只列出帳號名稱與受檢者代碼後結束（不顯示密碼）。
@@ -216,7 +221,21 @@ foreach ($port in $ports) {
 }
 Write-Ok "連接埠 $($ports -join '、') 可用（1 是離線 JDBC 佔位，不會真的連線）"
 
-$creds = Read-Credentials
+function New-SyntheticCredential([string]$name) {
+    $secret = ConvertTo-SecureString ([guid]::NewGuid().ToString('N')) -AsPlainText -Force
+    return [pscredential]::new($name, $secret)
+}
+
+if ($OneClick -and ($SaveCredentials -or $SinglePatient)) {
+    Stop-WithError '-OneClick 請搭配多人場次，且不使用 -SaveCredentials。'
+}
+$creds = if ($OneClick) {
+    [pscustomobject]@{
+        Reader = New-SyntheticCredential 'legacy-demo-reader'
+        Writer = New-SyntheticCredential 'legacy-demo-writer'
+        Patient = New-SyntheticCredential 'P001'
+    }
+} else { Read-Credentials }
 $problem = Test-Credentials $creds
 if ($problem) { Stop-WithError $problem }
 if ($SaveCredentials) { Save-Credentials $creds }
@@ -239,10 +258,12 @@ $overrides = [ordered]@{
     V2_SCHEDULER_INTEGRATED_ENABLED = 'true'
     V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT = $SinglePatient.IsPresent.ToString().ToLowerInvariant()
     V2_SCHEDULER_INTEGRATED_COHORT = $Cohort.ToString([Globalization.CultureInfo]::InvariantCulture)
+    V2_SCHEDULER_INITIAL_WORKERS = $InitialWorkers.ToString([Globalization.CultureInfo]::InvariantCulture)
     V2_SCHEDULER_DEMO_PYTHON = $pythonExecutable
     V2_SCHEDULER_DEMO_SCRIPT_DIR = (Join-Path $root 'scheduler-offline')
     V2_SCHEDULER_DEMO_PYTHONPATH = $null
     V2_DEMO_PLANSTORE_ENABLED = 'true'
+    V2_DEMO_ONE_CLICK_ENABLED = $OneClick.IsPresent.ToString().ToLowerInvariant()
     V2_EXECUTION_TEST_USERNAME = $creds.Writer.UserName
     V2_EXECUTION_TEST_PASSWORD = $writerPassword
     V2_DEMO_PATIENT_ACCOUNTS_ENABLED = $(if ($SinglePatient) { 'false' } else { 'true' })
@@ -342,6 +363,7 @@ if ($WithWeb) {
 Write-Host ''
 Write-Host '================ 本機合成展示 ================' -ForegroundColor Yellow
 Write-Host "場次規模：$Cohort 人（合成資料，非真實病人；不連 Oracle）"
+Write-Host "初排比較：規則式基準＋四種 CP-SAT 策略（基準作為起始解，$InitialWorkers 個 worker）"
 if ($WithWeb) {
     Write-Host '管理員 Web：  http://127.0.0.1:5173/admin'
     Write-Host '工作人員 Web：http://127.0.0.1:5173/staff'
@@ -349,7 +371,11 @@ if ($WithWeb) {
     Write-Host '最佳化成效分析：http://127.0.0.1:5173/admin/v2/scheduler-demo'
 }
 Write-Host 'Android 模擬器的伺服器位址：http://10.0.2.2:8080/'
-Write-Host "帳號名稱：.\tools\Start-IntegratedSchedulingDemo.ps1 -ShowAccounts -Cohort $Cohort"
+if ($OneClick) {
+    Write-Host '已啟用本機合成身分一鍵登入。'
+} else {
+    Write-Host "帳號名稱：.\tools\Start-IntegratedSchedulingDemo.ps1 -ShowAccounts -Cohort $Cohort"
+}
 Write-Host '停止服務：.\tools\Stop-IntegratedSchedulingDemo.ps1'
 Write-Host "日誌：$stateDir"
 $savedCount = @(Get-ChildItem -LiteralPath $analyticsSavedDir -Filter 'live-*.json' -File -ErrorAction SilentlyContinue).Count

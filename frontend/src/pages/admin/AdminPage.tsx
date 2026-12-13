@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { useAdmin } from '../../hooks/queries'
 import { Link } from 'react-router-dom'
@@ -14,6 +13,7 @@ import { useIntegratedRole } from '../integrated/integratedRole'
 import { Pager, usePaged } from '../integrated/integratedPaging'
 import { PlanAlerts, StationLoad, nextByPatient } from '../integrated/IntegratedInsights'
 import { ReplanPanel } from '../integrated/ReplanPanel'
+import { InitialComparisonPanel } from './InitialComparisonPanel'
 
 export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: string}) {
   const demo = useIntegratedRole()
@@ -44,7 +44,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
     <div className="page-intro">
       <span className="eyebrow">DAILY OVERVIEW</span>
       <h1>當日健檢進度</h1>
-      <p>{demo ? '查看本場次各合成受檢者的進度，產生並套用本次展示排程。' : '查看受檢者完成狀態，每 5 秒自動更新。'}</p>
+      <p>{demo ? '掌握今日健檢場次的受檢者進度，產生、比較並套用健檢排程。' : '查看受檢者完成狀態，每 5 秒自動更新。'}</p>
     </div>
     <div className="admin-toolbar">
       <span className="hint" role="status">{isFetching ? '正在同步進度…' : dataUpdatedAt
@@ -55,13 +55,15 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
     {!demo && <Feedback loading={query.isPending} error={query.error} retry={refresh}/>}
     {patients && <>
       <div className="metrics">
-        {([['受檢者總數', patients.length, '位'], ['已完成', completed, '位'], ['進行中', patients.length - completed, '位'],
+        {([['受檢者總數', patients.length, '位'], ['已完成', completed, '位'], ['尚未完成', patients.length - completed, '位'],
           ['檢查完成率', rate, '%']] as const)
           .map(([label, count, unit]) => <Card key={label}><CardContent><p>{label}</p>
             <strong>{count}<small>{unit}</small></strong>
             {label === '檢查完成率' && <Progress value={rate} aria-label="整體檢查完成率"/>}
           </CardContent></Card>)}
       </div>
+      {demo?.scheduling && <InitialComparisonPanel client={demo.scheduling} appliedVersion={demo.view.planVersion}
+        onApplied={demo.refresh}/>}
       {demo && <div className="ops-grid"><StationLoad view={demo.view}/><PlanAlerts view={demo.view}/></div>}
       <Card className="admin-table">
         <div className="table-heading"><h2>受檢者一覽</h2><span>即時掌握每一位受檢者的進度</span></div>
@@ -71,7 +73,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
               onChange={event => {setSearch(event.target.value); paged.setPage(0)}}/></label>
             <label className="block">進度 <select value={progress}
               onChange={event => {setProgress(event.target.value as typeof progress); paged.setPage(0)}}>
-              <option value="ALL">全部</option><option value="ACTIVE">進行中</option><option value="DONE">已完成</option>
+              <option value="ALL">全部</option><option value="ACTIVE">尚未完成</option><option value="DONE">已完成</option>
               {planned && <option value="UNSCHEDULED">未排入下一站</option>}
             </select></label>
           </div>}
@@ -94,7 +96,7 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
                   <Progress value={percent} aria-label={patient.patientName + '完成進度'}/><span>{percent}%</span>
                 </div></TableCell>
                 {planned && <TableCell>{upcoming ? upcoming.stationName : done ? '—' : <span className="text-destructive">未排入</span>}</TableCell>}
-                <TableCell><Badge variant={done ? 'default' : 'secondary'}>{done ? '已完成' : '進行中'}</Badge></TableCell>
+                <TableCell><Badge variant={done ? 'default' : 'secondary'}>{patientStatusText(patient)}</Badge></TableCell>
               </TableRow>
             })}</TableBody>
           </Table>
@@ -110,10 +112,16 @@ export function AdminPage({schedulerAnalysisPath}: {schedulerAnalysisPath?: stri
       <Card>
         <CardHeader><h2 id="admin-advanced-tools" className="text-lg font-semibold">進階工具</h2></CardHeader>
         <CardContent className="space-y-3">
-          <p>比較排程策略，查看甘特圖、求解與 Java 驗算指標。</p>
-          <Button asChild variant="outline"><Link to={schedulerAnalysisPath}>排程演算法分析</Link></Button>
+          <p>深入研究用：詳細甘特圖、求解器指標、Java 驗算資訊與完整策略比較。</p>
+          <Button asChild variant="outline"><Link to={schedulerAnalysisPath}>排程成效分析（進階）</Link></Button>
         </CardContent>
       </Card>
     </section>}
   </>
+}
+
+/** 受檢者狀態：還沒有完成任何項目時是「未開始」，不是「進行中」。 */
+export function patientStatusText(patient: {completedCount: number; totalCount: number}): string {
+  if (patient.totalCount > 0 && patient.completedCount === patient.totalCount) return '已完成'
+  return patient.completedCount > 0 ? '進行中' : '未開始'
 }

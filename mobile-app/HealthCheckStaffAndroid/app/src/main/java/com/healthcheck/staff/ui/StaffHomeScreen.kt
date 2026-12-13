@@ -110,7 +110,7 @@ fun StaffHomeScreen(
             if (onOpenIntegrated != null) {
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(onClick = onOpenIntegrated, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text("100 人合成排程站點作業（本機展示，Debug 限定）")
+                    Text("前往工作人員工作站")
                 }
             }
         }

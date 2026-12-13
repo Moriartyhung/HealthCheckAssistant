@@ -31,8 +31,9 @@ export interface IntegratedPatient {
   declinedOptional?: IntegratedExam[]
 }
 
-const progressKinds = ['INITIAL', 'REPLAN', 'CANDIDATE'] as const
-const progressPhases = ['SUBMITTED', 'SOLVING', 'VALIDATING', 'DONE', 'FAILED'] as const
+// V2.2: INITIAL_COMPARISON (rule-based baseline + four CP-SAT strategies) and its PREPARING phase.
+const progressKinds = ['INITIAL', 'INITIAL_COMPARISON', 'REPLAN', 'CANDIDATE'] as const
+const progressPhases = ['SUBMITTED', 'PREPARING', 'SOLVING', 'VALIDATING', 'DONE', 'FAILED'] as const
 /**
  * V2.1 U2: the latest scheduling job as the server ran it. Times are server times; elapsedMs is computed by the server.
  * There is no queue: SUBMITTED is the moment between handing the job to the single solving slot and its start.
@@ -47,6 +48,10 @@ export interface IntegratedProgress {
   solverStatus: string | null
   javaValidation: string | null
   outcome: string | null
+  /** V2.2, comparison jobs only: the strategy being solved and how many strategies finished (failed ones included). */
+  currentStrategy?: string | null
+  completedStrategies?: number | null
+  totalStrategies?: number | null
 }
 
 export interface IntegratedDemoView {
@@ -104,7 +109,16 @@ export interface IntegratedSelf {
   solverStatus: string | null
   javaValidation: string | null
   progress: IntegratedProgress | null
+  /** V2.2: what the patient's next-station guidance is waiting for; absent on older servers (null). */
+  nextStationStatus: NextStationStatus | null
+  /** V2.2: parent of the stored version after a replan; null otherwise. */
+  previousPlanVersion: string | null
 }
+
+export const nextStationStatuses = [
+  'NO_ACTIVE_PLAN', 'CURRENT_PLAN', 'WAITING_FOR_REPLAN', 'REPLANNING', 'NEW_PLAN_ACTIVE', 'FAILED_PLAN_RETAINED', 'COMPLETE',
+] as const
+export type NextStationStatus = typeof nextStationStatuses[number]
 
 /** Synthetic patient account names: P followed by three digits, exactly as the server accepts them. */
 export const syntheticPatientAccount = /^P[0-9]{3}$/
@@ -136,6 +150,8 @@ export function readProgress(value: unknown, invalid: () => Error): IntegratedPr
   if (!record(value) || !progressKinds.some(kind => kind === value.kind) || !progressPhases.some(phase => phase === value.phase)
     || !instant(value.startedAt) || !instant(value.serverTime) || !(value.finishedAt === null || instant(value.finishedAt))
     || !integer(value.elapsedMs) || !['solverStatus', 'javaValidation', 'outcome'].every(key => nullableText(value[key]))
+    || !(value.currentStrategy === undefined || nullableText(value.currentStrategy))
+    || !['completedStrategies', 'totalStrategies'].every(key => value[key] === undefined || value[key] === null || integer(value[key]))
     || ((value.phase === 'DONE' || value.phase === 'FAILED') !== (value.finishedAt !== null))) throw invalid()
   return value as unknown as IntegratedProgress
 }
@@ -177,8 +193,13 @@ export function readSelf(value: unknown, account: string, invalid: () => Error):
     || exams.filter(item => item.state === 'COMPLETED').length !== value.completedCount
     || (next !== null && (!value.guidanceAvailable
       || !exams.some(item => item.state === 'PENDING' && item.taskId === next.taskId)))) throw invalid()
+  const nextStationStatus = value.nextStationStatus ?? null
+  const previousPlanVersion = value.previousPlanVersion ?? null
+  if (!(nextStationStatus === null || nextStationStatuses.some(item => item === nextStationStatus))
+    || !nullableText(previousPlanVersion)) throw invalid()
   return {...(value as unknown as IntegratedSelf), declinedOptional:(value.declinedOptional ?? []) as IntegratedExam[],
-    progress:readProgress(value.progress, invalid)}
+    progress:readProgress(value.progress, invalid), nextStationStatus:nextStationStatus as NextStationStatus | null,
+    previousPlanVersion:previousPlanVersion as string | null}
 }
 
 export function createIntegratedDemoApi(request: Request, submit: Request, invalidResponse: () => Error) {

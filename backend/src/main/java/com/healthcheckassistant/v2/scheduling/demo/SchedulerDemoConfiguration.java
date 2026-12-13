@@ -4,6 +4,7 @@ import com.healthcheckassistant.v2.common.V2ApiException;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
 import com.healthcheckassistant.v2.scheduling.contract.PythonSubprocessSolverAdapter;
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
+import com.healthcheckassistant.v2.scheduling.persistence.InMemoryPlanStore;
 import com.healthcheckassistant.v2.security.PlanStoreApiMode;
 import com.healthcheckassistant.v2.security.SchedulerDemoAccess;
 import org.springframework.beans.factory.ObjectProvider;
@@ -45,12 +46,23 @@ class SchedulerDemoConfiguration {
     @ConditionalOnProperty(name = IntegratedDemoController.ENABLE, havingValue = "true")
     IntegratedDemoService integratedDemoService(SchedulerDemoAccess access, SchedulerDemoWorker worker,
                                                 @Value("${V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT:false}") boolean singlePatient,
-                                                @Value("${V2_SCHEDULER_INTEGRATED_COHORT:10}") int cohort) {
+                                                @Value("${V2_SCHEDULER_INTEGRATED_COHORT:10}") int cohort,
+                                                @Value("${V2_SCHEDULER_INITIAL_WORKERS:" + DEFAULT_INITIAL_WORKERS + "}")
+                                                int initialWorkers) {
         requireEnabled(access);
         var size = singlePatient ? IntegratedDemoFixture.Cohort.SINGLE : IntegratedDemoFixture.Cohort.forDemo(cohort);
         return new IntegratedDemoService(adapter("strategy.py", INTEGRATED_LIMITS),
-                new DynamicRouteAnalysis(adapter("dynamic_analysis.py", INTEGRATED_LIMITS)), worker, size);
+                new DynamicRouteAnalysis(adapter("dynamic_analysis.py", INTEGRATED_LIMITS)), worker, size,
+                new InMemoryPlanStore(), adapter("baseline_dispatch.py", INTEGRATED_LIMITS),
+                adapter("analytics_warm_start.py", INTEGRATED_LIMITS), initialWorkers);
     }
+
+    /**
+     * V2.2 scheduler improvement: CP-SAT workers of the initial comparison. With one worker CP-SAT runs no LNS
+     * portfolio; on the 100-visit cohort four workers turned every strategy from "no better than the baseline"
+     * into a verified improvement (docs/V2.2_SCHEDULER_IMPROVEMENT_REPORT.md). Replans keep one worker.
+     */
+    static final int DEFAULT_INITIAL_WORKERS = 4;
 
     /** V2.1 U1: synthetic patient accounts exist only for the patients of the running cohort. */
     @Bean
