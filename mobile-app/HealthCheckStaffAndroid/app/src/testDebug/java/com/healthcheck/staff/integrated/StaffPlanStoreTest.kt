@@ -180,7 +180,7 @@ class StaffPlanStoreTest {
         assertEquals("/api/v2/sessions/9007199254740993/tasks/2001/complete", commands.last().path)
         assertEquals("5", commands.last().getHeader("X-HC-State-Rev"))
         assertTrue(planReads.all { it.getHeader("Authorization") == token })
-        assertTrue(vm.state.value.success!!.contains("系統正在為受檢者更新下一站"))
+        assertTrue(vm.state.value.success!!.endsWith("檢查完成。"))
     }
 
     @Test fun refusalsAreExplainedAndANetworkFailureIsResentWithTheSameKey() {

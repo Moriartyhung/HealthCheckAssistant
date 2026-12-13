@@ -182,7 +182,7 @@ it('compares strategies, applies the chosen one, and shares it with staff and pa
   await user.click(within(await row()).getByRole('button', {name:/開始檢查/}))
   await within(station).findByText(/已開始檢查/)
   await user.click(await within(await row()).findByRole('button', {name:/完成檢查/}, {timeout:3_000}))
-  await within(station).findByText(/檢查完成。系統正在為受檢者更新下一站/)
+  await within(station).findByText(/檢查完成。/)
   const tasks = commands.filter(item => /\/tasks\//.test(item.url))
   expect(tasks.map(item => item.url.split('/').at(-1))).toEqual(['start', 'complete'])
   expect(tasks.every(item => item.headers.get('Authorization') === bearerFor('STAFF'))).toBe(true)

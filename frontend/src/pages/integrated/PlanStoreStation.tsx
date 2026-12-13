@@ -42,7 +42,7 @@ export function PlanStoreStation({view, planStore, refresh, stationId, highlight
     },
     onMutate: () => {setMessage(''); setResend(null)},
     onSuccess: (result, {row, action}) => setMessage(`${row.patientId} ${row.examName}：${action === 'start' ? '已開始檢查' : '檢查完成'}`
-      + (action === 'complete' ? '。系統正在為受檢者更新下一站。' : '')
+      + (action === 'complete' ? '。' : '')
       + (result.outcome === 'REPLAYED' ? '（這個操作先前已送達，這次沒有重複記錄）' : '')),
     onError: (error, vars) => { if (error instanceof V2ApiError && error.kind === 'NETWORK') setResend(vars) },
     onSettled: () => refresh(),
