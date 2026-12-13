@@ -1,6 +1,6 @@
 ## 3. V2.3 數學模型重構
 
-實作：`scheduler-offline/hc23/model.py`（模型）、`hc23/solve.py`（求解流程）、`strategy_v23.py`（與 `strategy.py`／`analytics_warm_start.py` 相同的 stdin／stdout 契約）。硬性限制 H1～H5、四種目標與指標定義都不變；以下每一項改寫都**不刪除任何可行排程、不改變任何目標值**，證明如下。
+實作：`scheduler-offline/hc23/model.py`（模型）、`hc23/solve.py`（求解流程）、`strategy_v23.py`（與 `strategy.py`／`analytics_warm_start.py` 相同的 stdin／stdout 契約）。硬性限制 H1～H5、四種目標與指標定義都不變；以下每一項改寫都**保留四種目標的最優值，並可還原所求得的排程**，證明如下。
 
 ### 3.1 R1 無損時間縮放（15 秒為單位）
 

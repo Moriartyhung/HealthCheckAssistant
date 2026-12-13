@@ -31,6 +31,8 @@ it('renders the bounds, the three-run table and the dynamic comparison from the 
   expect(screen.getByText('110.8 分')).toBeTruthy()
   expect(screen.getByText('2.4%')).toBeTruthy()
   expect(screen.getByText('113.5 分／113.8 分／113.8 分')).toBeTruthy()
+  expect(screen.getByRole('columnheader', {name: '總等待'})).toBeTruthy()
+  expect(screen.getByText('91,000 秒')).toBeTruthy()
   expect(screen.getByText('14（4）')).toBeTruthy()
 })
 

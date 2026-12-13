@@ -65,7 +65,7 @@ function V23ResearchContent({source}: {source: string}) {
   const unitFor = (strategy: string) => strategy === 'MIN_TOTAL_WAITING_TIME' || strategy === 'MIN_TOTAL_TARDINESS'
     ? (n: number) => n.toLocaleString('zh-TW') + ' 秒' : minutes
   return <div className="v23-research-body" aria-label="V2.3 研究摘要內容">
-    <p className="hint">{data.environment}；產生時間 {data.generatedAt}。數據來自原始實驗紀錄，皆經 Python 檢查器與 Java 驗算。</p>
+    <p className="hint">{data.environment}；產生時間 {data.generatedAt}。初排表為雲端研究紀錄，通過 Python 檢查；Windows 產品路徑的 Java 驗算結果見最終驗收報告。</p>
     <ul>{data.conclusions.map(c => <li key={c}>{c}</li>)}</ul>
     <h3>場次完工時間：理論下界與最佳可行解</h3>
     <Table aria-label="理論下界">
@@ -90,11 +90,11 @@ function V23ResearchContent({source}: {source: string}) {
     <h3>動態重排（合成事件模擬，同一初始排程與事件序列）</h3>
     <Table aria-label="動態重排比較">
       <TableHeader><TableRow><TableHead>情境</TableHead><TableHead>方法</TableHead><TableHead>完工</TableHead>
-        <TableHead>平均等待</TableHead><TableHead>最長等待</TableHead><TableHead>逾期人數</TableHead><TableHead>重排（套用）</TableHead>
+        <TableHead>總等待</TableHead><TableHead>最長等待</TableHead><TableHead>逾期人數</TableHead><TableHead>重排（套用）</TableHead>
         <TableHead>下一站變更</TableHead><TableHead>累積運算</TableHead></TableRow></TableHeader>
       <TableBody>{data.dynamic.map(r => <TableRow key={`${r.size}-${r.scenario}-${r.label}`}>
         <TableCell>{Number(r.size)} 人／{r.scenario}</TableCell><TableCell>{r.label}</TableCell>
-        <TableCell>{minutes(r.makespanSec)}</TableCell><TableCell>{minutes(r.totalWaitingSec / Math.max(1, Number(r.size)))}</TableCell>
+        <TableCell>{minutes(r.makespanSec)}</TableCell><TableCell>{r.totalWaitingSec.toLocaleString('zh-TW')} 秒</TableCell>
         <TableCell>{minutes(r.maxWaitingSec)}</TableCell><TableCell>{r.tardyVisits}</TableCell>
         <TableCell>{r.replans}（{r.appliedReplans}）</TableCell><TableCell>{r.nextStationChanged}</TableCell>
         <TableCell>{r.solveSecTotal.toFixed(1)} 秒</TableCell>

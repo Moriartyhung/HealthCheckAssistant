@@ -259,7 +259,7 @@ def summary_json(conclusions):
     # One fixed event sequence (combined scenario, seed 1, 2 workers); one row per method so nothing is mixed.
     wanted = [("A", 0, None, "A 規則式順延"), ("B1", 10, None, "B1 V2.2 整合流程（10 秒）"),
               ("B2", 1, None, "B2 V2.2 每次完成都重排（1 秒）"), ("B2", 10, None, "B2 V2.2 每次完成都重排（10 秒）"),
-              ("C", 3, None, "C V2.3 研究設定（3 秒）"), ("C", 10, "product2", "C V2.3 產品設定（10 秒）")]
+              ("C", 3, None, "C V2.3 研究設定（3 秒）"), ("C", 10, "product2", "C V2.3 產品參數模擬（10 秒）")]
     runs = {(r["size"], r["policy"], r["wall"], r.get("tag")): r for r in load("dynamic.jsonl")
             if r["scenario"] == "combined" and r["seed"] == 1 and (r["policy"] != "C" or r["workers"] == 2)}
     dyn = []
