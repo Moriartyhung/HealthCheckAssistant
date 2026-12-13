@@ -1,5 +1,13 @@
 # 健檢現場流程助手 2026
 
+## 2026-12-16 期末展示 V2.3
+
+以 `v2.3-semester-demo` 重現本機合成場次。管理 Web 比較四種策略，Staff 與 Patient Android 同步檢查進度。100 人 Windows 完工中位數 6,840 秒，下界 6,645 秒，尚未證明全域最優。正式 Oracle 部署與實體場域驗收留待後續。
+
+[環境與啟動](START_HERE.md) · [最終交接](docs/V2.3_FINAL_HANDOFF.md) · [操作手冊](docs/V2.3_FINAL_DEMO_GUIDE.md) · [合併前獨立驗收](docs/V2.3_INDEPENDENT_FREEZE_REVIEW.md)
+
+## 歷史版本紀錄
+
 **Health Check Assistant 2026 — V1.1 preserved / V2.0 integration**
 
 Version: V2.0 integration through Phase 02E-7（保留 V1.1.0 基礎版本）

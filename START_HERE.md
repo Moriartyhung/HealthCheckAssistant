@@ -1,8 +1,10 @@
-# START HERE｜健檢現場流程助手 V2.2 產品整合版
+# START HERE｜V2.3 期末合成展示
 
-> 第一次拿到這個專案、或很久沒碰，**只要看這一份**就能把整套系統開起來。
-> V2.3 分支（`feature/v2-3-scheduler-optimization`）的啟動指令與 V2.2 相同，預設使用 V2.3 排程引擎；加 `-Engine V22` 可切回 V2.2。
-> 全部是**合成資料**、**不連 Oracle**、只在本機（127.0.0.1）執行。
+## 2026-12-16 期末展示 V2.3
+
+以 `v2.3-semester-demo` 重現本機合成場次。管理 Web 比較四種策略，Staff 與 Patient Android 同步檢查進度。100 人 Windows 完工中位數 6,840 秒，下界 6,645 秒，尚未證明全域最優。正式 Oracle 部署與實體場域驗收留待後續。
+
+[環境與啟動](START_HERE.md) · [最終交接](docs/V2.3_FINAL_HANDOFF.md) · [操作手冊](docs/V2.3_FINAL_DEMO_GUIDE.md) · [合併前獨立驗收](docs/V2.3_INDEPENDENT_FREEZE_REVIEW.md)
 
 | 你想做的事 | 看哪裡 |
 |---|---|
@@ -29,9 +31,9 @@
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-git switch feature/v2-2-product-integration
+git switch --detach v2.3-semester-demo
 & .\tools\Initialize-SyntheticScheduler.ps1
-Set-Location frontend; npm.cmd ci; Set-Location ..
+npm.cmd --prefix frontend ci
 ```
 
 最佳化分析的歷史實驗資料（選用）：把 `V2_1_Analytics_Handover.zip` 放到 `.integration-private\analytics-handover\` 並解壓，再把其中 `ui-upgrade-2026-12-03\saved-reports\live-*.json` 複製到 `backend\.integration-private\scheduling-analytics\`（檔名不可改）。兩個資料夾都不進 Git。沒有這一步，分析頁仍有 3 份內建 10 人紀錄可用。
@@ -42,7 +44,7 @@ Set-Location frontend; npm.cmd ci; Set-Location ..
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\tools\Start-IntegratedSchedulingDemo.ps1 -Cohort 100 -WithWeb -OneClick
+.\tools\Start-IntegratedSchedulingDemo.ps1 -Cohort 100 -WithWeb -OneClick -Engine V23 -InitialWorkers 4 -ReplanWorkers 2
 ```
 
 - `-OneClick`：三端都用一鍵登入，**不需要輸入任何帳號或密碼**。啟動器只在程序內產生臨時認證，服務停止後失效。
@@ -61,23 +63,25 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ### 安裝 Android App 到模擬器
 
-`mobile-app\build-debug.ps1` 只建置、不會安裝。模擬器開著時執行：
+先啟動一台 Android 模擬器，關閉飛航模式，開啟 Wi-Fi。設定 ANDROID_HOME 為實際 SDK 目錄，並以 JDK 17 在專案根目錄執行。首次準備需可連網，請使用完整 Git clone，以取得鎖定的求解器原型。
 
-```powershell
-cd mobile-app
-.\build-debug.ps1
-$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb install -r .\HealthCheckPatientAndroid\app\build\outputs\apk\debug\app-debug.apk
-& $adb install -r .\HealthCheckStaffAndroid\app\build\outputs\apk\debug\app-debug.apk
-```
-
-如果 App 還出現帳密欄位或「V2 站點 Demo」按鈕，代表裝到的是舊版：關掉 App 後重新安裝，或確認 Android Studio 開啟的是本專案的 `mobile-app\HealthCheckStaffAndroid`／`HealthCheckPatientAndroid`。
+~~~powershell
+$adb = Join-Path $env:ANDROID_HOME 'platform-tools/adb.exe'
+& $adb devices
+foreach ($app in 'HealthCheckPatientAndroid','HealthCheckStaffAndroid') {
+    Push-Location "mobile-app/$app"
+    try {
+        ./gradlew.bat testDebugUnitTest assembleDebug --max-workers=2
+        if ($LASTEXITCODE) { throw "Build failed for $app" }
+        & $adb install -r app/build/outputs/apk/debug/app-debug.apk
+        if ($LASTEXITCODE) { throw "Install failed for $app" }
+    } finally { Pop-Location }
+}
+~~~
 
 ### 一次完整操作
 
-1. 管理者：「健檢排程」→「產生健檢排程」→ 看進度條（已完成策略 n / 5）→ 比較各方案 → 選擇一個 →「套用排程」。
-2. 工作人員：選檢查站 → 輸入或點選受檢者 →「開始檢查」→「完成檢查」。系統會自動調整後續排程。
-3. 受檢者：畫面出現「正在為您更新下一站」進度，調整完成後顯示「下一站已更新」與新的站點。
+依[展示手冊](docs/V2.3_FINAL_DEMO_GUIDE.md)操作。管理者套用 MIN_MAKESPAN，準時完成維持版本，完成偏差達 120 秒時觀察重排。備用場次 30 人，切換引擎用 -Engine V22。
 
 未加 `-OneClick` 時，啟動器沿用 V2.1 的帳密模式（見 [V2.1 期末整合報告](docs/v2/integration/v2_1_semester_final_integration_report.md)），但 V2.2 的三端畫面只支援一鍵登入（進階分析頁保留一個開發診斷用的帳密連線）。
 
@@ -99,6 +103,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 | 項目 | 值 |
 |---|---|
+| V2.3 期末展示 | v2.3-semester-demo |
 | V2.2 產品整合分支 | `feature/v2-2-product-integration`（基於後端 `feature/v2-2-backend-integration`） |
 | 期末展示固定版本（V2.1，未修改） | Git 標籤 `v2.1-semester-demo` |
 | 確認目前版本 | `git log -1 --oneline` |

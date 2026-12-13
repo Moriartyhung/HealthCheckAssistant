@@ -1,12 +1,20 @@
 # PROJECT_STATUS
 
+## 2026-12-16 期末展示 V2.3
+
+以 `v2.3-semester-demo` 重現本機合成場次。管理 Web 比較四種策略，Staff 與 Patient Android 同步檢查進度。100 人 Windows 完工中位數 6,840 秒，下界 6,645 秒，尚未證明全域最優。正式 Oracle 部署與實體場域驗收留待後續。
+
+[環境與啟動](START_HERE.md) · [最終交接](docs/V2.3_FINAL_HANDOFF.md) · [操作手冊](docs/V2.3_FINAL_DEMO_GUIDE.md) · [合併前獨立驗收](docs/V2.3_INDEPENDENT_FREEZE_REVIEW.md)
+
+## 歷史版本紀錄
+
 更新：2026-12-01（Asia/Taipei）
 
-## 目前進度：V2.3 排程核心重構與最終驗收（2026-12-10，分支 `feature/v2-3-scheduler-optimization`，依賴 V2.2 基準 `9c872da`）
+## 合併前紀錄：V2.3 排程核心重構與最終驗收（2026-12-10，分支 `feature/v2-3-scheduler-optimization`，依賴 V2.2 基準 `9c872da`）
 
 - 重寫初始排程模型與求解（無損縮放、抽血站合併、路徑精簡、下界割平面、混合貪婪起始解、總等待 LNS），並推導可證明下界：100 人場次完工 ≥ 6,645 秒（110.8 分）。
 - Windows 產品路徑驗收（同一台電腦、同一驗收程式、4 workers）：100 人三次 V2.3 場次完工 6,825～6,840 秒（Gap 2.6%～2.9%），V2.2 為 6,990～7,485；總等待中位數 104,550 對 106,353；總逾期 2.3 秒證明最佳（V2.2 36～85 秒）；最長等待兩者相近。全部 Java 驗算通過。
-- 動態重排改為偏差 ≥ 2 分鐘觸發、進行中檢查以固定佔用保護、第二階段減少等待；12 個合成情境中完工改善 6／持平 5／變差 1，等待改善 7／持平 1／變差 4。
+- 動態重排改為偏差 ≥ 2 分鐘觸發、進行中檢查以固定佔用保護、第二階段減少等待；12 個合成情境中完工改善 6／持平 5／變差 1，等待改善 8／持平 0／變差 4。
 - 回歸：後端 1,568 項（雲端）／1,496＋真實求解器 155 項（Windows）0 失敗；Web 374 項；Patient 62、Staff 67 項；兩個 APK 建置成功；三端模擬器驗收通過（含發現並修正的準時完成後 `replanPending` 問題）。
 - [最終驗收報告](docs/V2.3_FINAL_ACCEPTANCE_REPORT.md)｜[展示操作手冊](docs/V2.3_FINAL_DEMO_GUIDE.md)｜[研究報告](docs/V2.3_SCHEDULER_RESEARCH_REPORT.md)
 

@@ -36,7 +36,7 @@ param(
     [string]$JavaHome = $env:JAVA_HOME,
     [switch]$SinglePatient,
     [ValidateSet(10, 30, 50, 100)]
-    [int]$Cohort = 10,
+    [int]$Cohort = 100,
     # V2.2：管理端初排比較的 CP-SAT worker 數（預設 4）。電腦核心較少或同機執行模擬器很慢時可改為 2。
     [ValidateRange(1, 8)]
     [int]$InitialWorkers = 4,
