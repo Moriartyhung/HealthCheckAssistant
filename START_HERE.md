@@ -23,6 +23,18 @@
 
 ---
 
+## Windows 雙擊啟動（main 分支）
+
+同學測試請使用最新 main。下方 §1 的 git switch 指令僅供重現凍結 Tag，切到該版會移除 [WindowsDemo](WindowsDemo/) 工具。請先依 §1 準備環境，並依本頁 Android 步驟安裝兩個 Debug APK。請在 Android Studio 建立名為 `Pixel_6` 的模擬器，只開這一台，使用預設的 `emulator-5554`。自訂 SDK 路徑時，請在 Windows 使用者環境變數設定 `ANDROID_HOME`，讓檔案總管也能讀到。
+
+從檔案總管開啟專案裡的 **WindowsDemo**，直接雙擊下列 .cmd 檔。可在桌面建立捷徑，請保留原檔位置。
+
+- **01** 啟動 100 人 V23 展示、管理頁與受檢者 App。已有展示服務時沿用現有場次。首次開機請等待手機完成啟動。
+- **02／03** 切換受檢者與工作人員 App。兩者共用同一台模擬器，啟動時會關閉模擬器飛航模式並開啟 Wi-Fi。
+- **04** 測試結束後停止後端和 Web，再自行關閉手機視窗。切換角色時請保留服務。
+
+建議驗收順序為 01 → 管理端產生並套用 MIN_MAKESPAN → 02 查 P001 下一站 → 03 開始及完成檢查 → 02 核對進度 → 04。若手機離線，先關閉模擬器視窗再雙擊 02。若無法使用模擬器，可改用 §2 的三個 Web 入口。
+
 ## 1. 第一次使用（每台電腦一次，約 10 分鐘）
 
 需要：JDK 17、Node.js 20 以上（建議 22／24）、Git、uv（建立求解環境用）、Android Studio（含 SDK 36）。
@@ -31,7 +43,7 @@
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-git switch --detach v2.3-semester-demo
+# 僅重現凍結版時才執行 git switch --detach v2.3-semester-demo
 & .\tools\Initialize-SyntheticScheduler.ps1
 npm.cmd --prefix frontend ci
 ```
