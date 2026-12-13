@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.contract;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -391,7 +393,7 @@ class DynamicRouteAnalysisTest {
     }
 
     private static SolverAdapter adapter() {
-        return PythonSubprocessSolverAdapter.isolatedScript(PYTHON, DIR, Path.of("dynamic_analysis.py"), null,
+        return PythonSubprocessSolverAdapter.isolatedScript(PYTHON, DIR, Path.of(SchedulerTestEngine.dynamicAnalysis()), null,
                 new PythonSubprocessSolverAdapter.Limits(512_000, 512_000, 32_000));
     }
 

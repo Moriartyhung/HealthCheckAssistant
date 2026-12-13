@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
@@ -51,15 +53,19 @@ class V22SchedulingAcceptanceTest {
         List<Integer> sizes = Arrays.stream(System.getProperty("scheduler.v22.sizes", "10,30,50,100").split(","))
                 .map(String::trim).map(Integer::valueOf).toList();
         int repeats = Integer.parseInt(System.getProperty("scheduler.v22.repeats", "3"));
-        Path out = Path.of("target", "v22-acceptance");
+        // V2.3: the engine comes from -Dscheduler.engine (default V23); each engine writes its own folder.
+        var engine = SchedulerTestEngine.v22() ? SchedulerEngine.V22 : SchedulerEngine.V23;
+        String label = engine == SchedulerEngine.V22 ? "V2.2" : "V2.3";
+        Path out = Path.of("target", engine == SchedulerEngine.V22 ? "v22-acceptance" : "v23-acceptance");
         Files.createDirectories(out);
         Path jsonl = out.resolve("results.jsonl");
         Files.writeString(jsonl, "");
-        var summary = new StringBuilder("# V2.2 排程驗收原始結果摘要\n\n")
+        var summary = new StringBuilder("# " + label + " 排程驗收原始結果摘要\n\n")
                 .append("- 產生時間：").append(Instant.now()).append('\n')
                 .append("- CPU 邏輯核心：").append(Runtime.getRuntime().availableProcessors())
                 .append("；Java：").append(System.getProperty("java.version"))
                 .append("；作業系統：").append(System.getProperty("os.name")).append('\n')
+                .append("- 排程引擎：").append(label).append('\n')
                 .append("- 路徑：管理端相同的 IntegratedDemoService（規則式基準、基準起始解、")
                 .append(SchedulerDemoConfiguration.DEFAULT_INITIAL_WORKERS).append(" 個 CP-SAT worker、Java 驗算、保底機制）\n\n")
                 .append("| 人數 | 次 | 策略 | 狀態 | Java 驗算 | 可套用 | 目標 | 基準 | 方案 | 改善率 | 最佳界限 | Gap | 求解秒數 |\n")
@@ -77,12 +83,12 @@ class V22SchedulingAcceptanceTest {
                 var limits = SchedulerDemoConfiguration.INTEGRATED_LIMITS;
                 try (var worker = new SchedulerDemoWorker()) {
                     var service = new IntegratedDemoService(
-                            SchedulerDemoConfiguration.adapter("strategy.py", python, scripts, null, limits),
-                            new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter("dynamic_analysis.py", python,
+                            SchedulerDemoConfiguration.adapter(SchedulerTestEngine.strategy(), python, scripts, null, limits),
+                            new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter(SchedulerTestEngine.dynamicAnalysis(), python,
                                     scripts, null, limits)), worker, cohort, new InMemoryPlanStore(),
                             SchedulerDemoConfiguration.adapter("baseline_dispatch.py", python, scripts, null, limits),
-                            SchedulerDemoConfiguration.adapter("analytics_warm_start.py", python, scripts, null, limits),
-                            SchedulerDemoConfiguration.DEFAULT_INITIAL_WORKERS);
+                            SchedulerDemoConfiguration.adapter(SchedulerTestEngine.warmStart(), python, scripts, null, limits),
+                            SchedulerDemoConfiguration.DEFAULT_INITIAL_WORKERS, engine, 1);
                     var probe = new Probe(service);
                     long started = System.nanoTime();
                     service.compareInitial();

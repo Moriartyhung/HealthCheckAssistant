@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
@@ -71,8 +73,8 @@ class IntegratedDemoConcurrentCompletionRealFlowTest {
             String python = System.getProperty("scheduler.dynamic.python");
             String scripts = Path.of("../scheduler-offline").toAbsolutePath().normalize().toString();
             return new IntegratedDemoService(
-                    SchedulerDemoConfiguration.adapter("strategy.py", python, scripts, null, SchedulerDemoConfiguration.INTEGRATED_LIMITS),
-                    new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter("dynamic_analysis.py", python, scripts, null,
+                    SchedulerDemoConfiguration.adapter(SchedulerTestEngine.strategy(), python, scripts, null, SchedulerDemoConfiguration.INTEGRATED_LIMITS),
+                    new DynamicRouteAnalysis(SchedulerDemoConfiguration.adapter(SchedulerTestEngine.dynamicAnalysis(), python, scripts, null,
                             SchedulerDemoConfiguration.INTEGRATED_LIMITS)), worker, IntegratedDemoFixture.Cohort.COHORT_10);
         }
     }
@@ -90,7 +92,8 @@ class IntegratedDemoConcurrentCompletionRealFlowTest {
 
         // Two visits' next tasks with different planned ends: start both, finish the later-ending one first.
         var nexts = nextPerVisit(applied);
-        var early = nexts.get(0);
+        // V2.3: pick by planned end (not by start), so the pair exists whichever engine produced the plan
+        var early = nexts.stream().min(Comparator.comparingInt(row -> row.path("endSec").asInt())).orElseThrow();
         var late = nexts.stream().filter(row -> row.path("endSec").asInt() > early.path("endSec").asInt()).findFirst().orElseThrow();
         long revision = planState(session).path("revision").asLong();
         revision = start(session, early, "f1-s-early", revision, csrf);

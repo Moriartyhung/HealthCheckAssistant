@@ -1,6 +1,8 @@
 
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.healthcheckassistant.v2.common.V2ApiException;
@@ -21,7 +23,7 @@ class IntegratedDemoTest {
     @Test
     void checkedInitialPlanAndRealReplanShareOneEventAndOneVersion() throws Exception {
         var rawInputs = new java.util.concurrent.CopyOnWriteArrayList<byte[]>();
-        var adapter = adapter("dynamic_analysis.py");
+        var adapter = adapter(SchedulerTestEngine.dynamicAnalysis());
         try (var worker = new SchedulerDemoWorker()) {
             var demo = demo(worker, (raw, timeout) -> {
                 rawInputs.add(raw);
@@ -68,7 +70,7 @@ class IntegratedDemoTest {
 
     @Test
     void rejectedAndUnavailableSolverPreserveCompletionAndHideStaleAssignments() throws Exception {
-        var real = adapter("dynamic_analysis.py");
+        var real = adapter(SchedulerTestEngine.dynamicAnalysis());
         var attempts = new java.util.concurrent.atomic.AtomicInteger();
         try (var worker = new SchedulerDemoWorker()) {
             var demo = demo(worker, (bytes, timeout) -> {
@@ -117,10 +119,10 @@ class IntegratedDemoTest {
     @Test
     void cohortReplansTwiceWithoutMixingPatientsAndKeepsEventsOnTimeout() throws Exception {
         var requests = new java.util.concurrent.CopyOnWriteArrayList<byte[]>();
-        var solver = adapter("dynamic_analysis.py");
+        var solver = adapter(SchedulerTestEngine.dynamicAnalysis());
         var calls = new java.util.concurrent.atomic.AtomicInteger();
         try (var worker = new SchedulerDemoWorker()) {
-            var demo = new IntegratedDemoService(adapter("strategy.py"), new DynamicRouteAnalysis((raw, timeout) -> {
+            var demo = new IntegratedDemoService(adapter(SchedulerTestEngine.strategy()), new DynamicRouteAnalysis((raw, timeout) -> {
                 requests.add(raw);
                 if (calls.incrementAndGet() == 2) throw new java.util.concurrent.TimeoutException();
                 return solver.solve(raw, timeout);
@@ -232,7 +234,7 @@ class IntegratedDemoTest {
     }
 
     private static IntegratedDemoService demo(SchedulerDemoWorker worker, SolverAdapter dynamic) {
-        return new IntegratedDemoService(adapter("strategy.py"), new DynamicRouteAnalysis(dynamic), worker);
+        return new IntegratedDemoService(adapter(SchedulerTestEngine.strategy()), new DynamicRouteAnalysis(dynamic), worker);
     }
 
     private static SolverAdapter adapter(String script) {

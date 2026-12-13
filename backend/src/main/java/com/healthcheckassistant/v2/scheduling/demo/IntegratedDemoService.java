@@ -51,7 +51,7 @@ final class IntegratedDemoService {
                 String status, String errorCode, String planVersion, String candidateVersion, int completedCount,
                 int totalCount, List<Patient> patients, List<Station> stations, List<Assignment> assignments, List<Assignment> candidate,
                 List<Completed> completed, String solverStatus, String javaValidation, ProgressView progress,
-                String sessionId) {}
+                String sessionId, String replanPolicy, Integer replanThresholdSec, int replansSkipped) {}
     /**
      * V2.1 U2: the latest scheduling job as it really ran. {@code kind} INITIAL, REPLAN (automatic, after a completion) or
      * CANDIDATE (P5). {@code phase} SUBMITTED (handed to the single solving slot, not yet running), SOLVING, VALIDATING
@@ -107,6 +107,17 @@ final class IntegratedDemoService {
 
     private final IntegratedDemoFixture fixture;
     private final SolverAdapter initialSolver;
+    /** V2.3: the engine also decides the replan protocol (V2.2 keeps its original one unchanged). */
+    private final SchedulerEngine engine;
+    /**
+     * V2.3 trigger: a completion within this many seconds of its planned end keeps the applied plan (the right shift
+     * of the plan absorbs it); a larger deviation replans. Chosen from the dynamic experiment (report §7).
+     */
+    static final int V23_REPLAN_THRESHOLD_SEC = 120;
+    /** V2.3: completions that kept the plan because they were on time (shown for traceability). */
+    private int replansSkipped;
+    /** V2.3: completions since the active plan was stored that kept it (on time); they are covered by that plan. */
+    private int keptSinceBasis;
     private final InitialPlanComparison initialComparison;
     private final DynamicRouteAnalysis analysis;
     private final SchedulerDemoWorker worker;
@@ -192,9 +203,20 @@ final class IntegratedDemoService {
     IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
                           IntegratedDemoFixture.Cohort size, PlanStore store, SolverAdapter dispatch,
                           SolverAdapter warmStart, int initialWorkers) {
-        this.fixture = new IntegratedDemoFixture(size, initialWorkers);
+        this(initialSolver, analysis, worker, size, store, dispatch, warmStart, initialWorkers, SchedulerEngine.V22, 1);
+    }
+
+    /**
+     * V2.3: {@code engine} names the scheduler behind {@code initialSolver}, {@code analysis} and {@code warmStart}
+     * (reported with every comparison row) and {@code replanWorkers} is the CP-SAT worker count of a dynamic replan.
+     */
+    IntegratedDemoService(SolverAdapter initialSolver, DynamicRouteAnalysis analysis, SchedulerDemoWorker worker,
+                          IntegratedDemoFixture.Cohort size, PlanStore store, SolverAdapter dispatch,
+                          SolverAdapter warmStart, int initialWorkers, SchedulerEngine engine, int replanWorkers) {
+        this.fixture = new IntegratedDemoFixture(size, initialWorkers, replanWorkers);
+        this.engine = engine;
         this.initialSolver = initialSolver;
-        this.initialComparison = new InitialPlanComparison(dispatch, initialSolver, warmStart);
+        this.initialComparison = new InitialPlanComparison(dispatch, initialSolver, warmStart, engine.label);
         this.analysis = analysis;
         this.worker = worker;
         this.store = store;
@@ -233,13 +255,25 @@ final class IntegratedDemoService {
         observationRevision = completions.size();
         if (completions.size() == fixture.selectedCount) {
             status = Status.COMPLETE;
-        } else if (state.replanPending()) {
+        } else if (state.replanPending() && !(engine == SchedulerEngine.V23 && onlyKeptAfterBasis(state))) {
             // The process stopped after a completion and before its replan was stored: guidance stays paused.
             status = Status.REPLAN_FAILED;
             errorCode = "REPLAN_INTERRUPTED";
         } else {
             status = Status.ACTIVE;
         }
+    }
+
+    /**
+     * V2.3 restart: the completions after the stored plan basis owe a replan only if one of them was off its planned end
+     * by the replan threshold; on-time ones kept the plan before the stop, so the plan stays active.
+     */
+    private boolean onlyKeptAfterBasis(PlanStore.State state) {
+        var after = state.completed().subList(state.planBasis(), state.completed().size());
+        boolean onTime = after.stream().allMatch(done -> Math.abs(done.completion().completedSec()
+                - done.completion().slot().endSec()) < V23_REPLAN_THRESHOLD_SEC);
+        if (onTime) keptSinceBasis = after.size();
+        return onTime;
     }
 
     private PlanStore.Plan stored(Plan plan, String parent) {
@@ -259,7 +293,9 @@ final class IntegratedDemoService {
                         .map(done -> new Completed(assignment(done.slot()), done.completedSec())).toList(),
                 candidate != null ? candidate.solverStatus() : status == Status.ACTIVE ? applied.solverStatus() : null,
                 candidate != null || status == Status.ACTIVE ? "PASSED" : "CHECK_FAILED".equals(errorCode) ? "FAILED" : null,
-                progressView(), fixture.sessionId);
+                progressView(), fixture.sessionId,
+                engine == SchedulerEngine.V23 ? "DEVIATION" : "EVERY_COMPLETION",
+                engine == SchedulerEngine.V23 ? V23_REPLAN_THRESHOLD_SEC : null, replansSkipped);
     }
 
     /** V2.1 U1: whether a synthetic patient account belongs to this cohort. */
@@ -514,6 +550,7 @@ final class IntegratedDemoService {
         if (plan == null) throw conflict("STALE_PLAN");
         try {
             revision = store.activate(scope, stored(plan, applied == null ? null : applied.version()), revision);
+            keptSinceBasis = 0;
         } catch (PlanStore.Stale changed) {
             throw conflict("STALE_PLAN");
         }
@@ -648,6 +685,15 @@ final class IntegratedDemoService {
         observationRevision++;
         if (completions.size() == fixture.selectedCount) {
             status = Status.COMPLETE;
+        } else if (engine == SchedulerEngine.V23) {
+            // V2.3: services in progress are sent to the replan as fixed occupancies, so a replan never waits for
+            // them; and a completion close to its planned end keeps the plan instead of rerouting everyone.
+            if (Math.abs(completedAt - slot.endSec()) < V23_REPLAN_THRESHOLD_SEC) {
+                replansSkipped++;
+                keptSinceBasis++;
+            } else {
+                queueReplan();
+            }
         } else if (!store.load(scope).inProgress().isEmpty()) {
             replanWaiting = true;
         } else {
@@ -673,10 +719,25 @@ final class IntegratedDemoService {
     }
 
     /** P1/P4 read the store this instance writes; its revision is the one every command must present. */
-    PlanStore.State storedState() { return store.load(scope); }
+    /**
+     * The stored state for the plan-store API. V2.3: an on-time completion keeps the active plan, so the plan covers it
+     * and the state does not report a replan as pending (V2.2 counts every completion after the plan as owed).
+     */
+    synchronized PlanStore.State storedState() {
+        var state = store.load(scope);
+        if (keptSinceBasis == 0 || state.active() == null) return state;
+        int basis = Math.min(state.completed().size(), state.planBasis() + keptSinceBasis);
+        return new PlanStore.State(state.revision(), state.active(), basis, state.completed(), state.inProgress());
+    }
 
     /** True while a completion is waiting for in-progress work before its replan can start. */
     synchronized boolean replanWaiting() { return replanWaiting; }
+
+    /** V2.3: on-time completions that kept the applied plan instead of replanning. */
+    synchronized int replansSkipped() { return replansSkipped; }
+
+    /** V2.3: the scheduler engine of this service. */
+    SchedulerEngine engine() { return engine; }
 
     /** P2. Only the visit's next planned task, only while guidance is active; replays are left to the store. */
     synchronized PlanStore.Result apiStart(PlanStore.Start start, long expectedRevision) {
@@ -783,7 +844,7 @@ final class IntegratedDemoService {
                                 java.util.concurrent.CompletableFuture<ReplanRun> done, long id) {
         var run = new ReplanRun(null, "SOLVER_ERROR");
         try {
-            run = computeReplan(baseline, completed, observation, id);
+            run = computeReplan(baseline, completed, List.of(), observation, id);
         } finally {
             synchronized (this) {
                 if (activeReplan(baseline, observation)) {
@@ -814,6 +875,7 @@ final class IntegratedDemoService {
                 || observationRevision != candidate.observationRevision()) throw conflict("STALE_PLAN");
         try {
             revision = store.activate(scope, stored(candidate.plan(), applied.version()), revision);
+            keptSinceBasis = 0;
         } catch (RuntimeException refused) {
             throw conflict("STALE_PLAN");
         }
@@ -855,10 +917,11 @@ final class IntegratedDemoService {
         apiCandidate = null;
         var baseline = applied;
         var completed = new LinkedHashMap<>(completions);
+        var started = engine == SchedulerEngine.V23 ? List.copyOf(store.load(scope).inProgress()) : List.<PlanStore.Start>of();
         long revision = observationRevision;
         long id = jobSeq + 1;
         try {
-            worker.start(() -> solveReplan(baseline, completed, revision, id));
+            worker.start(() -> solveReplan(baseline, completed, started, revision, id));
             beginJob(JobKind.REPLAN);
             status = Status.REPLANNING;
             errorCode = null;
@@ -869,10 +932,11 @@ final class IntegratedDemoService {
     }
 
     /** The automatic replan after a completion: solve, verify and activate. */
-    private void solveReplan(Plan baseline, Map<String, Completion> completed, long revision, long id) {
+    private void solveReplan(Plan baseline, Map<String, Completion> completed, List<PlanStore.Start> started,
+                             long revision, long id) {
         var run = new ReplanRun(null, "SOLVER_ERROR");
         try {
-            run = computeReplan(baseline, completed, revision, id);
+            run = computeReplan(baseline, completed, started, revision, id);
         } finally {
             synchronized (this) {
                 Plan next = run.next();
@@ -881,6 +945,7 @@ final class IntegratedDemoService {
                     if (next != null) {
                         try {
                             this.revision = store.activate(scope, stored(next, baseline.version()), this.revision);
+                            keptSinceBasis = 0;
                         } catch (RuntimeException rejected) {
                             // Any store failure (stale revision, invalid plan, I/O) must not skip worker.finish().
                             next = null;
@@ -908,15 +973,16 @@ final class IntegratedDemoService {
     private record ReplanRun(Plan next, String failure) {}
 
     /** Solve and Java-verify a replan from {@code baseline} and the completions; activates nothing. */
-    private ReplanRun computeReplan(Plan baseline, Map<String, Completion> completed, long revision, long id) {
+    private ReplanRun computeReplan(Plan baseline, Map<String, Completion> completed, List<PlanStore.Start> started,
+                                    long revision, long id) {
         Plan next = null;
         String failure = "SOLVER_ERROR";
         try {
             var last = completed.values().stream().reduce((first, second) -> second).orElseThrow();
             String runId = version();
             byte[] draft = fixture.prepare(baseline.runId(), baseline.version(), runId, revision, baseline.slots(),
-                    completed, last);
-            var pinned = fixture.evidence(draft, IntegratedDemoFixture.replanAt(completed));
+                    completed, last, started);
+            var pinned = fixture.evidence(draft, IntegratedDemoFixture.replanAt(completed, started));
             phase(id, Phase.SOLVING, null);
             var run = analysis.solve(draft, () -> evidence(baseline, revision, pinned), replanBudget());
             failure = run.outcome();
@@ -926,11 +992,16 @@ final class IntegratedDemoService {
                 failure = report.outcome();
                 if ("CANDIDATE_READY".equals(report.outcome())) {
                     var slots = new ArrayList<Slot>();
+                    var running = new java.util.HashSet<String>();
+                    started.forEach(open -> running.add(open.taskId()));
                     for (var slot : baseline.slots()) {
-                        if (completed.containsKey(slot.taskId())) slots.add(slot);
+                        // completed work and (V2.3) work in progress keep the slot they were started from
+                        if (completed.containsKey(slot.taskId()) || running.contains(slot.taskId())) slots.add(slot);
                     }
-                    report.comparison().candidate().byVisit().forEach(group -> group.assignments().forEach(row ->
-                            slots.add(new Slot(row.taskId(), row.offeringId(), row.startSec(), row.endSec()))));
+                    report.comparison().candidate().byVisit().forEach(group -> group.assignments().forEach(row -> {
+                        if (!running.contains(row.taskId()))
+                            slots.add(new Slot(row.taskId(), row.offeringId(), row.startSec(), row.endSec()));
+                    }));
                     next = new Plan(runId, report.comparison().versions().candidateRevision(), slots, run.solverStatus());
                 }
             }

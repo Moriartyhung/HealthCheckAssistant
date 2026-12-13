@@ -1,0 +1,718 @@
+[
+ {
+  "size": "010",
+  "strategy": "MIN_TOTAL_WAITING_TIME",
+  "v22": {
+   "variables": 1130,
+   "booleans": 975,
+   "constraints": 1672,
+   "maxDomain": 14401,
+   "sumDomainLog2": 4107,
+   "kinds": {
+    "interval": 134,
+    "linear": 721,
+    "exactly_one": 77,
+    "cumulative": 10,
+    "circuit": 10,
+    "no_overlap": 10,
+    "bool_and": 355,
+    "bool_or": 355
+   }
+  },
+  "v23": {
+   "variables": 581,
+   "booleans": 482,
+   "constraints": 814,
+   "maxDomain": 961,
+   "sumDomainLog2": 1954,
+   "kinds": {
+    "interval": 67,
+    "linear": 705,
+    "no_overlap": 20,
+    "circuit": 10,
+    "lin_max": 12
+   }
+  },
+  "v23stats": {
+   "tasks": 67,
+   "pools": 0,
+   "pooledTasks": 0,
+   "routeArcs": 482,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "010",
+  "strategy": "MIN_MAKESPAN",
+  "v22": {
+   "variables": 756,
+   "booleans": 620,
+   "constraints": 943,
+   "maxDomain": 14401,
+   "sumDomainLog2": 3131,
+   "kinds": {
+    "interval": 134,
+    "linear": 711,
+    "exactly_one": 68,
+    "cumulative": 10,
+    "circuit": 10,
+    "no_overlap": 10
+   }
+  },
+  "v23": {
+   "variables": 581,
+   "booleans": 482,
+   "constraints": 814,
+   "maxDomain": 961,
+   "sumDomainLog2": 1954,
+   "kinds": {
+    "interval": 67,
+    "linear": 705,
+    "no_overlap": 20,
+    "circuit": 10,
+    "lin_max": 12
+   }
+  },
+  "v23stats": {
+   "tasks": 67,
+   "pools": 0,
+   "pooledTasks": 0,
+   "routeArcs": 482,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "010",
+  "strategy": "MIN_MAX_WAITING_TIME",
+  "v22": {
+   "variables": 1141,
+   "booleans": 985,
+   "constraints": 1693,
+   "maxDomain": 14401,
+   "sumDomainLog2": 4141,
+   "kinds": {
+    "interval": 134,
+    "linear": 741,
+    "exactly_one": 78,
+    "cumulative": 10,
+    "circuit": 10,
+    "no_overlap": 10,
+    "bool_and": 355,
+    "bool_or": 355
+   }
+  },
+  "v23": {
+   "variables": 581,
+   "booleans": 482,
+   "constraints": 814,
+   "maxDomain": 961,
+   "sumDomainLog2": 1954,
+   "kinds": {
+    "interval": 67,
+    "linear": 705,
+    "no_overlap": 20,
+    "circuit": 10,
+    "lin_max": 12
+   }
+  },
+  "v23stats": {
+   "tasks": 67,
+   "pools": 0,
+   "pooledTasks": 0,
+   "routeArcs": 482,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "010",
+  "strategy": "MIN_TOTAL_TARDINESS",
+  "v22": {
+   "variables": 795,
+   "booleans": 640,
+   "constraints": 1002,
+   "maxDomain": 14401,
+   "sumDomainLog2": 3437,
+   "kinds": {
+    "interval": 134,
+    "linear": 751,
+    "exactly_one": 87,
+    "cumulative": 10,
+    "circuit": 10,
+    "no_overlap": 10
+   }
+  },
+  "v23": {
+   "variables": 581,
+   "booleans": 482,
+   "constraints": 814,
+   "maxDomain": 961,
+   "sumDomainLog2": 1954,
+   "kinds": {
+    "interval": 67,
+    "linear": 705,
+    "no_overlap": 20,
+    "circuit": 10,
+    "lin_max": 12
+   }
+  },
+  "v23stats": {
+   "tasks": 67,
+   "pools": 0,
+   "pooledTasks": 0,
+   "routeArcs": 482,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "030",
+  "strategy": "MIN_TOTAL_WAITING_TIME",
+  "v22": {
+   "variables": 3126,
+   "booleans": 2681,
+   "constraints": 4625,
+   "maxDomain": 14401,
+   "sumDomainLog2": 11579,
+   "kinds": {
+    "interval": 384,
+    "linear": 2013,
+    "exactly_one": 222,
+    "cumulative": 10,
+    "circuit": 30,
+    "no_overlap": 30,
+    "bool_and": 968,
+    "bool_or": 968
+   }
+  },
+  "v23": {
+   "variables": 1595,
+   "booleans": 1311,
+   "constraints": 2250,
+   "maxDomain": 961,
+   "sumDomainLog2": 5462,
+   "kinds": {
+    "interval": 192,
+    "linear": 1956,
+    "cumulative": 2,
+    "no_overlap": 38,
+    "circuit": 30,
+    "lin_max": 32
+   }
+  },
+  "v23stats": {
+   "tasks": 192,
+   "pools": 0,
+   "pooledTasks": 0,
+   "routeArcs": 1311,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "030",
+  "strategy": "MIN_MAKESPAN",
+  "v22": {
+   "variables": 2099,
+   "booleans": 1713,
+   "constraints": 2630,
+   "maxDomain": 14401,
+   "sumDomainLog2": 8817,
+   "kinds": {
+    "interval": 384,
+    "linear": 1983,
+    "exactly_one": 193,
+    "cumulative": 10,
+    "circuit": 30,
+    "no_overlap": 30
+   }
+  },
+  "v23": {
+   "variables": 1595,
+   "booleans": 1311,
+   "constraints": 2250,
+   "maxDomain": 961,
+   "sumDomainLog2": 5462,
+   "kinds": {
+    "interval": 192,
+    "linear": 1956,
+    "cumulative": 2,
+    "no_overlap": 38,
+    "circuit": 30,
+    "lin_max": 32
+   }
+  },
+  "v23stats": {
+   "tasks": 192,
+   "pools": 0,
+   "pooledTasks": 0,
+   "routeArcs": 1311,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "030",
+  "strategy": "MIN_MAX_WAITING_TIME",
+  "v22": {
+   "variables": 3157,
+   "booleans": 2711,
+   "constraints": 4686,
+   "maxDomain": 14401,
+   "sumDomainLog2": 11653,
+   "kinds": {
+    "interval": 384,
+    "linear": 2073,
+    "exactly_one": 223,
+    "cumulative": 10,
+    "circuit": 30,
+    "no_overlap": 30,
+    "bool_and": 968,
+    "bool_or": 968
+   }
+  },
+  "v23": {
+   "variables": 1595,
+   "booleans": 1311,
+   "constraints": 2250,
+   "maxDomain": 961,
+   "sumDomainLog2": 5462,
+   "kinds": {
+    "interval": 192,
+    "linear": 1956,
+    "cumulative": 2,
+    "no_overlap": 38,
+    "circuit": 30,
+    "lin_max": 32
+   }
+  },
+  "v23stats": {
+   "tasks": 192,
+   "pools": 0,
+   "pooledTasks": 0,
+   "routeArcs": 1311,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "030",
+  "strategy": "MIN_TOTAL_TARDINESS",
+  "v22": {
+   "variables": 2218,
+   "booleans": 1773,
+   "constraints": 2809,
+   "maxDomain": 14401,
+   "sumDomainLog2": 9763,
+   "kinds": {
+    "interval": 384,
+    "linear": 2103,
+    "exactly_one": 252,
+    "cumulative": 10,
+    "circuit": 30,
+    "no_overlap": 30
+   }
+  },
+  "v23": {
+   "variables": 1595,
+   "booleans": 1311,
+   "constraints": 2250,
+   "maxDomain": 961,
+   "sumDomainLog2": 5462,
+   "kinds": {
+    "interval": 192,
+    "linear": 1956,
+    "cumulative": 2,
+    "no_overlap": 38,
+    "circuit": 30,
+    "lin_max": 32
+   }
+  },
+  "v23stats": {
+   "tasks": 192,
+   "pools": 0,
+   "pooledTasks": 0,
+   "routeArcs": 1311,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "050",
+  "strategy": "MIN_TOTAL_WAITING_TIME",
+  "v22": {
+   "variables": 5571,
+   "booleans": 4812,
+   "constraints": 8311,
+   "maxDomain": 14401,
+   "sumDomainLog2": 20237,
+   "kinds": {
+    "interval": 708,
+    "linear": 3633,
+    "exactly_one": 379,
+    "cumulative": 11,
+    "circuit": 50,
+    "no_overlap": 50,
+    "bool_and": 1740,
+    "bool_or": 1740
+   }
+  },
+  "v23": {
+   "variables": 2813,
+   "booleans": 2332,
+   "constraints": 3826,
+   "maxDomain": 961,
+   "sumDomainLog2": 9474,
+   "kinds": {
+    "interval": 329,
+    "linear": 3335,
+    "cumulative": 6,
+    "no_overlap": 54,
+    "circuit": 50,
+    "lin_max": 52
+   }
+  },
+  "v23stats": {
+   "tasks": 329,
+   "pools": 1,
+   "pooledTasks": 50,
+   "routeArcs": 2332,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "050",
+  "strategy": "MIN_MAKESPAN",
+  "v22": {
+   "variables": 3732,
+   "booleans": 3072,
+   "constraints": 4732,
+   "maxDomain": 14401,
+   "sumDomainLog2": 15371,
+   "kinds": {
+    "interval": 708,
+    "linear": 3583,
+    "exactly_one": 330,
+    "cumulative": 11,
+    "circuit": 50,
+    "no_overlap": 50
+   }
+  },
+  "v23": {
+   "variables": 2813,
+   "booleans": 2332,
+   "constraints": 3826,
+   "maxDomain": 961,
+   "sumDomainLog2": 9474,
+   "kinds": {
+    "interval": 329,
+    "linear": 3335,
+    "cumulative": 6,
+    "no_overlap": 54,
+    "circuit": 50,
+    "lin_max": 52
+   }
+  },
+  "v23stats": {
+   "tasks": 329,
+   "pools": 1,
+   "pooledTasks": 50,
+   "routeArcs": 2332,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "050",
+  "strategy": "MIN_MAX_WAITING_TIME",
+  "v22": {
+   "variables": 5622,
+   "booleans": 4862,
+   "constraints": 8412,
+   "maxDomain": 14401,
+   "sumDomainLog2": 20351,
+   "kinds": {
+    "interval": 708,
+    "linear": 3733,
+    "exactly_one": 380,
+    "cumulative": 11,
+    "circuit": 50,
+    "no_overlap": 50,
+    "bool_and": 1740,
+    "bool_or": 1740
+   }
+  },
+  "v23": {
+   "variables": 2813,
+   "booleans": 2332,
+   "constraints": 3826,
+   "maxDomain": 961,
+   "sumDomainLog2": 9474,
+   "kinds": {
+    "interval": 329,
+    "linear": 3335,
+    "cumulative": 6,
+    "no_overlap": 54,
+    "circuit": 50,
+    "lin_max": 52
+   }
+  },
+  "v23stats": {
+   "tasks": 329,
+   "pools": 1,
+   "pooledTasks": 50,
+   "routeArcs": 2332,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "050",
+  "strategy": "MIN_TOTAL_TARDINESS",
+  "v22": {
+   "variables": 3931,
+   "booleans": 3172,
+   "constraints": 5031,
+   "maxDomain": 14401,
+   "sumDomainLog2": 16957,
+   "kinds": {
+    "interval": 708,
+    "linear": 3783,
+    "exactly_one": 429,
+    "cumulative": 11,
+    "circuit": 50,
+    "no_overlap": 50
+   }
+  },
+  "v23": {
+   "variables": 2813,
+   "booleans": 2332,
+   "constraints": 3826,
+   "maxDomain": 961,
+   "sumDomainLog2": 9474,
+   "kinds": {
+    "interval": 329,
+    "linear": 3335,
+    "cumulative": 6,
+    "no_overlap": 54,
+    "circuit": 50,
+    "lin_max": 52
+   }
+  },
+  "v23stats": {
+   "tasks": 329,
+   "pools": 1,
+   "pooledTasks": 50,
+   "routeArcs": 2332,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "100",
+  "strategy": "MIN_TOTAL_WAITING_TIME",
+  "v22": {
+   "variables": 10411,
+   "booleans": 8946,
+   "constraints": 15749,
+   "maxDomain": 14401,
+   "sumDomainLog2": 38389,
+   "kinds": {
+    "interval": 1464,
+    "linear": 7003,
+    "exactly_one": 732,
+    "cumulative": 12,
+    "circuit": 100,
+    "no_overlap": 100,
+    "bool_and": 3169,
+    "bool_or": 3169
+   }
+  },
+  "v23": {
+   "variables": 5153,
+   "booleans": 4219,
+   "constraints": 7106,
+   "maxDomain": 961,
+   "sumDomainLog2": 17778,
+   "kinds": {
+    "interval": 632,
+    "linear": 6162,
+    "cumulative": 9,
+    "no_overlap": 101,
+    "circuit": 100,
+    "lin_max": 102
+   }
+  },
+  "v23stats": {
+   "tasks": 632,
+   "pools": 1,
+   "pooledTasks": 100,
+   "routeArcs": 4219,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "100",
+  "strategy": "MIN_MAKESPAN",
+  "v22": {
+   "variables": 7043,
+   "booleans": 5777,
+   "constraints": 9212,
+   "maxDomain": 14401,
+   "sumDomainLog2": 29265,
+   "kinds": {
+    "interval": 1464,
+    "linear": 6903,
+    "exactly_one": 633,
+    "cumulative": 12,
+    "circuit": 100,
+    "no_overlap": 100
+   }
+  },
+  "v23": {
+   "variables": 5153,
+   "booleans": 4219,
+   "constraints": 7106,
+   "maxDomain": 961,
+   "sumDomainLog2": 17778,
+   "kinds": {
+    "interval": 632,
+    "linear": 6162,
+    "cumulative": 9,
+    "no_overlap": 101,
+    "circuit": 100,
+    "lin_max": 102
+   }
+  },
+  "v23stats": {
+   "tasks": 632,
+   "pools": 1,
+   "pooledTasks": 100,
+   "routeArcs": 4219,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "100",
+  "strategy": "MIN_MAX_WAITING_TIME",
+  "v22": {
+   "variables": 10512,
+   "booleans": 9046,
+   "constraints": 15950,
+   "maxDomain": 14401,
+   "sumDomainLog2": 38603,
+   "kinds": {
+    "interval": 1464,
+    "linear": 7203,
+    "exactly_one": 733,
+    "cumulative": 12,
+    "circuit": 100,
+    "no_overlap": 100,
+    "bool_and": 3169,
+    "bool_or": 3169
+   }
+  },
+  "v23": {
+   "variables": 5153,
+   "booleans": 4219,
+   "constraints": 7106,
+   "maxDomain": 961,
+   "sumDomainLog2": 17778,
+   "kinds": {
+    "interval": 632,
+    "linear": 6162,
+    "cumulative": 9,
+    "no_overlap": 101,
+    "circuit": 100,
+    "lin_max": 102
+   }
+  },
+  "v23stats": {
+   "tasks": 632,
+   "pools": 1,
+   "pooledTasks": 100,
+   "routeArcs": 4219,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ },
+ {
+  "size": "100",
+  "strategy": "MIN_TOTAL_TARDINESS",
+  "v22": {
+   "variables": 7442,
+   "booleans": 5977,
+   "constraints": 9811,
+   "maxDomain": 14401,
+   "sumDomainLog2": 32451,
+   "kinds": {
+    "interval": 1464,
+    "linear": 7303,
+    "exactly_one": 832,
+    "cumulative": 12,
+    "circuit": 100,
+    "no_overlap": 100
+   }
+  },
+  "v23": {
+   "variables": 5153,
+   "booleans": 4219,
+   "constraints": 7106,
+   "maxDomain": 961,
+   "sumDomainLog2": 17778,
+   "kinds": {
+    "interval": 632,
+    "linear": 6162,
+    "cumulative": 9,
+    "no_overlap": 101,
+    "circuit": 100,
+    "lin_max": 102
+   }
+  },
+  "v23stats": {
+   "tasks": 632,
+   "pools": 1,
+   "pooledTasks": 100,
+   "routeArcs": 4219,
+   "capacityPlaceholders": 0,
+   "unitSec": 15,
+   "horizonUnits": 960,
+   "auxBools": 0
+  }
+ }
+]

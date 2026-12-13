@@ -22,7 +22,7 @@ final class InitialPlanComparison {
                   long elapsedMs, String solverRuntimeSec, SchedulingAnalyticsMetrics metrics, Long makespanSavedSec,
                   Map<String, BigDecimal> improvementPercent, boolean warmStart,
                   String objectiveMetric, Long baselineObjectiveValue, Long objectiveScore,
-                  BigDecimal objectiveImprovementPercent, @JsonIgnore JsonNode slots) {}
+                  BigDecimal objectiveImprovementPercent, String engine, @JsonIgnore JsonNode slots) {}
 
     /** Error code of a verified strategy whose own objective is worse than the verified baseline: not offered. */
     static final String WORSE_THAN_BASELINE = "WORSE_THAN_BASELINE";
@@ -36,6 +36,8 @@ final class InitialPlanComparison {
     private final SolverAdapter dispatch;
     private final SolverAdapter warm;
     private final SchedulingAnalyticsComparison comparison;
+    /** Scheduler engine label of the CP-SAT rows ("V2.2" or "V2.3"); the baseline row has none. */
+    private final String engine;
 
     InitialPlanComparison(SolverAdapter dispatch, SolverAdapter cpsat) {
         this(dispatch, cpsat, null);
@@ -43,8 +45,13 @@ final class InitialPlanComparison {
 
     /** A non-null {@code warm} solves every strategy with the verified baseline as CP-SAT solution hint. */
     InitialPlanComparison(SolverAdapter dispatch, SolverAdapter cpsat, SolverAdapter warm) {
+        this(dispatch, cpsat, warm, SchedulerEngine.V22.label);
+    }
+
+    InitialPlanComparison(SolverAdapter dispatch, SolverAdapter cpsat, SolverAdapter warm, String engine) {
         this.dispatch = dispatch;
         this.warm = warm;
+        this.engine = engine;
         comparison = new SchedulingAnalyticsComparison(dispatch, cpsat);
     }
 
@@ -56,7 +63,7 @@ final class InitialPlanComparison {
         return new Result(BASELINE, "EARLIEST_LEGAL_SLOT_WITH_ARRIVAL_PRIORITY", result.status(),
                 result.javaValidation(), result.errorCode(), result.inputHash(), null, null, null, false,
                 elapsed(started), null, measures, measures == null ? null : 0L, Map.of(), false,
-                null, null, null, null, result.assignments());
+                null, null, null, null, null, result.assignments());
     }
 
     /**
@@ -76,7 +83,7 @@ final class InitialPlanComparison {
         if ("OPTIMAL".equals(status) && !result.optimalityProven()) {
             status = measures == null ? "CHECK_FAILED" : "FEASIBLE";
         }
-        Long baseScore = baseline == null ? null : baseline.score(strategy);
+        Long baseScore = fallbackScore(base, strategy);
         Long ownScore = measures == null ? null : measures.score(strategy);
         String error = safeguard(result.errorCode(), result.javaValidation(), baseScore, ownScore);
         return new Result(strategy, strategy, status, result.javaValidation(), error, result.inputHash(),
@@ -86,13 +93,20 @@ final class InitialPlanComparison {
                 result.improvementPercent(), hinted, SCORE_METRIC.get(strategy), baseScore, ownScore,
                 baseScore == null || ownScore == null ? null
                         : SchedulingAnalyticsMetrics.improvementPercent(BigDecimal.valueOf(baseScore), BigDecimal.valueOf(ownScore)),
-                result.assignments());
+                engine, result.assignments());
     }
 
     /**
      * Dispatch safeguard: a verified plan that loses to the verified baseline on the strategy's own objective keeps
      * its real numbers but is never offered for applying, so the baseline stays the fallback.
      */
+    static Long fallbackScore(Result base, String strategy) {
+        // V2.3: only a Java-verified baseline is a fallback, so only its score can withhold a plan. An unverified
+        // baseline (or none) leaves verified plans offered, exactly as when the baseline is missing.
+        if (base == null || base.metrics() == null || !"PASSED".equals(base.javaValidation())) return null;
+        return base.metrics().score(strategy);
+    }
+
     static String safeguard(String errorCode, String javaValidation, Long baselineScore, Long score) {
         if (errorCode != null || baselineScore == null || score == null || !"PASSED".equals(javaValidation)) return errorCode;
         return score > baselineScore ? WORSE_THAN_BASELINE : null;

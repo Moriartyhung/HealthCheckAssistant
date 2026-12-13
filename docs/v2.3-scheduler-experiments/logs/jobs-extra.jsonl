@@ -1,0 +1,39 @@
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 90, "workers": 1, "seed": 1}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 1, "seed": 1}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 90, "workers": 1, "seed": 1}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_TOTAL_TARDINESS", "wall": 90, "workers": 1, "seed": 1}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1, "tag": "nogreedy", "env": {"V23_GREEDY": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1, "tag": "nolns", "env": {"V23_LNS": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 2, "seed": 1, "tag": "nogreedy", "env": {"V23_GREEDY": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 2, "seed": 1, "tag": "nolns", "env": {"V23_LNS": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 2, "seed": 1, "tag": "cold-greedy"}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 2, "seed": 1, "tag": "noreform", "env": {"V23_POOLING": "0", "V23_SCALE": "0", "V23_TIGHTEN": "0", "V23_PRUNE": "0", "V23_LB_CUT": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1, "tag": "noreform", "env": {"V23_POOLING": "0", "V23_SCALE": "0", "V23_TIGHTEN": "0", "V23_PRUNE": "0", "V23_LB_CUT": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 2, "seed": 1, "tag": "nopool", "env": {"V23_POOLING": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1, "tag": "nopool", "env": {"V23_POOLING": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 2, "seed": 1, "tag": "noscale", "env": {"V23_SCALE": "0"}}
+{"fixture": "integrated-scale-100.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1, "tag": "noscale", "env": {"V23_SCALE": "0"}}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 5, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 5, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_MAKESPAN", "wall": 5, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 5, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 5, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 5, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_TOTAL_TARDINESS", "wall": 5, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_TOTAL_TARDINESS", "wall": 5, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 30, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 30, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_MAKESPAN", "wall": 30, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 30, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 30, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 30, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_TOTAL_TARDINESS", "wall": 30, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_TOTAL_TARDINESS", "wall": 30, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_TOTAL_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_MAKESPAN", "wall": 90, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_MAX_WAITING_TIME", "wall": 90, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v22warm", "strategy": "MIN_TOTAL_TARDINESS", "wall": 90, "workers": 2, "seed": 1}
+{"fixture": "integrated-cohort-10.json", "engine": "v23warm", "strategy": "MIN_TOTAL_TARDINESS", "wall": 90, "workers": 2, "seed": 1}

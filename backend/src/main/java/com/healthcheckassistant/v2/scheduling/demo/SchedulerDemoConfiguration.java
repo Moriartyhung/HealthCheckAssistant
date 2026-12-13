@@ -48,14 +48,22 @@ class SchedulerDemoConfiguration {
                                                 @Value("${V2_SCHEDULER_INTEGRATED_SINGLE_PATIENT:false}") boolean singlePatient,
                                                 @Value("${V2_SCHEDULER_INTEGRATED_COHORT:10}") int cohort,
                                                 @Value("${V2_SCHEDULER_INITIAL_WORKERS:" + DEFAULT_INITIAL_WORKERS + "}")
-                                                int initialWorkers) {
+                                                int initialWorkers,
+                                                @Value("${V2_SCHEDULER_ENGINE:V23}") String engineName,
+                                                @Value("${V2_SCHEDULER_REPLAN_WORKERS:" + DEFAULT_REPLAN_WORKERS + "}")
+                                                int replanWorkers) {
         requireEnabled(access);
         var size = singlePatient ? IntegratedDemoFixture.Cohort.SINGLE : IntegratedDemoFixture.Cohort.forDemo(cohort);
-        return new IntegratedDemoService(adapter("strategy.py", INTEGRATED_LIMITS),
-                new DynamicRouteAnalysis(adapter("dynamic_analysis.py", INTEGRATED_LIMITS)), worker, size,
+        var engine = SchedulerEngine.parse(engineName);
+        return new IntegratedDemoService(adapter(engine.strategyScript, INTEGRATED_LIMITS),
+                new DynamicRouteAnalysis(adapter(engine.dynamicScript, INTEGRATED_LIMITS)), worker, size,
                 new InMemoryPlanStore(), adapter("baseline_dispatch.py", INTEGRATED_LIMITS),
-                adapter("analytics_warm_start.py", INTEGRATED_LIMITS), initialWorkers);
+                adapter(engine.warmStartScript, INTEGRATED_LIMITS), initialWorkers, engine,
+                engine.replanWorkers(replanWorkers));
     }
+
+    /** V2.3: CP-SAT workers of a dynamic replan (the V2.2 engine always uses one). */
+    static final int DEFAULT_REPLAN_WORKERS = 2;
 
     /**
      * V2.2 scheduler improvement: CP-SAT workers of the initial comparison. With one worker CP-SAT runs no LNS

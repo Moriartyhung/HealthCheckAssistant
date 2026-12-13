@@ -75,6 +75,14 @@ export interface IntegratedDemoView {
   progress: IntegratedProgress | null
   /** V2.1 W1: the synthetic session P1–P6 address; absent from servers older than W1 (treated as null). */
   sessionId: string | null
+  /**
+   * V2.3: when a completion triggers a replan. EVERY_COMPLETION (V2.2 engine) or DEVIATION (V2.3: only when the completion
+   * is at least `replanThresholdSec` away from its planned end). Absent from older servers (treated as null).
+   */
+  replanPolicy: 'EVERY_COMPLETION' | 'DEVIATION' | null
+  replanThresholdSec: number | null
+  /** V2.3: completions close to plan that kept the applied plan. */
+  replansSkipped: number
 }
 
 /** V2.1 U1: one exam of the logged-in patient. Station and times are null while no applied plan gives guidance. */
@@ -216,11 +224,18 @@ export function createIntegratedDemoApi(request: Request, submit: Request, inval
       || !Array.isArray(value.completed) || value.completed.length !== value.completedCount
       || !value.completed.every(row => record(row) && assignment(row.assignment) && integer(row.completedSec))
       || !(value.sessionId === undefined || value.sessionId === null
-        || (typeof value.sessionId === 'string' && /^[1-9][0-9]{0,18}$/.test(value.sessionId)))) {
+        || (typeof value.sessionId === 'string' && /^[1-9][0-9]{0,18}$/.test(value.sessionId)))
+      || !(value.replanPolicy === undefined || value.replanPolicy === null
+        || value.replanPolicy === 'EVERY_COMPLETION' || value.replanPolicy === 'DEVIATION')
+      || !(value.replanThresholdSec === undefined || value.replanThresholdSec === null || integer(value.replanThresholdSec))
+      || !(value.replansSkipped === undefined || integer(value.replansSkipped))) {
       throw invalidResponse()
     }
     const view = {...(value as unknown as IntegratedDemoView), progress: readProgress(value.progress, invalidResponse),
-      sessionId: (value.sessionId ?? null) as string | null}
+      sessionId: (value.sessionId ?? null) as string | null,
+      replanPolicy: (value.replanPolicy ?? null) as IntegratedDemoView['replanPolicy'],
+      replanThresholdSec: (value.replanThresholdSec ?? null) as number | null,
+      replansSkipped: (value.replansSkipped ?? 0) as number}
     const owners = new Map(view.patients.flatMap(person => person.exams.map(item => [item.taskId, person.patientId])))
     const completed = view.completed.map(row => row.assignment)
     if (new Set(view.patients.map(person => person.patientId)).size !== view.patients.length

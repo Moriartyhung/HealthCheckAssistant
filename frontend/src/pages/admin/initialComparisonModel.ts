@@ -66,6 +66,8 @@ export interface ComparisonRow {
   makespanSavedSec: number | null
   /** 後端以規則式基準作為此策略的求解起點。 */
   warmStart: boolean
+  /** V2.3：產生此方案的排程引擎；基準列為 null。 */
+  engine: string | null
   javaValidation: string
   /** 此策略最小化的指標，以及基準與此方案在該指標上的值（秒）與改善率（%）。 */
   objectiveMetric: string | null
@@ -117,6 +119,7 @@ export function buildRows(candidates: ComparisonCandidate[]): ComparisonRow[] {
     metrics: result.metrics,
     makespanSavedSec: result.makespanSavedSec,
     warmStart: result.warmStart === true,
+    engine: result.engine ?? null,
     javaValidation: result.javaValidation,
     objectiveMetric: result.objectiveMetric ?? null,
     baselineObjectiveValue: result.baselineObjectiveValue ?? null,

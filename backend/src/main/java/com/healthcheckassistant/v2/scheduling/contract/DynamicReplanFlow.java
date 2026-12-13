@@ -31,6 +31,8 @@ public final class DynamicReplanFlow {
     static final int MAX_TASKS = 800;
     static final int MAX_CANDIDATES = 2_000;
     static final int MAX_WALL_TIME_SEC = 30;
+    /** V2.2 replans use one CP-SAT worker; the V2.3 engine may use up to eight (a run parameter, not a fact). */
+    static final int MAX_WORKERS = 8;
     static final Set<String> REVISIONS = Set.of("baseline", "session", "ruleset", "calendar", "demands",
             "executions", "observations", "locks", "travel", "policy", "scope");
     private static final Set<String> PREFLIGHT_CODES = Set.of("DATA_INCOMPLETE", "STALE_SNAPSHOT",
@@ -172,7 +174,7 @@ public final class DynamicReplanFlow {
         var limits = run.path("solverLimits");
         exact(limits, "wallTimeSec numWorkers randomSeed");
         require(number(limits, "wallTimeSec") >= 1 && number(limits, "wallTimeSec") <= MAX_WALL_TIME_SEC
-                && number(limits, "numWorkers") == 1, "INPUT_INVALID");
+                && number(limits, "numWorkers") >= 1 && number(limits, "numWorkers") <= MAX_WORKERS, "INPUT_INVALID");
         number(limits, "randomSeed");
         var time = facts.path("time");
         exact(time, "epochAt timezoneRegion horizonSec");

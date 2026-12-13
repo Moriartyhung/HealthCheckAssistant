@@ -1,0 +1,98 @@
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "100", "scenario": "single_delay", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "100", "scenario": "multi_delay", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "100", "scenario": "station_pause", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "100", "scenario": "late_arrival", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "100", "scenario": "no_show", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "100", "scenario": "combined", "policy": "A", "wall": 0, "workers": 0}
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "single_delay", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "multi_delay", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "station_pause", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "late_arrival", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "no_show", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "combined", "policy": "B1", "wall": 10, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "C", "wall": 3, "workers": 2, "tag": "raw", "opts": {"stability_share": 0.0, "min_gain_sec": 0, "freeze_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 0}}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "C", "wall": 3, "workers": 2, "tag": "raw", "opts": {"stability_share": 0.0, "min_gain_sec": 0, "freeze_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 0}}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "C", "wall": 3, "workers": 2, "tag": "raw", "opts": {"stability_share": 0.0, "min_gain_sec": 0, "freeze_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 0}}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "C", "wall": 3, "workers": 2, "tag": "raw", "opts": {"stability_share": 0.0, "min_gain_sec": 0, "freeze_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 0}}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "C", "wall": 3, "workers": 2, "tag": "raw", "opts": {"stability_share": 0.0, "min_gain_sec": 0, "freeze_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 0}}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "C", "wall": 3, "workers": 2, "tag": "raw", "opts": {"stability_share": 0.0, "min_gain_sec": 0, "freeze_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 0}}
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "single_delay", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "multi_delay", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "station_pause", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "late_arrival", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "no_show", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "combined", "policy": "C", "wall": 1, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "single_delay", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "single_delay", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "multi_delay", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "multi_delay", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "station_pause", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "station_pause", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "late_arrival", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "late_arrival", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "no_show", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "no_show", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "combined", "policy": "C", "wall": 3, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "combined", "policy": "C", "wall": 3, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "single_delay", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "multi_delay", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "station_pause", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "late_arrival", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "no_show", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "100", "scenario": "combined", "policy": "C", "wall": 10, "workers": 2}
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "B2", "wall": 1, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "B2", "wall": 1, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "B2", "wall": 1, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "B2", "wall": 1, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "B2", "wall": 1, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "B2", "wall": 1, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "B2", "wall": 10, "workers": 1}
+{"seed": 1, "size": "100", "scenario": "combined", "policy": "B2", "wall": 1, "workers": 1}
+{"seed": 1, "size": "030", "scenario": "single_delay", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "030", "scenario": "multi_delay", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "030", "scenario": "station_pause", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "030", "scenario": "late_arrival", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "030", "scenario": "no_show", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "030", "scenario": "combined", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "100", "scenario": "single_delay", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "100", "scenario": "multi_delay", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "100", "scenario": "station_pause", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "100", "scenario": "late_arrival", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "100", "scenario": "no_show", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}
+{"seed": 1, "size": "100", "scenario": "combined", "policy": "C", "wall": 10, "workers": 2, "tag": "product", "opts": {"freeze_sec": 0, "min_gain_sec": 0}, "trigger": {"merge_sec": 0, "delay_threshold": 120}}

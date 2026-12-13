@@ -173,6 +173,11 @@ it('keeps the warm-start flag of a strategy and rejects a non-boolean flag', () 
   const warm = structuredClone(readyView)
   ;(warm.candidates[0].result as Record<string, unknown>).warmStart = true
   expect(readComparison(warm).candidates[0].result.warmStart).toBe(true)
+  ;(warm.candidates[0].result as Record<string, unknown>).engine = 'V2.3'
+  expect(readComparison(warm).candidates[0].result.engine).toBe('V2.3')
+  ;(warm.candidates[0].result as Record<string, unknown>).engine = 23
+  expect(() => readComparison(warm)).toThrow()
+  ;(warm.candidates[0].result as Record<string, unknown>).engine = null
   ;(warm.candidates[0].result as Record<string, unknown>).warmStart = 'yes'
   expect(() => readComparison(warm)).toThrow(OneClickError)
 })

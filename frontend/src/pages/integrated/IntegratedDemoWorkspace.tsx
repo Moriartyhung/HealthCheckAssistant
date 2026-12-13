@@ -32,6 +32,15 @@ export const statusLabel: Record<IntegratedDemoStatus, string> = {
   COMPLETE:'今日所有檢查已完成',
 }
 
+/** V2.3: tells the administrator why an on-time completion did not reroute anyone. */
+export function replanPolicyText(view: {status: IntegratedDemoStatus; replanPolicy: string | null;
+  replanThresholdSec: number | null; replansSkipped: number}): string | null {
+  if (view.replanPolicy !== 'DEVIATION' || view.replanThresholdSec === null
+    || !['ACTIVE', 'REPLANNING', 'REPLAN_FAILED'].includes(view.status)) return null
+  const minutes = view.replanThresholdSec % 60 === 0 ? `${view.replanThresholdSec / 60} 分鐘` : `${view.replanThresholdSec} 秒`
+  return `動態重排：檢查完成時間與排程相差 ${minutes}以上才重新排程；目前已有 ${view.replansSkipped} 次完成與排程相符，維持原排程。`
+}
+
 const copy: Record<WorkspaceRole, {region: string; title: string; prompt: string; signIn: string; signOut: string}> = {
   ADMIN: {region:'健檢管理系統', title:'登入健檢管理系統', prompt:'按下「登入」即可進入今日健檢場次的管理畫面。',
     signIn:'登入', signOut:'登出管理系統'},
@@ -125,6 +134,7 @@ function ConnectedWorkspace({role, api, planClient, scheduling, onExpired}: {
         <p role="status">{statusLabel[view.status]}</p>
         <p>已完成 {view.completedCount} / {view.totalCount} 項檢查</p>
       </div>
+      {role === 'ADMIN' && replanPolicyText(view) && <p className="hint" data-testid="replan-policy">{replanPolicyText(view)}</p>}
       <SchedulingProgress progress={progress}/>
       <Outlet context={{api, view, refresh, fetching:query.isFetching, fetchedAt:query.dataUpdatedAt, planStore, role,
         scheduling} satisfies IntegratedRoleContext}/>

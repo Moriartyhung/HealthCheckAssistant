@@ -124,7 +124,7 @@ it('starts and completes the next task with P2／P3 guarded by P1, and never off
   expect(start.headers.get('Idempotency-Key')).toMatch(/^[A-Za-z0-9._:-]{1,64}$/)
   await waitFor(() => expect(within(rows()[0]).getByRole('button', {name:/完成/})).toBeTruthy())
   await user.click(within(rows()[0]).getByRole('button', {name:/完成/}))
-  await within(panel).findByText(/P001 胸部 X 光：檢查完成。系統正在為受檢者更新下一站/)
+  await within(panel).findByText(/P001 胸部 X 光：檢查完成。/)
   expect(commands[1].path).toBe(`/api/v2/sessions/${SESSION}/tasks/2001/complete`)
   expect(commands[1].headers.get('X-HC-State-Rev')).toBe('5')
   expect(commands[1].headers.get('Idempotency-Key')).not.toBe(start.headers.get('Idempotency-Key'))

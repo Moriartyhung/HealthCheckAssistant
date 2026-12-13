@@ -26,4 +26,21 @@ class InitialPlanSafeguardTest {
         SchedulerDemoService.STRATEGIES.forEach(strategy ->
                 assertEquals(true, InitialPlanComparison.SCORE_METRIC.containsKey(strategy), strategy));
     }
+
+    @Test
+    void onlyAJavaVerifiedBaselineCanWithholdAPlan() {
+        var metrics = new SchedulingAnalyticsMetrics(107250, java.math.BigDecimal.ONE, 2580, 7740, java.math.BigDecimal.ONE,
+                0, java.math.BigDecimal.ONE, 1470, 6, java.util.Map.of());
+        assertEquals(7740L, InitialPlanComparison.fallbackScore(baseline("PASSED", metrics), "MIN_MAKESPAN"));
+        // An unverified baseline is not a fallback: it cannot withhold a verified plan (V2.3 check of the safeguard).
+        assertNull(InitialPlanComparison.fallbackScore(baseline("FAILED", metrics), "MIN_MAKESPAN"));
+        assertNull(InitialPlanComparison.fallbackScore(baseline("PASSED", null), "MIN_MAKESPAN"));
+        assertNull(InitialPlanComparison.fallbackScore(null, "MIN_MAKESPAN"));
+    }
+
+    private static InitialPlanComparison.Result baseline(String javaValidation, SchedulingAnalyticsMetrics metrics) {
+        return new InitialPlanComparison.Result(InitialPlanComparison.BASELINE, "EARLIEST_LEGAL_SLOT_WITH_ARRIVAL_PRIORITY",
+                "COMPLETE", javaValidation, null, null, null, null, null, false, 0, null, metrics, null, java.util.Map.of(),
+                false, null, null, null, null, null, null);
+    }
 }

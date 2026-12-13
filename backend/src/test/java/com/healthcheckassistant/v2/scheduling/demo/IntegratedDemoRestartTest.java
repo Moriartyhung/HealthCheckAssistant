@@ -1,5 +1,7 @@
 package com.healthcheckassistant.v2.scheduling.demo;
 
+import com.healthcheckassistant.v2.scheduling.SchedulerTestEngine;
+
 import com.healthcheckassistant.v2.common.V2ApiException;
 import com.healthcheckassistant.v2.scheduling.contract.DynamicRouteAnalysis;
 import com.healthcheckassistant.v2.scheduling.contract.SolverAdapter;
@@ -113,6 +115,46 @@ class IntegratedDemoRestartTest {
         }
     }
 
+    private static IntegratedDemoService v23(SchedulerDemoWorker worker, PlanStore store) {
+        return new IntegratedDemoService(NEVER, new DynamicRouteAnalysis(NEVER), worker, IntegratedDemoFixture.Cohort.SINGLE,
+                store, NEVER, null, 1, SchedulerEngine.V23, 1);
+    }
+
+    @Test
+    void v23OnTimeCompletionAfterThePlanDoesNotPauseGuidanceAfterARestart() {
+        var store = new InMemoryPlanStore();
+        var plan = plan("SYN-A", null);
+        long revision = store.activate(SCOPE, plan, 0);
+        execute(store, plan, 0, "code-1", revision);   // completed exactly at its planned end: V2.3 kept the plan
+
+        try (var worker = new SchedulerDemoWorker()) {
+            var demo = v23(worker, store);
+            var view = demo.view();
+            assertEquals("ACTIVE", view.status(), "an on-time completion owes no replan under V2.3");
+            assertEquals("SYN-A", view.planVersion());
+            assertFalse(demo.storedState().replanPending(), "the kept plan covers the on-time completion");
+            assertEquals(1, demo.storedState().planBasis());
+        }
+    }
+
+    @Test
+    void v23LateCompletionAfterThePlanStillOwesTheReplanAfterARestart() {
+        var store = new InMemoryPlanStore();
+        var plan = plan("SYN-A", null);
+        long revision = store.activate(SCOPE, plan, 0);
+        var slot = plan.slots().get(0);
+        revision = store.start(SCOPE, new PlanStore.Start(slot.taskId(), slot, slot.startSec(), plan.version(), "late#S",
+                HASH, "test"), revision).revision();
+        store.complete(SCOPE, new PlanStore.Completion(slot.taskId(), slot,
+                slot.endSec() + IntegratedDemoService.V23_REPLAN_THRESHOLD_SEC, plan.version(), "late", HASH, "test"), revision);
+
+        try (var worker = new SchedulerDemoWorker()) {
+            var view = v23(worker, store).view();
+            assertEquals("REPLAN_FAILED", view.status());
+            assertEquals("REPLAN_INTERRUPTED", view.errorCode());
+        }
+    }
+
     @Test
     void anOpenStartStaysPendingAndKeepsGuidance() {
         var store = new InMemoryPlanStore();
@@ -178,7 +220,7 @@ class IntegratedDemoRestartTest {
         String station;
         List<IntegratedDemoService.Assignment> remaining;
         try (var worker = new SchedulerDemoWorker()) {
-            var demo = new IntegratedDemoService(adapter("strategy.py"), new DynamicRouteAnalysis(adapter("dynamic_analysis.py")),
+            var demo = new IntegratedDemoService(adapter(SchedulerTestEngine.strategy()), new DynamicRouteAnalysis(adapter(SchedulerTestEngine.dynamicAnalysis())),
                     worker, IntegratedDemoFixture.Cohort.SINGLE, store);
             demo.initial();
             var candidate = await(demo, view -> !"INITIAL_RUNNING".equals(view.status()));

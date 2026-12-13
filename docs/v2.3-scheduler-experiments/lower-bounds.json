@@ -1,0 +1,570 @@
+[
+ {
+  "fixture": "integrated-cohort-10",
+  "visits": 10,
+  "tasks": 39,
+  "arrivalSpanSec": 30,
+  "personBoundSec": 1980,
+  "makespanLowerBoundSec": 4410,
+  "groups": [
+   {
+    "stations": [
+     "300"
+    ],
+    "capacity": 1,
+    "tasks": 10,
+    "work": 4200,
+    "energyBound": 4410,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "301"
+    ],
+    "capacity": 2,
+    "tasks": 6,
+    "work": 1440,
+    "energyBound": 870,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "302"
+    ],
+    "capacity": 2,
+    "tasks": 7,
+    "work": 2205,
+    "energyBound": 1103,
+    "erdBound": 1260
+   },
+   {
+    "stations": [
+     "303"
+    ],
+    "capacity": 2,
+    "tasks": 3,
+    "work": 540,
+    "energyBound": 825,
+    "erdBound": 915
+   },
+   {
+    "stations": [
+     "304"
+    ],
+    "capacity": 2,
+    "tasks": 5,
+    "work": 900,
+    "energyBound": 750,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "305"
+    ],
+    "capacity": 2,
+    "tasks": 2,
+    "work": 360,
+    "energyBound": 855,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "306"
+    ],
+    "capacity": 2,
+    "tasks": 3,
+    "work": 720,
+    "energyBound": 870,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "307"
+    ],
+    "capacity": 2,
+    "tasks": 3,
+    "work": 1170,
+    "energyBound": 855,
+    "erdBound": null
+   }
+  ],
+  "totalServiceSec": 11535,
+  "tardinessLowerBoundSec": 0,
+  "dueSec": [
+   2700
+  ],
+  "minTravelSumSec": 2325,
+  "maxTravelSumSec": 4095
+ },
+ {
+  "fixture": "integrated-scale-010",
+  "visits": 10,
+  "tasks": 67,
+  "arrivalSpanSec": 300,
+  "personBoundSec": 2775,
+  "makespanLowerBoundSec": 4260,
+  "groups": [
+   {
+    "stations": [
+     "300"
+    ],
+    "capacity": 1,
+    "tasks": 10,
+    "work": 4200,
+    "energyBound": 4260,
+    "erdBound": 4260
+   },
+   {
+    "stations": [
+     "301"
+    ],
+    "capacity": 1,
+    "tasks": 10,
+    "work": 1800,
+    "energyBound": 1890,
+    "erdBound": 1890
+   },
+   {
+    "stations": [
+     "302"
+    ],
+    "capacity": 1,
+    "tasks": 10,
+    "work": 1800,
+    "energyBound": 2130,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "303"
+    ],
+    "capacity": 1,
+    "tasks": 10,
+    "work": 1800,
+    "energyBound": 2130,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "304"
+    ],
+    "capacity": 1,
+    "tasks": 2,
+    "work": 480,
+    "energyBound": 1305,
+    "erdBound": 1305
+   },
+   {
+    "stations": [
+     "305"
+    ],
+    "capacity": 1,
+    "tasks": 7,
+    "work": 1680,
+    "energyBound": 1770,
+    "erdBound": 1770
+   },
+   {
+    "stations": [
+     "306"
+    ],
+    "capacity": 1,
+    "tasks": 4,
+    "work": 1920,
+    "energyBound": 2100,
+    "erdBound": 2100
+   },
+   {
+    "stations": [
+     "307"
+    ],
+    "capacity": 1,
+    "tasks": 7,
+    "work": 1680,
+    "energyBound": 1770,
+    "erdBound": 1770
+   },
+   {
+    "stations": [
+     "308"
+    ],
+    "capacity": 1,
+    "tasks": 4,
+    "work": 720,
+    "energyBound": 780,
+    "erdBound": 780
+   },
+   {
+    "stations": [
+     "309"
+    ],
+    "capacity": 1,
+    "tasks": 3,
+    "work": 945,
+    "energyBound": 1110,
+    "erdBound": 1110
+   }
+  ],
+  "totalServiceSec": 17025,
+  "tardinessLowerBoundSec": 0,
+  "dueSec": [
+   7200
+  ],
+  "minTravelSumSec": 2955,
+  "maxTravelSumSec": 7515
+ },
+ {
+  "fixture": "integrated-scale-030",
+  "visits": 30,
+  "tasks": 192,
+  "arrivalSpanSec": 900,
+  "personBoundSec": 2985,
+  "makespanLowerBoundSec": 6420,
+  "groups": [
+   {
+    "stations": [
+     "300"
+    ],
+    "capacity": 2,
+    "tasks": 30,
+    "work": 12600,
+    "energyBound": 6315,
+    "erdBound": 6420
+   },
+   {
+    "stations": [
+     "301"
+    ],
+    "capacity": 1,
+    "tasks": 30,
+    "work": 5400,
+    "energyBound": 5430,
+    "erdBound": 5430
+   },
+   {
+    "stations": [
+     "302"
+    ],
+    "capacity": 1,
+    "tasks": 30,
+    "work": 5400,
+    "energyBound": 5745,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "303"
+    ],
+    "capacity": 1,
+    "tasks": 30,
+    "work": 5400,
+    "energyBound": 5745,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "304"
+    ],
+    "capacity": 1,
+    "tasks": 9,
+    "work": 2160,
+    "energyBound": 2850,
+    "erdBound": 2850
+   },
+   {
+    "stations": [
+     "305"
+    ],
+    "capacity": 1,
+    "tasks": 13,
+    "work": 3120,
+    "energyBound": 3210,
+    "erdBound": 3210
+   },
+   {
+    "stations": [
+     "306"
+    ],
+    "capacity": 2,
+    "tasks": 15,
+    "work": 7200,
+    "energyBound": 3690,
+    "erdBound": 3930
+   },
+   {
+    "stations": [
+     "307"
+    ],
+    "capacity": 1,
+    "tasks": 7,
+    "work": 1680,
+    "energyBound": 1785,
+    "erdBound": 1785
+   },
+   {
+    "stations": [
+     "308"
+    ],
+    "capacity": 1,
+    "tasks": 13,
+    "work": 2340,
+    "energyBound": 2355,
+    "erdBound": 2355
+   },
+   {
+    "stations": [
+     "309"
+    ],
+    "capacity": 1,
+    "tasks": 15,
+    "work": 4725,
+    "energyBound": 4815,
+    "erdBound": 4815
+   }
+  ],
+  "totalServiceSec": 50025,
+  "tardinessLowerBoundSec": 0,
+  "dueSec": [
+   7200
+  ],
+  "minTravelSumSec": 9270,
+  "maxTravelSumSec": 20850
+ },
+ {
+  "fixture": "integrated-scale-050",
+  "visits": 50,
+  "tasks": 329,
+  "arrivalSpanSec": 1500,
+  "personBoundSec": 3990,
+  "makespanLowerBoundSec": 5850,
+  "groups": [
+   {
+    "stations": [
+     "300",
+     "301"
+    ],
+    "capacity": 4,
+    "tasks": 50,
+    "work": 21000,
+    "energyBound": 5280,
+    "erdBound": 5595
+   },
+   {
+    "stations": [
+     "302"
+    ],
+    "capacity": 2,
+    "tasks": 50,
+    "work": 9000,
+    "energyBound": 4545,
+    "erdBound": 4590
+   },
+   {
+    "stations": [
+     "303"
+    ],
+    "capacity": 2,
+    "tasks": 50,
+    "work": 9000,
+    "energyBound": 4845,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "304"
+    ],
+    "capacity": 2,
+    "tasks": 50,
+    "work": 9000,
+    "energyBound": 4845,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "305"
+    ],
+    "capacity": 1,
+    "tasks": 16,
+    "work": 3840,
+    "energyBound": 4545,
+    "erdBound": 4545
+   },
+   {
+    "stations": [
+     "306"
+    ],
+    "capacity": 1,
+    "tasks": 16,
+    "work": 3840,
+    "energyBound": 3885,
+    "erdBound": 3885
+   },
+   {
+    "stations": [
+     "307"
+    ],
+    "capacity": 2,
+    "tasks": 23,
+    "work": 11040,
+    "energyBound": 5610,
+    "erdBound": 5850
+   },
+   {
+    "stations": [
+     "308"
+    ],
+    "capacity": 1,
+    "tasks": 22,
+    "work": 5280,
+    "energyBound": 5430,
+    "erdBound": 5430
+   },
+   {
+    "stations": [
+     "309"
+    ],
+    "capacity": 1,
+    "tasks": 23,
+    "work": 4140,
+    "energyBound": 4200,
+    "erdBound": 4200
+   },
+   {
+    "stations": [
+     "310"
+    ],
+    "capacity": 2,
+    "tasks": 29,
+    "work": 9135,
+    "energyBound": 4613,
+    "erdBound": 4770
+   }
+  ],
+  "totalServiceSec": 85275,
+  "tardinessLowerBoundSec": 0,
+  "dueSec": [
+   7200
+  ],
+  "minTravelSumSec": 15225,
+  "maxTravelSumSec": 36510
+ },
+ {
+  "fixture": "integrated-scale-100",
+  "visits": 100,
+  "tasks": 632,
+  "arrivalSpanSec": 3015,
+  "personBoundSec": 5295,
+  "makespanLowerBoundSec": 6645,
+  "groups": [
+   {
+    "stations": [
+     "300",
+     "301",
+     "302"
+    ],
+    "capacity": 7,
+    "tasks": 100,
+    "work": 42000,
+    "energyBound": 6090,
+    "erdBound": 6450
+   },
+   {
+    "stations": [
+     "303"
+    ],
+    "capacity": 3,
+    "tasks": 100,
+    "work": 18000,
+    "energyBound": 6075,
+    "erdBound": 6195
+   },
+   {
+    "stations": [
+     "304"
+    ],
+    "capacity": 3,
+    "tasks": 100,
+    "work": 18000,
+    "energyBound": 6360,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "305"
+    ],
+    "capacity": 3,
+    "tasks": 100,
+    "work": 18000,
+    "energyBound": 6360,
+    "erdBound": null
+   },
+   {
+    "stations": [
+     "306"
+    ],
+    "capacity": 2,
+    "tasks": 47,
+    "work": 11280,
+    "energyBound": 6525,
+    "erdBound": 6645
+   },
+   {
+    "stations": [
+     "307"
+    ],
+    "capacity": 2,
+    "tasks": 38,
+    "work": 9120,
+    "energyBound": 4650,
+    "erdBound": 4755
+   },
+   {
+    "stations": [
+     "308"
+    ],
+    "capacity": 3,
+    "tasks": 36,
+    "work": 17280,
+    "energyBound": 5865,
+    "erdBound": 6000
+   },
+   {
+    "stations": [
+     "309"
+    ],
+    "capacity": 2,
+    "tasks": 41,
+    "work": 9840,
+    "energyBound": 5055,
+    "erdBound": 5175
+   },
+   {
+    "stations": [
+     "310"
+    ],
+    "capacity": 1,
+    "tasks": 35,
+    "work": 6300,
+    "energyBound": 6300,
+    "erdBound": 6300
+   },
+   {
+    "stations": [
+     "311"
+    ],
+    "capacity": 2,
+    "tasks": 35,
+    "work": 11025,
+    "energyBound": 5588,
+    "erdBound": 5745
+   }
+  ],
+  "totalServiceSec": 160845,
+  "tardinessLowerBoundSec": 0,
+  "dueSec": [
+   7200
+  ],
+  "minTravelSumSec": 30825,
+  "maxTravelSumSec": 70590
+ }
+]

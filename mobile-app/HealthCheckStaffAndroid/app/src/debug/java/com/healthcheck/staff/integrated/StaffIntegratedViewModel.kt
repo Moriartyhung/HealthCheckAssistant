@@ -207,7 +207,7 @@ class StaffIntegratedViewModel(
             try {
                 val result = if (action == "start") link.writer.startTask(link.sessionId, taskId, guard, key)
                 else link.writer.completeTask(link.sessionId, taskId, guard, key)
-                val done = if (action == "start") "已開始檢查" else "檢查完成。系統正在為受檢者更新下一站"
+                val done = if (action == "start") "已開始檢查" else "檢查完成。"
                 _state.update {
                     it.copy(busy = false, success = "${row.patientId} ${row.examName}：$done" +
                         if (result.outcome == "REPLAYED") "（這個操作先前已送達，這次沒有重複記錄）" else "")
