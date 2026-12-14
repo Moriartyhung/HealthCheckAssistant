@@ -63,7 +63,7 @@ final class IntegratedDemoFixture {
         }
     }
 
-    static final String PATIENT_NAME = "合成受檢者";
+    static final String PATIENT_NAME = "受檢者";
     private static final List<String> EXAM_NAMES = List.of("抽血", "視力", "身高體重", "血壓", "心電圖", "影像檢查",
             "超音波", "聽力", "尿液", "骨密度");
     static final String STRATEGY = "MIN_MAKESPAN";
@@ -142,13 +142,15 @@ final class IntegratedDemoFixture {
                 String examDef = row.path("examDefId").asText();
                 int number = lane.merge(examDef, 1, Integer::sum);
                 String suffix = lanes.get(examDef) > 1 ? " " + (char) ('A' + number - 1) : "";
+                String examName = exams.get(examDef).name();
+                String stationName = "尿液".equals(examName) ? "尿檢站" : examName + "站";
                 stations.put(row.path("checkpointId").asText(), new Station(
                         String.format(Locale.ROOT, "S%03d", stations.size() + 1),
-                        "合成" + exams.get(examDef).name() + "站" + suffix));
+                        stationName + suffix));
             }
         } else {
-            stations.put("6", new Station("S001", "合成 A 站"));
-            stations.put("7", new Station("S002", "合成 B 站"));
+            stations.put("6", new Station("S001", "A 站"));
+            stations.put("7", new Station("S002", "B 站"));
             exams.put("5", new Exam("E001", "抽血"));
             exams.put("6", new Exam("E002", "影像檢查"));
             exams.put("7", new Exam("E003", "心電圖"));
