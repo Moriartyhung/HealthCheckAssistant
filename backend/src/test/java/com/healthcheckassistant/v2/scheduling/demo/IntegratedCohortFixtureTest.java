@@ -78,10 +78,11 @@ class IntegratedCohortFixtureTest {
             capacity.merge(offer.path("examDefId").asText(), window.path("capacity").asInt(), Integer::sum);
         }
         assertEquals(12, fixture.stations().size());
+        assertTrue(fixture.stations().stream().anyMatch(station -> station.name().equals("尿檢站")));
         for (Map.Entry<String, Integer> entry : demand.entrySet()) {
             assertTrue(capacity.get(entry.getKey()) * 10 < entry.getValue(), "shared exam " + entry.getKey());
         }
-        assertEquals(3, fixture.stations().stream().filter(station -> station.name().startsWith("合成抽血站")).count());
+        assertEquals(3, fixture.stations().stream().filter(station -> station.name().startsWith("抽血站")).count());
     }
 
     @Test
@@ -89,10 +90,12 @@ class IntegratedCohortFixtureTest {
         for (var size : IntegratedDemoFixture.Cohort.values()) {
             var fixture = new IntegratedDemoFixture(size);
             assertEquals(size.visits, fixture.visits.size(), size.name());
+            assertEquals(size.visits == 1 ? "受檢者" : "受檢者 001", fixture.visits.get(0).name(), size.name());
+            assertTrue(fixture.stations().stream().noneMatch(station -> station.name().contains("合成")), size.name());
         }
         assertEquals(39, new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.COHORT_10).selectedCount);
         assertEquals(3, new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.SINGLE).selectedCount);
-        assertEquals("合成抽血站", new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.COHORT_10).stations().get(0).name());
+        assertEquals("抽血站", new IntegratedDemoFixture(IntegratedDemoFixture.Cohort.COHORT_10).stations().get(0).name());
     }
 
     @Test

@@ -11,20 +11,20 @@ const prefix = '/api/v2/scheduler-demo'
 const exams = ['抽血', '視力', '身高體重', '血壓', '心電圖']
 const id = (n: number) => 'P' + String(n).padStart(3, '0')
 const patients = Array.from({length:100}, (_, i) => ({
-  patientId:id(i + 1), patientName:'合成受檢者 ' + String(i + 1).padStart(3, '0'),
+  patientId:id(i + 1), patientName:'受檢者 ' + String(i + 1).padStart(3, '0'),
   completedCount:i === 0 ? 1 : 0, totalCount:5,
   exams:exams.map((examName, k) => ({taskId:'T' + (i * 10 + k), examId:'E00' + (k + 1), examName})),
   declinedOptional:[{taskId:'T' + (i * 10 + 9), examId:'E010', examName:'骨密度'}],
 }))
 const slot = (i: number, k: number) => ({patientId:id(i + 1), taskId:'T' + (i * 10 + k), occurrenceNo:1,
   offeringId:'O' + k, examId:'E00' + (k + 1), examName:exams[k], stationId:'S00' + (k + 1),
-  stationName:'合成' + exams[k] + '站', startSec:600 * k + 3 * i + 30, endSec:600 * k + 3 * i + 60})
+  stationName:exams[k] + '站', startSec:600 * k + 3 * i + 30, endSec:600 * k + 3 * i + 60})
 const done = {assignment:slot(0, 0), completedSec:60}
 const assignments = patients.flatMap((_, i) => exams.map((__, k) => slot(i, k)))
   .filter(row => row.taskId !== 'T0').sort((a, b) => a.startSec - b.startSec)
 const view = {dataClass:'SYNTHETIC', publicationStatus:'NOT_PUBLISHED', epochAt:'2026-11-21T08:00:00+08:00',
   status:'ACTIVE', errorCode:null, planVersion:'version-7', candidateVersion:null, completedCount:1, totalCount:500, sessionId:'904400101',
-  stations:exams.map((examName, k) => ({id:'S00' + (k + 1), name:'合成' + examName + '站'})),
+  stations:exams.map((examName, k) => ({id:'S00' + (k + 1), name:examName + '站'})),
   patients, assignments, candidate:[], completed:[done], solverStatus:'FEASIBLE', javaValidation:'PASSED'}
 
 const comparison = {status:'NOT_REQUESTED', errorCode:null, inputHash:null, progress:null, candidates:[]}
@@ -36,7 +36,7 @@ afterEach(() => { cleanup(); resetSessions(); vi.unstubAllEnvs(); vi.unstubAllGl
 
 // V2.1 U1: the patient reads only its own visit from /integrated/me after logging in as itself.
 const own42 = {dataClass:'SYNTHETIC', publicationStatus:'NOT_PUBLISHED', epochAt:view.epochAt, status:'ACTIVE',
-  errorCode:null, planVersion:'version-7', guidanceAvailable:true, patientId:'P042', patientName:'合成受檢者 042',
+  errorCode:null, planVersion:'version-7', guidanceAvailable:true, patientId:'P042', patientName:'受檢者 042',
   completedCount:0, totalCount:5, next:slot(41, 0),
   exams:exams.map((_, k) => ({...patients[41].exams[k], state:'PENDING', stationId:slot(41, k).stationId,
     stationName:slot(41, k).stationName, startSec:slot(41, k).startSec, endSec:slot(41, k).endSec, completedSec:null})),
@@ -87,7 +87,7 @@ it('pages and filters 100 synthetic visits and lists the applied schedule', asyn
   expect(screen.getByRole('navigation', {name:'受檢者一覽分頁'}).textContent).toContain('第 1 / 5 頁')
   await user.type(screen.getByLabelText('搜尋受檢者'), 'P042')
   expect(within(table).getAllByRole('row')).toHaveLength(2)
-  expect(within(table).getByText('合成受檢者 042')).toBeTruthy()
+  expect(within(table).getByText('受檢者 042')).toBeTruthy()
   expect(screen.getByText('今日排程已套用；後續調整請使用「動態排程調整」。')).toBeTruthy()
   const schedule = screen.getByRole('navigation', {name:'排程安排分頁'})
   expect(schedule.textContent).toContain('共 499 筆')
@@ -97,9 +97,9 @@ it('pages and filters 100 synthetic visits and lists the applied schedule', asyn
 
 it('shows only the selected visit, its next station and its declined optional exam', async () => {
   await openPatient()
-  expect(await screen.findByText('合成受檢者 042')).toBeTruthy()
+  expect(await screen.findByText('受檢者 042')).toBeTruthy()
   const next = screen.getByRole('region', {name:'下一站建議'})
-  expect(within(next).getByText('合成抽血站')).toBeTruthy()
+  expect(within(next).getByText('抽血站')).toBeTruthy()
   expect(within(next).getByText(/08:02:33/)).toBeTruthy()
   expect(screen.getByText(/選做項目（未選，不排入）/).textContent).toContain('骨密度')
   const pending = screen.getByRole('region', {name:'待完成項目'})

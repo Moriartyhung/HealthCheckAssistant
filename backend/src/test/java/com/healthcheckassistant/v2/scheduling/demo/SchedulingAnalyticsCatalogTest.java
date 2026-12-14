@@ -57,7 +57,7 @@ class SchedulingAnalyticsCatalogTest {
     @Test void readsStationAndFullTaskNamesFromTheSameBundledFixture() {
         var catalog = new SchedulingAnalyticsCatalog(directory);
         var record = catalog.saved("ten-warm-30s-r2");
-        assertEquals("合成抽血站", record.at("/stationLabels/300").asText());
+        assertEquals("抽血站", record.at("/stationLabels/300").asText());
         assertEquals("抽血", record.at("/taskNames/2000").asText());
         assertEquals("BLOOD", record.at("/taskLabels/2000").asText());
     }
