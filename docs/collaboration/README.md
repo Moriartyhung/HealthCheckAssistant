@@ -1,5 +1,7 @@
 # 兩人與Claude共同開發指南
 
+> V3 請從[雙人開發分工](v3/README.md)進入。同學可直接讀取 [B 線工作單](v3/PILOT.md)。下文保留 Phase 02E-7 的協作紀錄，進度說明僅適用當時版本。
+
 ## 進度與界線
 
 V2.0完成至Phase 02E-7；Phase 02F與V2.1 OR-Tools尚未開始。V1／Android與既有API必須保留。DRAFT不是正式可排程；MODE=LIVE不是已開場。不得自動連正式Oracle、執行SQL／Migration、重啟他人服務、啟用寫入或清理保留場次。
