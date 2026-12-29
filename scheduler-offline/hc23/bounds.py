@@ -7,13 +7,14 @@ successors). a_v arrival, P_v total duration, Tmax_v the largest possible travel
 respecting order. waiting_v := C_v - a_v - P_v - travel_v (same definition as SchedulingAnalyticsMetrics).
 
 Facts used (each is a relaxation of the original problem, therefore gives a valid bound):
-  (B1) Person bound: C_v >= a_v + minimal route span (exact enumeration of orders, no contention).
+  (B1) Person bound: C_v >= a_v + a lower bound on route span (enumerate orders without contention,
+       or relax the choice of predecessor independently for each task above the enumeration budget).
   (B2) Resource-group energy bound: a group G (stations whose tasks can only use stations of G) never runs more
        than m_G = sum of its maximum capacities at once, so for every subset S of its tasks
        Cmax >= min_{j in S} r_j + ceil(sum_{j in S} p_j / m_G) + min_{j in S} q_j.
   (B3) Exact single-group relaxation Pm|r_j,q_j|Cmax solved by CP-SAT (only that group's capacity kept).
   (B4) Waiting: C_v >= end_j + q_j and travel_v <= Tmax_v give waiting_v >= end_j - d_j with
-       d_j = a_v + P_v + Tmax_v - q_j, and waiting_v >= 0. Keeping only resource capacities (no routes,
+       d_j = a_v + max(P_v) + Tmax_v - q_j, and waiting_v >= 0. Keeping only resource capacities (no routes,
        no person no-overlap) gives a relaxation of the full problem; CP-SAT's proven bound on that relaxation
        is therefore a valid lower bound on the total (or maximum) waiting of the original problem.
   (B5) Tardiness: >= 0; equal to 0 when a schedule with zero tardiness exists (then it is optimal).
@@ -24,7 +25,7 @@ from __future__ import annotations
 from collections import defaultdict
 from math import ceil
 
-from .instance import Instance, _end_start_lags, route_extremes
+from .instance import Instance, VisitInfo, _end_start_lags, route_extremes
 
 
 def heads_tails(inst: Instance):
@@ -124,11 +125,35 @@ def erd_makespan(tasks, head, p, m):
     return mk
 
 
+def _relaxed_travel_bounds(inst: Instance, visit: VisitInfo):
+    """Each task has exactly one incoming leg, from arrival or a different task.
+
+    Allowing those legs to be chosen independently relaxes the route, so sums of the
+    per-task minima/maxima bound travel even with directed edges and alternative sites.
+    """
+    locations = {t: inst.tasks[t].locations for t in visit.tasks}
+    lower = upper = 0
+    for tid, destinations in locations.items():
+        origins = {visit.init_loc}
+        for other, sites in locations.items():
+            if other != tid:
+                origins.update(sites)
+        times = [inst.travel_time(visit.visit_id, a, b) for a in origins for b in destinations]
+        lower += min(times)
+        upper += max(times)
+    return lower, upper
+
+
 def visit_facts(inst: Instance):
     out = {}
     for vid, v in inst.visits.items():
-        span, tmin, tmax = route_extremes(inst, vid)
         P = sum(min(inst.tasks[t].durations) for t in v.tasks)
+        route = route_extremes(inst, vid)
+        if route is None:
+            tmin, tmax = _relaxed_travel_bounds(inst, v)
+            span = P + tmin  # ignore extra precedence gaps, never mandatory service
+        else:
+            span, tmin, tmax = route
         out[vid] = {"arrival": v.arrival, "minSpan": span, "minTravel": tmin, "maxTravel": tmax, "work": P}
     return out
 
@@ -204,8 +229,10 @@ def waiting_relaxation(inst: Instance, kind: str, wall=60.0, workers=2, groups_o
     for vid, v in inst.visits.items():
         w = m.new_int_var(0, H, f"w{vid}")
         f = vf[vid]
+        # Subtract an upper bound: a longer candidate can fill time that looks like waiting.
+        max_work = sum(max(inst.tasks[t].durations) for t in v.tasks)
         for t in v.tasks:
-            d = f["arrival"] + f["work"] + f["maxTravel"] - tail[t]
+            d = f["arrival"] + max_work + f["maxTravel"] - tail[t]
             m.add(w >= start[t] + p[t] - d)
         waits.append(w)
     if kind == "total":

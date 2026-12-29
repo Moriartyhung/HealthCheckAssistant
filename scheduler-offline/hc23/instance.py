@@ -140,7 +140,8 @@ def _end_start_lags(inst: Instance):
 def route_extremes(inst: Instance, visit_id: str, max_tasks: int = 14):
     """Exact minimum route span (durations + gaps, each gap = max(travel, direct END->START lag)), minimum travel
     and maximum travel over every task order that respects the END->START precedences, ignoring all resource
-    contention. Dynamic programming over (visited set, last task): O(2^n n^2) per visit (n <= 8 here).
+    contention. Dynamic programming over (visited set, last task): O(2^n n^2) per visit.
+    Return None above max_tasks so the caller can use a cheaper bound without losing tasks.
     Tasks with several candidate locations take the minimum / maximum travel over their locations.
     Returns (min_span_from_arrival, min_travel, max_travel)."""
     v = inst.visits[visit_id]
