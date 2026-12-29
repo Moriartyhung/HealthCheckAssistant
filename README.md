@@ -1,5 +1,11 @@
 # 健檢現場流程助手 2026
 
+## V3 協作開發
+
+[兩人分工與整合里程碑](docs/collaboration/v3/README.md) · [同學與 Claude 的工作單](docs/collaboration/v3/PILOT.md) · [共用資料約定與三站測例](docs/collaboration/v3/CONTRACT.md)
+
+V3 目前是開發規劃。A 線負責完整排程與驗算，B 線從免安裝網頁開始，接續站務掃碼、資料庫、實機與雲端部署。既有 V2.3 展示操作如下。
+
 ## 2026-12-16 期末展示 V2.3
 
 以 `v2.3-semester-demo` 重現本機合成場次。管理 Web 比較四種策略，Staff 與 Patient Android 同步檢查進度。100 人 Windows 完工中位數 6,840 秒，下界 6,645 秒，尚未證明全域最優。正式 Oracle 部署與實體場域驗收留待後續。
