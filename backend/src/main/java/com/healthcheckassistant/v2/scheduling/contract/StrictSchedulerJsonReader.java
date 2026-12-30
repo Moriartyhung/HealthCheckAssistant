@@ -6,9 +6,17 @@ import java.nio.charset.*;
 import java.util.*;
 /** Offline synthetic-only parser. Does not register a Spring bean, grant access, or call a repository. */
 public final class StrictSchedulerJsonReader {
+ private static final int DEFAULT_TOKEN_LIMIT=100_000;
+ private final int inputTokenLimit;
  private final SyntheticSelectionEvidence selectionEvidence;
  public StrictSchedulerJsonReader(){this(SyntheticSelectionEvidence.unavailable());}
- public StrictSchedulerJsonReader(SyntheticSelectionEvidence evidence){this.selectionEvidence=Objects.requireNonNull(evidence);}
+ public StrictSchedulerJsonReader(SyntheticSelectionEvidence evidence){this(evidence,DEFAULT_TOKEN_LIMIT);}
+ private StrictSchedulerJsonReader(SyntheticSelectionEvidence evidence,int inputTokenLimit){
+  this.selectionEvidence=Objects.requireNonNull(evidence);
+  this.inputTokenLimit=inputTokenLimit;
+ }
+ /** Larger synthetic requests only. Replies and the byte limit retain their usual bounds. */
+ static StrictSchedulerJsonReader forV3Load(){return new StrictSchedulerJsonReader(SyntheticSelectionEvidence.unavailable(),180_000);}
 
  private static final JsonFactory FACTORY=JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(128).maxStringLength(4096).maxNumberLength(32).build()).build();
  private static final ObjectMapper M=new ObjectMapper(FACTORY);
@@ -21,7 +29,7 @@ public final class StrictSchedulerJsonReader {
  }
 
  UnifiedSchedulingInput readInputEnvelope(byte[] bytes){
-  JsonNode n=parse(bytes);version(n);if(n.at("/payload/locks").isArray()&&!n.at("/payload/locks").isEmpty())bad("UNSUPPORTED_CAPABILITY");SchedulerSchema.check(n,INPUT,"$");JsonNode p=n.get("payload");
+  JsonNode n=parseInput(bytes);version(n);if(n.at("/payload/locks").isArray()&&!n.at("/payload/locks").isEmpty())bad("UNSUPPORTED_CAPABILITY");SchedulerSchema.check(n,INPUT,"$");JsonNode p=n.get("payload");
   if(!p.get("dataClass").asText().equals("SYNTHETIC"))bad("NON_SYNTHETIC_DATA_REJECTED");
   if(!p.get("executionMode").asText().equals("INITIAL_PENDING_ONLY")||!p.get("locks").isEmpty())bad("UNSUPPORTED_CAPABILITY");
   for(var c:p.get("run").get("requiredCapabilities"))if(!CAPS.contains(c.asText()))bad("UNSUPPORTED_CAPABILITY");
@@ -64,11 +72,13 @@ public final class StrictSchedulerJsonReader {
  }
  private static void decimal(JsonNode v){if(!v.isNull()&&!v.asText().matches("(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?"))bad("VALUE_INVALID");}
  private static void version(JsonNode n){if(!n.isObject())bad("TYPE_INVALID");if(n.has("contractVersion")&&!n.get("contractVersion").asText().equals("hc-scheduler/0.2-proposal"))bad("UNSUPPORTED_CONTRACT");if(n.has("hashProfile")&&!n.get("hashProfile").asText().equals("JCS-SHA256-V1"))bad("UNSUPPORTED_CONTRACT");}
- static JsonNode parse(byte[] bytes){
+ JsonNode parseInput(byte[] bytes){return parse(bytes,inputTokenLimit);}
+ static JsonNode parse(byte[] bytes){return parse(bytes,DEFAULT_TOKEN_LIMIT);}
+ private static JsonNode parse(byte[] bytes,int tokenLimit){
   if(bytes==null||bytes.length>2_000_000)bad("RESOURCE_LIMIT");
   try{
    String raw=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
-   try(var p=FACTORY.createParser(raw)){JsonToken t;int tokens=0;while((t=p.nextToken())!=null){if(++tokens>100000)bad("RESOURCE_LIMIT");if(t==JsonToken.VALUE_NUMBER_FLOAT||(t==JsonToken.VALUE_NUMBER_INT&&!p.getText().matches("0|[1-9][0-9]*")))bad("INTEGER_LEXEME_INVALID");}}
+   try(var p=FACTORY.createParser(raw)){JsonToken t;int tokens=0;while((t=p.nextToken())!=null){if(++tokens>tokenLimit)bad("RESOURCE_LIMIT");if(t==JsonToken.VALUE_NUMBER_FLOAT||(t==JsonToken.VALUE_NUMBER_INT&&!p.getText().matches("0|[1-9][0-9]*")))bad("INTEGER_LEXEME_INVALID");}}
    try(var p=FACTORY.createParser(raw)){JsonNode n=M.readTree(p);if(n==null||p.nextToken()!=null)bad("INVALID_JSON");unicode(n);return n;}
   }catch(SchedulerContractException e){throw e;}catch(java.io.IOException e){throw new SchedulerContractException("INPUT_INVALID","INVALID_JSON","$");}
  }

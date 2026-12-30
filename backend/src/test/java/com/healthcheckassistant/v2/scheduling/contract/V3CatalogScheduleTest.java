@@ -24,7 +24,7 @@ class V3CatalogScheduleTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Instant NOW = Instant.parse("2099-01-02T00:00:00Z");
 
-    private static OfflineStrategyValidator.Prepared prepare(JsonNode request) throws Exception {
+    static OfflineStrategyValidator.Prepared prepare(JsonNode request, StrictSchedulerJsonReader reader) throws Exception {
         var input = request.get("input");
         var payload = input.get("payload");
         assertEquals("SYNTHETIC", payload.path("dataClass").asText());
@@ -32,7 +32,7 @@ class V3CatalogScheduleTest {
         var evidence = new SyntheticSnapshotEvidence(input.get("snapshotId").asText(),
                 input.get("snapshotHash").asText(), input.get("inputHash").asText(),
                 SchedulerContractHashes.baseRevisionHash(payload), NOW.minusSeconds(1), NOW.plusSeconds(1));
-        var validator = new OfflineStrategyValidator(Clock.fixed(NOW, ZoneOffset.UTC),
+        var validator = new OfflineStrategyValidator(reader, Clock.fixed(NOW, ZoneOffset.UTC),
                 id -> id.equals(evidence.snapshotId())
                         ? Optional.of(new SyntheticSnapshotSource.Attestation(evidence, false)) : Optional.empty());
         return validator.prepare(JSON.writeValueAsBytes(request), request.get("requestHash").asText());
@@ -52,7 +52,7 @@ class V3CatalogScheduleTest {
             var payload = request.at("/input/payload");
             var response = record.get("response");
             var bytes = JSON.writeValueAsBytes(response);
-            var verifier = prepare(request);
+            var verifier = prepare(request, new StrictSchedulerJsonReader());
             if (name.equals("package-28-four-hours")) {
                 assertEquals(14400, payload.at("/time/horizonSec").asInt());
                 assertEquals(28, payload.get("tasks").size());
