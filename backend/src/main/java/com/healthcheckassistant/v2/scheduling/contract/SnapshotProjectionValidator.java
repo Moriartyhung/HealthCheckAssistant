@@ -13,9 +13,13 @@ final class SnapshotProjectionValidator {
 
     SnapshotProjectionValidator(Clock clock, SyntheticSnapshotSource source,
                                 SyntheticSelectionEvidence selectionEvidence) {
+        this(new StrictSchedulerJsonReader(selectionEvidence), clock, source);
+    }
+
+    SnapshotProjectionValidator(StrictSchedulerJsonReader reader, Clock clock, SyntheticSnapshotSource source) {
         this.clock = Objects.requireNonNull(clock);
         this.source = Objects.requireNonNull(source);
-        reader = new StrictSchedulerJsonReader(selectionEvidence);
+        this.reader = Objects.requireNonNull(reader);
     }
 
     UnifiedSchedulingInput validate(byte[] inputJson) {

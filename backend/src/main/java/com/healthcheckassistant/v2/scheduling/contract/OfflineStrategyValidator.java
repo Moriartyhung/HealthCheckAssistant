@@ -43,8 +43,12 @@ public final class OfflineStrategyValidator {
 
     public OfflineStrategyValidator(Clock clock, SyntheticSnapshotSource source,
                                     SyntheticSelectionEvidence selectionEvidence) {
-        reader = new StrictSchedulerJsonReader(selectionEvidence);
-        snapshots = new SnapshotProjectionValidator(clock, source, selectionEvidence);
+        this(new StrictSchedulerJsonReader(selectionEvidence), clock, source);
+    }
+
+    OfflineStrategyValidator(StrictSchedulerJsonReader reader, Clock clock, SyntheticSnapshotSource source) {
+        this.reader = reader;
+        snapshots = new SnapshotProjectionValidator(reader, clock, source);
     }
 
     public SchedulerIndependentResultValidator.Verdict validate(byte[] requestBytes, byte[] resultBytes,
@@ -58,7 +62,7 @@ public final class OfflineStrategyValidator {
     }
 
     public Prepared prepare(byte[] requestBytes, String pinnedRequestHash) {
-        var request = StrictSchedulerJsonReader.parse(requestBytes);
+        var request = reader.parseInput(requestBytes);
         fields(request, "INVALID_REQUEST", "contractVersion", "input", "policy", "requestHash");
         require(VERSION.equals(text(request, "contractVersion")), "UNSUPPORTED_CONTRACT");
         var unsigned = (ObjectNode) request.deepCopy();

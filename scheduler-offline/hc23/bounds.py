@@ -18,6 +18,8 @@ Facts used (each is a relaxation of the original problem, therefore gives a vali
        no person no-overlap) gives a relaxation of the full problem; CP-SAT's proven bound on that relaxation
        is therefore a valid lower bound on the total (or maximum) waiting of the original problem.
   (B5) Tardiness: >= 0; equal to 0 when a schedule with zero tardiness exists (then it is optimal).
+  (B6) Shared first/last desks: sum the earliest possible check-in finishes, the intervening route
+       spans and the earliest reversed checkout finishes. This cannot exceed visits * Cmax.
 Every bound below says which of these it uses.
 """
 from __future__ import annotations
@@ -26,6 +28,7 @@ from collections import defaultdict
 from math import ceil
 
 from .instance import Instance, VisitInfo, _end_start_lags, route_extremes
+from .model import constant_capacity, precedence_closure
 
 
 def heads_tails(inst: Instance):
@@ -154,8 +157,53 @@ def visit_facts(inst: Instance):
             span = P + tmin  # ignore extra precedence gaps, never mandatory service
         else:
             span, tmin, tmax = route
-        out[vid] = {"arrival": v.arrival, "minSpan": span, "minTravel": tmin, "maxTravel": tmax, "work": P}
+        out[vid] = {"arrival": v.arrival, "minSpan": span, "minTravel": tmin, "maxTravel": tmax,
+                    "work": P, "enumerated": route is not None}
     return out
+
+
+def _desk_bound(inst: Instance, facts):
+    """B6 for visits forced through the same two sets of equal-duration desks.
+
+    For each visit, partition [0, Cmax] at the end of the first task and start of the last.
+    The middle part takes at least minSpan minus both desk durations (initial travel must
+    be zero). With m parallel slots, the k-th completion takes at least ceil(k/m) service
+    times. Applying the same argument backwards from Cmax bounds the final parts.
+    """
+    n = len(inst.visits)
+    if n < 2 or any(not f["enumerated"] for f in facts.values()):
+        return None
+    after = precedence_closure(inst)
+    desks = None
+    for vid, visit in inst.visits.items():
+        tasks = set(visit.tasks)
+        if len(tasks) < 2:
+            return None
+        first = next((t for t in tasks if tasks - {t} <= after[t]), None)
+        last = next((t for t in tasks if all(t in after[x] for x in tasks - {t})), None)
+        if first is None or last is None:
+            return None
+        if any(inst.travel_time(vid, visit.init_loc, loc) != 0 for loc in inst.tasks[first].locations):
+            return None
+        pair = []
+        for tid in (first, last):
+            task = inst.tasks[tid]
+            if len(task.durations) != 1 or any(c.demand != 1 for c in task.cands):
+                return None
+            pair.append(({c.checkpoint_id for c in task.cands}, task.cands[0].duration))
+        if desks is not None and pair != desks:
+            return None
+        desks = pair
+
+    total = sum(f["minSpan"] for f in facts.values())
+    for stations, duration in desks:
+        caps = [constant_capacity(inst, s) for s in stations]
+        if any(c is None or c <= 0 for c in caps):
+            return None
+        m = sum(caps)
+        # minSpan already includes one service per visit. Add only the other batches.
+        total += duration * sum(k // m for k in range(n))
+    return (total + n - 1) // n
 
 
 def analytic_bounds(inst: Instance):
@@ -172,7 +220,12 @@ def analytic_bounds(inst: Instance):
             row["erdBound"] = erd_makespan(g["tasks"], head, p, g["capacity"])
         per_group.append(row)
     best = max([person] + [g["energyBound"] for g in per_group] + [g["erdBound"] or 0 for g in per_group])
-    return {"personBound": person, "groups": per_group, "makespanAnalytic": best}
+    bounds = {"personBound": person, "groups": per_group, "makespanAnalytic": best}
+    desk = _desk_bound(inst, vf)
+    if desk is not None:
+        bounds["deskBound"] = desk
+        bounds["makespanAnalytic"] = max(best, desk)
+    return bounds
 
 
 def _cp():
