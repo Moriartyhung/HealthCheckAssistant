@@ -25,13 +25,46 @@ Every bound below says which of these it uses.
 from __future__ import annotations
 
 from collections import defaultdict
+from functools import cache
+from heapq import heapify, heappop, heappush
 from math import ceil
 
 from .instance import Instance, VisitInfo, _end_start_lags, route_extremes
 from .model import constant_capacity, precedence_closure
 
 
+def _travel_lower_bound(inst: Instance):
+    """Relax nonadjacent precedence gaps only. Actual routes still pay each measured leg."""
+    edges = defaultdict(dict)
+    for (origin, dest, mobility), seconds in inst.travel.items():
+        edges[mobility, origin][dest] = seconds
+
+    @cache
+    def shortest(mobility, origin):
+        # Seed with outgoing edges, not the empty path. Even same-area moves take a leg.
+        dist = edges[mobility, origin].copy()
+        todo = [(seconds, dest) for dest, seconds in dist.items()]
+        heapify(todo)
+        while todo:
+            elapsed, node = heappop(todo)
+            if elapsed != dist[node]:
+                continue
+            for dest, seconds in edges[mobility, node].items():
+                candidate = elapsed + seconds
+                if dest not in dist or candidate < dist[dest]:
+                    dist[dest] = candidate
+                    heappush(todo, (candidate, dest))
+        return dist
+
+    def lower(visit_id, origin, dest):
+        inst.travel_time(visit_id, origin, dest)  # Missing direct measurements must still fail.
+        return shortest(inst.visits[visit_id].mobility, origin)[dest]
+
+    return lower
+
+
 def heads_tails(inst: Instance):
+    lower = _travel_lower_bound(inst)
     lag = _end_start_lags(inst)
     succ, pred = defaultdict(list), defaultdict(list)
     for (a, b), l in lag.items():
@@ -40,7 +73,7 @@ def heads_tails(inst: Instance):
     p = {t: min(ti.durations) for t, ti in inst.tasks.items()}
 
     def trav(v, la, lb):
-        return min(inst.travel_time(v, a, b) for a in la for b in lb)
+        return min(lower(v, a, b) for a in la for b in lb)
 
     head, tail = {}, {}
 
@@ -269,9 +302,10 @@ def waiting_relaxation(inst: Instance, kind: str, wall=60.0, workers=2, groups_o
     H = inst.horizon
     start = {t: m.new_int_var(head[t], H - p[t] - tail[t] if H - p[t] - tail[t] >= head[t] else head[t], f"s{t}")
              for t in inst.tasks}
+    lower = _travel_lower_bound(inst)
     for (a, b), l in lag.items():
         ti = inst.tasks[a]
-        gap = max(l, min(inst.travel_time(ti.visit_id, x, y) for x in ti.locations for y in inst.tasks[b].locations))
+        gap = max(l, min(lower(ti.visit_id, x, y) for x in ti.locations for y in inst.tasks[b].locations))
         m.add(start[b] >= start[a] + p[a] + gap)
     for g in resource_groups(inst):
         if groups_only is not None and not set(g["stations"]) & set(groups_only):
