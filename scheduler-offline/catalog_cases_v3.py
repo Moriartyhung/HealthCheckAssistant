@@ -50,8 +50,8 @@ def _sourced(ref, **facts):
     return dict(facts, source=_source(ref, facts))
 
 
-def _supply(p, stations, parents):
-    """Only the supplied stations are open. Each has one slot of capacity for the entire horizon."""
+def _supply(p, stations, parents, capacities, cross_sec, same_sec, travel_overrides):
+    """Only supplied stations are open. Their capacities are constant throughout the session."""
     horizon = p["time"]["horizonSec"]
     exams = {s.exam_code: s for s in stations}
     exam_template = p["exams"][0]
@@ -72,15 +72,18 @@ def _supply(p, stations, parents):
                                        durationSec=s.duration_sec, resourceDemand=1, sourceMinutes=None))
         p["capacityWindows"].append(_sourced(f"WINDOW-{s.code}", **parents, cpWindowId=s.code,
                                              checkpointId=s.code, calRev="1", startSec=0,
-                                             endSec=horizon, capacity=1))
+                                             endSec=horizon, capacity=capacities.get(s.code, 1)))
         p["effectiveOfferWindows"].append(dict(offeringId=s.code, windowNo="1", startSec=0,
                                                endSec=horizon, sourceWindowRefs=[s.code]))
     p["calendar"]["source"] = _source("CALENDAR", p["capacityWindows"])
     locations = sorted({s["locationId"] for s in p["stations"]} | {LOCATION_IDS["HC_10F"]})
+    codes = {value: key for key, value in LOCATION_IDS.items() if value in locations}
+    if travel_overrides.keys() - {(a, b) for a in codes.values() for b in codes.values()}:
+        raise ValueError("travel_overrides must use ordered pairs of supplied location codes")
     p["locations"] = [dict(locationId=loc, rulesetId=ruleset) for loc in locations]
     for a in locations:
         for b in locations:
-            seconds = 0 if a == b else 300
+            seconds = travel_overrides.get((codes[a], codes[b]), same_sec if a == b else cross_sec)
             tid = str(600 + len(p["travelEdges"]))
             p["travelEdges"].append(_sourced(f"EDGE-{tid}", travelId=tid, fromLocationId=a, toLocationId=b,
                                              mobilityProfile="WALK", selectedSec=seconds,
@@ -88,7 +91,7 @@ def _supply(p, stations, parents):
     return exam_ids
 
 
-def _visit(p, parents, visit_template, task_template, exam_ids, selected, appointments):
+def _visit(p, parents, visit_template, task_template, exam_ids, selected, appointments, arrival):
     """Add one task per selected class. Include a declined control when a spare class exists."""
     horizon = p["time"]["horizonSec"]
     vid = str(1000 + len(p["visits"]))
@@ -98,11 +101,12 @@ def _visit(p, parents, visit_template, task_template, exam_ids, selected, appoin
         raise ValueError("empty or duplicate package")
     ids = {code: str(2000 + len(p["tasks"]) + i) for i, code in enumerate(classes)}
     facts = [dict(taskId=ids[code], examDefId=exam_ids[code], required=code != excluded) for code in classes]
-    obs = dict(locationId=LOCATION_IDS["HC_10F"], atSec=0)
+    obs = dict(locationId=LOCATION_IDS["HC_10F"], atSec=arrival)
     demand = dict(_source(f"DEMAND-{vid}", facts), catalogHash=canonical.H(p["exams"]),
                   policyRef=f"{GENERATOR}-DEMAND", policyHash=canonical.H("SYNTHETIC_PACKAGE"))
     p["visits"].append(dict(visit_template, visitId=vid, subjectRef=f"{GENERATOR}-SUBJECT-{vid}",
-                            dueSec=horizon, initialObservation=dict(obs, source=_source(f"OBS-{vid}", obs)),
+                            releaseSec=arrival, dueSec=horizon,
+                            initialObservation=dict(obs, source=_source(f"OBS-{vid}", obs)),
                             demandSource=demand))
     for code, task in zip(classes, facts, strict=True):
         start, end = appointments.get(code, (0, horizon)) if task["required"] else (0, horizon)
@@ -110,13 +114,16 @@ def _visit(p, parents, visit_template, task_template, exam_ids, selected, appoin
                                selectionDecision="SELECTED" if task["required"] else "EXCLUDED"))
         if not task["required"]:
             continue
+        earliest = max(start, arrival)
         for station, offer in zip(p["stations"], p["offerings"], strict=True):
             if offer["examDefId"] == task["examDefId"]:
+                if earliest + offer["durationSec"] > end:
+                    raise ValueError(f"visit {vid}: arrival or appointment leaves too little time for {code}")
                 p["candidates"].append(dict(
                     parents, candidateId=str(5000 + len(p["candidates"])), runId=p["run"]["runId"],
                     taskId=task["taskId"], visitId=vid, examDefId=task["examDefId"],
                     offeringId=offer["offeringId"], checkpointId=station["checkpointId"],
-                    locationId=station["locationId"], windowNo="1", earliestSec=start, latestEndSec=end,
+                    locationId=station["locationId"], windowNo="1", earliestSec=earliest, latestEndSec=end,
                     durationSec=offer["durationSec"], resourceDemand=1))
     for before in selected:
         for after in selected:
@@ -128,8 +135,21 @@ def _visit(p, parents, visit_template, task_template, exam_ids, selected, appoin
 
 
 def make_request(name: str, stations: tuple[Station, ...], packages: list[list[str]], *,
-                 horizon=HORIZON, appointments=None, wall=3):
-    """Build a complete offline/0.3 request, including evidence for the v0.2 input."""
+                 horizon=HORIZON, appointments=None, wall=3, arrivals=None, capacities=None,
+                 cross_sec=300, same_sec=0, travel_overrides=None):
+    """Build an offline/0.3 request. Arrivals follow package order, travel overrides are directional."""
+    arrivals = [0] * len(packages) if arrivals is None else arrivals
+    if (not isinstance(arrivals, (list, tuple)) or len(arrivals) != len(packages)
+            or any(type(t) is not int or not 0 <= t < horizon for t in arrivals)):
+        raise ValueError("arrivals must give each visit a second within the session")
+    capacities = {} if capacities is None else capacities
+    if (not isinstance(capacities, dict) or capacities.keys() - {s.code for s in stations}
+            or any(type(c) is not int or not 1 <= c <= 2**53 - 1 for c in capacities.values())):
+        raise ValueError("capacities must map supplied station codes to positive integers")
+    travel_overrides = {} if travel_overrides is None else travel_overrides
+    if (not isinstance(travel_overrides, dict) or any(type(t) is not int or not 0 <= t <= 2**53 - 1
+            for t in (cross_sec, same_sec, *travel_overrides.values()))):
+        raise ValueError("travel times must be nonnegative integer seconds")
     env = json.loads(TEMPLATE.read_bytes())
     p = env["payload"]
     if p["dataClass"] != "SYNTHETIC" or p["executionMode"] != "INITIAL_PENDING_ONLY":
@@ -146,10 +166,10 @@ def make_request(name: str, stations: tuple[Station, ...], packages: list[list[s
                 "visits", "tasks", "candidates", "constraints", "softPreferences"):
         p[key] = []
     parents = {k: p["session"][k] for k in ("sessionId", "rulesetId")}
-    exam_ids = _supply(p, stations, parents)
+    exam_ids = _supply(p, stations, parents, capacities, cross_sec, same_sec, travel_overrides)
     for index, selected in enumerate(packages):
         windows = appointments.get(index, {}) if appointments else {}
-        _visit(p, parents, visit, task, exam_ids, selected, windows)
+        _visit(p, parents, visit, task, exam_ids, selected, windows, arrivals[index])
     p["objective"].update(policyRef=f"{GENERATOR}-OBJECTIVE",
                           components=[dict(componentId="MAKESPAN", unit="SECOND", weight="1")])
     p["policies"].update(objective=_source("OBJECTIVE", p["objective"]),

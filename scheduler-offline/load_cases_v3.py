@@ -12,7 +12,7 @@ BLOOD = "blood-632"
 def packages(stations, total, *, all_blood=False, seed=1):
     """Hold the 632-task visit-size distribution and add work without replacing a participant's tasks."""
     lengths = [5] * 32 + [6] * 25 + [7] * 22 + [8] * 21
-    if total not in LOADS or (all_blood and total != 632):
+    if type(total) is not int or total < 632 or (all_blood and total != 632):
         raise ValueError("unexpected load")
     rng = Random(seed)
     rng.shuffle(lengths)
@@ -46,10 +46,15 @@ def packages(stations, total, *, all_blood=False, seed=1):
             if len(groups[i]) < level <= lengths[i] - 2:
                 add(i)
     duration = {s.exam_code: s.duration_sec for s in stations}
+    # Keep the long PET package unchanged. Only distinct, non-PET exams may be added.
+    spare = {i: len(exams.keys() - set(groups[i])) for i in visitors if i != pet}
+    if total > 632 + sum(spare.values()):
+        raise ValueError("load exceeds available distinct examinations")
     for _ in range(total - 632):
-        index = min((i for i in visitors if i != pet),
+        index = min((i for i, count in spare.items() if count),
                     key=lambda i: (len(groups[i]), sum(duration[k] for k in groups[i])))
         add(index)
+        spare[index] -= 1
     return [[FIRST, *part, LAST] for part in groups]
 
 

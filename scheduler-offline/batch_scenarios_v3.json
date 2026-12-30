@@ -1,0 +1,40 @@
+{
+  "profiles": {
+    "original": {},
+    "focused": {"11": 2, "12": 2, "141": 3, "142": 2, "143": 2, "161": 2, "301": 2},
+    "ct": {"11": 2, "141": 3, "142": 2, "143": 2, "161": 2, "301": 2, "401": 2},
+    "remote": {"11": 2, "12": 2, "141": 3, "142": 2, "143": 2, "161": 2, "301": 2, "311": 2, "401": 2, "501": 2, "601": 2, "701": 2},
+    "reserve": {"11": 2, "12": 2, "141": 3, "142": 2, "143": 2, "161": 2, "301": 2, "311": 2, "401": 2, "501": 2, "601": 2, "701": 2, "402": 2, "171": 2, "31": 2, "21": 2, "191": 2, "151": 2},
+    "expanded": {"11": 2, "12": 2, "21": 2, "31": 2, "41": 2, "42": 2, "51": 2, "61": 2, "71": 2, "81": 2, "91": 2, "111": 2, "121": 2, "131": 2, "141": 3, "142": 2, "143": 2, "151": 2, "161": 2, "171": 2, "181": 2, "191": 2, "301": 2, "311": 2, "401": 2, "402": 2, "501": 2, "601": 2, "701": 2},
+    "stress": {"11": 2, "12": 2, "13": 2, "21": 2, "31": 2, "41": 2, "42": 2, "51": 2, "61": 2, "71": 2, "81": 2, "91": 2, "111": 2, "121": 2, "131": 2, "141": 3, "142": 2, "143": 2, "151": 2, "152": 2, "161": 2, "162": 2, "171": 2, "181": 2, "191": 2, "301": 2, "302": 2, "311": 2, "401": 2, "402": 2, "501": 2, "601": 2, "701": 2}
+  },
+  "cases": [
+    {"name": "together", "exams": 632, "profile": "focused", "batchMinutes": 0, "sameSec": 0, "crossSec": 300, "seed": 5},
+    {"name": "batch-10", "exams": 632, "profile": "focused", "batchMinutes": 10, "sameSec": 0, "crossSec": 300, "seed": 5},
+    {"name": "batch-15", "exams": 632, "profile": "focused", "batchMinutes": 15, "sameSec": 0, "crossSec": 300, "seed": 5},
+    {"name": "batch-30", "exams": 632, "profile": "focused", "batchMinutes": 30, "sameSec": 0, "crossSec": 300, "seed": 5},
+    {"name": "batch-05", "exams": 632, "profile": "focused", "batchMinutes": 5, "sameSec": 0, "crossSec": 300, "seed": 5},
+    {"name": "original", "exams": 632, "profile": "original", "batchMinutes": 0, "sameSec": 0, "crossSec": 300, "seed": 5},
+    {"name": "original-10", "exams": 632, "profile": "original", "batchMinutes": 10, "sameSec": 0, "crossSec": 300, "seed": 5, "roster": "focused"},
+    {"name": "walk-8", "exams": 632, "profile": "focused", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 5},
+    {"name": "expanded-632", "exams": 632, "profile": "expanded", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "expanded-slow", "exams": 632, "profile": "expanded", "batchMinutes": 10, "sameSec": 120, "crossSec": 600, "seed": 0},
+    {"name": "expanded-700", "exams": 700, "profile": "expanded", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "focused-750", "exams": 750, "profile": "focused", "batchMinutes": 10, "sameSec": 0, "crossSec": 300, "seed": 5},
+    {"name": "stress-750", "exams": 750, "profile": "stress", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "stress-800", "exams": 800, "profile": "stress", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "long-walk", "exams": 632, "profile": "stress", "batchMinutes": 10, "sameSec": 120, "crossSec": 1200, "seed": 0},
+    {"name": "align-10", "exams": 632, "profile": "focused", "batchMinutes": 10, "sameSec": 0, "crossSec": 300, "seed": 5, "align": true},
+    {"name": "ct-10", "exams": 632, "profile": "ct", "batchMinutes": 10, "sameSec": 0, "crossSec": 300, "seed": 0},
+    {"name": "ct-align", "exams": 632, "profile": "ct", "batchMinutes": 10, "sameSec": 0, "crossSec": 300, "seed": 0, "align": true},
+    {"name": "ct-together", "exams": 632, "profile": "ct", "batchMinutes": 0, "sameSec": 0, "crossSec": 300, "seed": 0},
+    {"name": "ct-05", "exams": 632, "profile": "ct", "batchMinutes": 5, "sameSec": 0, "crossSec": 300, "seed": 0},
+    {"name": "focused-700", "exams": 700, "profile": "focused", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 5},
+    {"name": "ct-walk-8", "exams": 632, "profile": "ct", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "remote-together", "exams": 632, "profile": "remote", "batchMinutes": 0, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "remote-10", "exams": 632, "profile": "remote", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "remote-05", "exams": 632, "profile": "remote", "batchMinutes": 5, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "reserve-10", "exams": 632, "profile": "reserve", "batchMinutes": 10, "sameSec": 60, "crossSec": 480, "seed": 0},
+    {"name": "reserve-slow", "exams": 632, "profile": "reserve", "batchMinutes": 10, "sameSec": 120, "crossSec": 600, "seed": 0}
+  ]
+}
