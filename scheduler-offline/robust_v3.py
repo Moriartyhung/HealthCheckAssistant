@@ -12,9 +12,16 @@ class Clinic:
     """Parallel stations can share one queue only when interchangeable for every relevant task."""
 
     def __init__(self, record):
-        self.plan = plan = Plan(record)
+        self.plan = Plan(record)
         self.audit = RobustChecker(record)
-        payload = record["request"]["input"]["payload"]
+        routes = {vid: [step[0] for step in path] for vid, (_, path) in self.plan.audit.routes.items()}
+        if any(path[0][3] != 60 for _, path in self.plan.audit.routes.values()):
+            raise ValueError("expected the 10F arrival leg")
+        self._compile(record["request"]["input"]["payload"], routes)
+
+    def _compile(self, payload, routes):
+        """Index all eligible candidates, including for larger rosters without a solved baseline."""
+        plan = self.plan
         candidates = {}
         for c in payload["candidates"]:
             if c["earliestSec"] != plan.arrivals[c["visitId"]]:
@@ -24,10 +31,7 @@ class Clinic:
         self.middle, self.last = {}, {}
         self.burden, self.priority, self.owner = {}, {}, {}
         self.moves = {(e["fromLocationId"], e["toLocationId"]): e["selectedSec"] for e in payload["travelEdges"]}
-        for vid, (_, path) in plan.audit.routes.items():
-            if path[0][3] != 60:
-                raise ValueError("expected the 10F arrival leg")
-            tasks = [step[0] for step in path]
+        for vid, tasks in routes.items():
             self.middle[vid], self.last[vid] = tasks[1:-1], tasks[-1]
             for task in tasks:
                 self.owner[task] = vid
