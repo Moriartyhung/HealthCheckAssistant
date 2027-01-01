@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>A2｜PET 提前報到與分場比較</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.5;color:#182f45;--muted:#52647a;--teal:#00665f;--line:#d6e1e8;--blue:#164267;font-variant-numeric:tabular-nums}
+body{background:#f2f5f7;margin:0}main{max-width:1170px;margin:auto;padding:22px 24px 32px}
+h1,h2,p{margin:0}h1{font-size:clamp(1.48rem,3vw,2.05rem);letter-spacing:.01em;line-height:1.24}
+h2{font-size:1.02rem}header,.line,.choices,.summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.line{justify-content:space-between}.tag{font-size:.78rem;letter-spacing:.06em;color:#145773;border:1px solid #8fafbf;border-radius:6px;padding:3px 9px}
+p,li,.small{font-size:.88rem;color:var(--muted)}header+p{margin:7px 0 15px}
+section{background:white;border:1px solid var(--line);padding:16px 20px;border-radius:13px;margin-bottom:13px}
+button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:0;border-radius:6px;transition:background-color .15s}
+button:focus-visible,summary:focus-visible{outline:3px solid #df8311;outline-offset:2px}
+.choices button{font-size:.9rem;padding:7px 12px;font-weight:650;background:#edf2f5}
+.choices button[aria-pressed=true]{background:var(--blue);color:#fff}
+.choices button:hover:not([aria-pressed=true]){background:#dae6ed}
+#explain{margin:9px 0 11px;min-height:1.5em}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:.9rem}
+th{font-weight:600;color:var(--muted);font-size:.81rem}td,th{padding:7px 8px}
+td:first-child,th:first-child{text-align:left}tbody tr+tr{border-top:1px solid #e1e8ee}
+#matrix{table-layout:fixed;border-collapse:separate;border-spacing:5px}
+#matrix th,#matrix td{padding:0;text-align:center}
+#matrix tr,.expanded tr{border:0}
+#matrix tr>:first-child{text-align:left;width:14%}
+#matrix tbody th{font-size:1.02rem;color:var(--blue);line-height:1.35}
+#matrix th small{display:block;color:var(--muted);font-size:.76rem;font-weight:500}
+#matrix thead button{padding:6px 0;color:var(--blue);font-size:.88rem;width:100%}
+#matrix thead button[aria-pressed=true]{background:#dfeaf3}
+.tile{min-height:54px;display:block;text-align:center;width:100%;padding:6px 0;font-size:1.06rem;font-weight:730;background:#ebeff3;line-height:1.25}
+.tile small{display:block;font-size:.72rem;letter-spacing:.01em;margin-top:3px;font-weight:530}
+.tile[aria-pressed=true]{box-shadow:inset 0 0 0 2px #11395a,inset 0 0 0 4px white}
+.tile:hover{filter:brightness(.96)}.pass{background:#00665f;color:#fff}.near{background:#cde7e7;color:#16494e}
+.mid{background:#e1e9ed;color:#364f62}.low{background:#f8e5d2;color:#784223}.na{color:#596b7b;background:#f3f5f7}
+#key{display:flex;gap:6px;flex-wrap:wrap;font-size:.75rem}
+#key span{padding:3px 8px;border-radius:5px}
+.legend{margin-top:8px}.legend p{font-size:.78rem}
+#detail thead th{background:#eff4f8;white-space:nowrap;border-bottom:1px solid var(--line)}
+#detail tbody th{font-size:.91rem;color:var(--blue)}
+#detail td{white-space:nowrap}#detail td b{font-weight:700}.good{color:var(--teal)}
+#detail td small,#detail th small{display:block;font-size:.74rem;color:var(--muted);font-weight:450}
+#detailCaption{margin:5px 0 9px}.summary{margin-top:8px}.summary strong{color:var(--teal)}
+details{padding:0 4px}summary{font-weight:600;cursor:pointer;color:var(--blue);font-size:.9rem}
+ul{padding-left:1.25em;margin:6px 0}li+li{margin-top:5px}
+@media(max-width:900px){main{padding:16px 12px}section{padding:13px 12px}#detail td,#detail th{padding:6px 4px;font-size:.8rem}}
+@media(max-width:750px){
+ header{gap:6px}header+p{font-size:.82rem}.choices{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ .choices button{font-size:.82rem;padding:8px 5px}#explain{font-size:.81rem}
+ #matrix{border-spacing:3px}#matrix tr>:first-child{width:14%}#matrix th small{font-size:.66rem}
+ #matrix thead button{font-size:.76rem}#matrix tbody th{font-size:.87rem}.tile{font-size:.85rem;min-height:48px}
+ .tile small{font-size:.64rem}.legend{align-items:start}.legend p{font-size:.76rem}
+ #detail,#detail tbody{display:block}#detail thead{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+ #detail tbody{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ #detail tbody tr{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+ #detail tbody th{display:flex;align-items:center;justify-content:space-between;background:#edf3f7;padding:6px 9px}
+ #detail tbody td{display:grid;grid-template-columns:1fr auto;text-align:right;column-gap:5px;padding:5px 9px;line-height:1.35}
+ #detail td:before{content:attr(data-label);font-size:.76rem;text-align:left;color:var(--muted);grid-column:1}
+ #detail td small{grid-column:2}#detail td+td{border-top:1px solid #eff3f7}}
+@media(max-width:540px){
+ main{padding:14px 7px}header,header+p{padding:0 4px}section{padding:12px 5px}.tag{font-size:.7rem}
+ #detail tbody{grid-template-columns:1fr}.tile{font-size:clamp(.62rem,3.05vw,.86rem)}.tile small{font-size:clamp(.54rem,2.52vw,.72rem)}
+ #matrix thead button{font-size:.7rem}.choices,.legend,#explain,h2,#detailCaption,.summary{margin-inline:3px}#key{font-size:.67rem;gap:4px}#key span{padding:3px 5px}
+ #matrix th small{font-size:.61rem}#matrix tr>:first-child{width:13%}#matrix tbody th{font-size:.77rem}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+@media print{body{background:white}main{padding:0}section{break-inside:avoid}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body><main>
+<header><h1>PET 提前報到與獨立分場</h1><span class="tag">A2　合成資料模擬</span></header>
+<p>100 人、43 站、28 類。混合步速，同區基準 2 分鐘、跨區 10 分鐘。中度干擾包含遲到、檢查超時、候梯與停站。</p>
+<section aria-label="不同計時方式的模擬比較">
+<div class="choices" id="choices" role="group" aria-label="選擇指標"></div>
+<p id="explain" aria-live="polite"></p>
+<table id="matrix" aria-label="純檢查數與 PET 報到方式的比較"></table>
+<div class="line legend"><div id="key" aria-label="顏色分級"></div><p>點選欄名或任一格，下方可查四組明細。</p></div>
+</section>
+<section aria-labelledby="title"><h2 id="title" aria-live="polite"></h2>
+<p id="detailCaption"></p>
+<table id="detail"></table>
+<p class="summary" id="note"></p>
+</section>
+<details><summary>如何解讀兩種時鐘與分場結果</summary>
+<ul>
+<li>主場第一批預約為第 0 分鐘。PET 提前 15、30、45 分鐘，若仍於主場第 240 分鐘收班，從首筆預約到截止可使用的時間分別為 255、270、285 分鐘。</li>
+<li>從首筆預約起算四小時，提前越多，主場其餘 99 人可用的時間越短。各人從自己的預約起算四小時是另一個問題，表中另列 PET 本人的成績。</li>
+<li>獨立分場保留全部 100 人與所有工作，兩場各自有 240 分鐘。兩場都準時才算成功。合計工時為每次模擬中兩場開場時間之和，無法據此推算實際日曆跨度。</li>
+<li>P95 表示至少 95% 的樣本在該時間內結束。百分比以場次計算。區間為單一配置的 95% Wilson 信賴區間，只反映抽樣變異。色階依未格式化的數值判斷。</li>
+<li>各負載使用表列的服務名額與排程配置。比較不同負載時，檢查項目分布及容量也會改變。每格場數依個別方案標示，不能將所有格子視為獨立重複試驗。</li>
+</ul></details>
+<noscript>請用啟用 JavaScript 的瀏覽器開啟此離線報表。</noscript>
+</main>
+<script>
+"use strict";
+const data=[[[64,2500,2060,82.4,80.8578,83.8428,94.96,86.76,86.76,82.4,240.5,246.0,235.5,246.0,31.44],[64,2500,2398,95.92,95.0715,96.6276,96.32,99.6,85.92,0.0,239.0,246.0,247.5,255.0,31.26],[64,2500,2407,96.28,95.4643,96.9537,96.28,100.0,84.56,0.0,239.0,246.5,262.5,269.0,31.39],[64,2500,2407,96.28,95.4643,96.9537,96.28,100.0,81.8,0.0,239.0,247.5,277.5,284.0,31.52],[64,2500,2097,83.88,82.3868,85.2693,96.16,87.2,87.2,null,239.0,246.0,466.0,479.5,31.21]],[[71,2500,2121,84.84,83.3808,86.1923,97.72,86.76,86.76,84.84,239.0,246.0,236.0,246.0,21.18],[71,2500,2440,97.6,96.9231,98.1309,98.0,99.6,85.56,0.0,238.5,246.5,249.5,253.5,20.78],[71,2500,2449,97.96,97.3278,98.445,97.96,100.0,84.32,0.0,238.0,246.5,264.5,268.0,20.91],[71,2500,2447,97.88,97.2375,98.3755,97.88,100.0,80.44,0.0,238.0,247.5,279.5,283.0,21.07],[71,2500,2137,85.48,84.0446,86.8066,98.0,87.2,87.2,null,238.0,246.0,467.5,480.5,20.58]],[[74,2500,2084,83.36,81.8491,84.7685,96.04,86.64,86.64,83.36,240.0,246.0,237.0,246.0,22.21],[74,2500,2439,97.56,96.8783,98.0958,97.92,99.6,83.8,0.0,239.0,246.5,250.5,254.0,22.08],[74,2500,2448,97.92,97.2827,98.4103,97.92,100.0,83.4,0.0,239.0,247.0,265.5,269.0,22.22],[74,2500,2447,97.88,97.2375,98.3755,97.88,100.0,78.92,0.0,239.0,248.0,280.5,284.0,22.33],[74,2500,2137,85.48,84.0446,86.8066,98.08,87.2,87.2,null,238.5,246.0,468.5,481.0,21.96]],[[81,2500,2059,82.36,80.8166,83.8042,95.2,86.56,86.56,82.36,240.0,246.0,236.0,246.0,19.7],[81,2500,2386,95.44,94.5502,96.1904,95.88,99.56,82.72,0.0,239.5,246.5,249.0,255.0,19.59],[81,2500,2398,95.92,95.0715,96.6276,95.92,100.0,81.12,0.0,239.5,248.0,264.0,269.5,19.75],[81,2500,2388,95.52,94.6369,96.2634,95.52,100.0,78.24,0.0,240.0,248.0,279.0,285.0,19.75],[81,2500,2082,83.28,81.7664,84.6914,95.84,87.2,87.2,null,239.5,246.0,467.0,481.0,19.36]]], loads=[632,700,750,800], labels=["PET 不提前","提前 15 分","提前 30 分","提前 45 分","獨立分場"],
+short=["不提前","−15 分","−30 分","−45 分","獨立分場"];
+const modes=[
+ [9,"首筆預約起 4 小時","從全場最早的預約起算，100 人皆於 240 分鐘內完成的比例。獨立分場沒有共用的起始時間。"],
+ [3,"主場截止／兩場皆準時","合場要求 100 人皆在主場第 240 分鐘前或當下完成。分場欄要求 99 人主場與 PET 場各自在四小時內完成。"],
+ [6,"主場 99 人準時率","只看其餘 99 人是否全部在主場開始後 240 分鐘內完成。PET 本人的進度另計。"],
+ [13,"總開場時間 P95","從首筆預約到最後一人完成的第 95 百分位時間。分場欄使用兩場各自所需分鐘數的合計。"]
+];
+const el=id=>document.getElementById(id), count=n=>n.toLocaleString("zh-TW");
+const val=n=>n===null?"不適用":String(Number(n.toFixed(2)));
+const pct=n=>n===null?"不適用":n.toFixed(n<95&&n>=94.995?4:2)+"%";
+const tag=(style,text)=>'<span class="'+style+'">'+text+'</span>';
+let metric=0, selection=1;
+const labelsDetail=["純檢查","準時場數／場數","首筆起 4 小時","全員準時率","其餘 99 人","PET 受檢者","總開場時間","平均等待"];
+function details(){
+ const j=selection,split=j===4;
+ el("title").textContent="逐項對照　·　"+labels[j];
+ el("detailCaption").textContent=split?"主場與 PET 場分別計時。全員準時率指兩場皆在各自四小時內結束的比例。":"準時場數採主場第 240 分鐘截止。首筆預約至截止共有 "+(240+15*j)+" 分鐘。";
+ const titles=labelsDetail.slice();if(split)titles[3]="兩場皆準時";
+ const head='<thead><tr>'+titles.map(s=>'<th scope="col">'+s+'</th>').join("")+'</tr></thead>';
+ const body=data.map((d,i)=>{
+  const [slots,n,k,p,lo,hi,other,pet,own,strict,p99,ppet,median,total,wait]=d[j];
+  const parts=[
+   count(k)+" / "+count(n),
+   '<b>'+pct(strict)+'</b>',
+   '<b class="'+(p>=95?"good":"")+'">'+pct(p)+'</b><small>'+val(lo)+'～'+val(hi)+'%</small>',
+   pct(other)+'<small>P95 '+val(p99)+' 分</small>',
+   pct(pet)+'<small>預約起 '+pct(own)+'</small>',
+   'P95 '+val(total)+' 分<small>中位 '+val(median)+' 分</small>',
+   val(wait)+' 分'];
+  return '<tr><th scope="row">'+loads[i]+' 項<small>'+slots+' 個名額</small></th>'+parts.map((x,k)=>'<td data-label="'+titles[k+1]+'">'+x+'</td>').join("")+'</tr>';
+ }).join("");
+ el("detail").innerHTML=head+'<tbody>'+body+'</tbody>';
+ el("note").textContent="全員準時率下方列 95% 信賴區間。PET 上列採場次截止，下列採本人預約起四小時。等待為每人平均值。";
+}
+function select(j){
+ selection=j;
+ el("matrix").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.j)===j)));
+ details();
+}
+function paint(){
+ const [col,name,explain]=modes[metric],time=col===13;
+ el("explain").textContent=explain;
+ el("choices").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",String(metric===i)));
+ el("key").innerHTML=time?tag("pass","≤ 240 分")+tag("near","240 至 270 分（不含 240）")+tag("mid","270 至 300 分（不含 270）")+tag("low","> 300 分"):
+ tag("pass","≥ 95%")+tag("near","90 至 <95%")+tag("mid","75 至 <90%")+tag("low","<75%");
+ const head=short.map((text,j)=>'<th scope="col"><button type="button" data-j="'+j+'" aria-label="'+labels[j]+'">'+text+'</button></th>').join("");
+ const rows=data.map((d,i)=>{
+  const slots=new Set(d.map(r=>r[0]));
+  const cells=d.map((r,j)=>{
+   const x=r[col],s=x===null?"na":time?(x<=240?"pass":x<=270?"near":x<=300?"mid":"low"):(x>=95?"pass":x>=90?"near":x>=75?"mid":"low");
+   const printed=time?val(x)+" 分":pct(x);
+   return '<td><button class="tile '+s+'" type="button" data-j="'+j+'" aria-label="'+loads[i]+' 項，'+r[0]+' 個名額，'+labels[j]+'，'+name+' '+printed+'，'+r[1]+' 場">'+printed+'<small>'+(slots.size>1?r[0]+' 名額 · ':'')+count(r[1])+' 場</small></button></td>';
+  }).join("");
+  return '<tr><th scope="row">'+loads[i]+' 項<small>'+(slots.size===1?d[0][0]+' 名額':'見各格')+'</small></th>'+cells+'</tr>';
+ }).join("");
+ el("matrix").innerHTML='<thead><tr><th scope="col">純檢查</th>'+head+'</tr></thead><tbody>'+rows+'</tbody>';
+ el("matrix").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>select(Number(b.dataset.j))));
+ select(selection);
+}
+el("choices").innerHTML=modes.map(m=>'<button type="button">'+m[1]+'</button>').join("");
+el("choices").querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>{metric=i;paint()}));
+paint();
+</script>
+</body>
+</html>

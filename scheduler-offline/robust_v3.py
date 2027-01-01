@@ -117,9 +117,9 @@ class Dispatch:
                             if any(clinic.group[t] in self.long_groups for t in tasks)}
         self.fast = {v for v in clinic.middle if clinic.plan.arrivals[v] + self.priority[v] >= 190 * 60}
         self.reserve = reserve
-        self.urgent = {v for v in clinic.middle if clinic.plan.arrivals[v] == 0 and self.priority[v] >= 220*60}
+        self.urgent = {v for v in clinic.middle if clinic.plan.arrivals[v] <= 0 and self.priority[v] >= 220*60}
         # Hold a lane until the latest eligible arrival (15-minute delay plus the entry walk).
-        self.guard_until = 15*60 + max((self.walk[v] for v in self.urgent), default=0)
+        self.guard_until = 15*60 + max((clinic.plan.arrivals[v] + self.walk[v] for v in self.urgent), default=0)
         self.opening = self.openers() if front else {}
         self.front = {v: (clinic.counts[g] * self.unit[g] - 185 * 60) * front
                       for v, g in self.opening.items()}
@@ -158,7 +158,8 @@ class Dispatch:
         work = self.burden.copy()
         left = dict(clinic.counts)
         # Forecasts are nominal. True completion times live only in the event queue.
-        forecast = {g: [0] * len(ls) for g, ls in self.lanes.items()}
+        opening = min(clinic.plan.arrivals.values())
+        forecast = {g: [opening] * len(ls) for g, ls in self.lanes.items()}
         waiting = {g: [] for g in self.lanes}
         inbound = dict.fromkeys(self.lanes, 0)
         travel_until = {g: {} for g in self.lanes}
