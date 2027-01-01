@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>健檢移動時間敏感度｜A2 合成測試</title>
+<style>
+:root{font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#172e3b;background:#f4f7f8;font-variant-numeric:tabular-nums;line-height:1.5;--ink:#102d3e;--accent:#006963;--muted:#4d6470;--line:#d8e3e7}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+main{width:min(1100px,96%);margin:auto;padding:20px 10px}
+header{display:flex;align-items:center;gap:20px;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(23px,3vw,31px);letter-spacing:.01em;color:var(--ink);font-weight:800}
+h1 span{font-size:13px;color:var(--accent);border:1px solid #8cbeb9;border-radius:5px;padding:2px 6px;vertical-align:middle;margin-right:10px}
+p,.hint,footer{font-size:14px;color:var(--muted)}
+.subtitle{margin-top:4px}
+label{font-size:14px;font-weight:bold}
+nav,.key,.panel-head,.strip,fieldset{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+nav{justify-content:space-between;margin:15px 0 7px}
+fieldset{margin:0;border:0;padding:0;gap:3px;background:#e0e9ec;border-radius:9px;padding:4px}
+button{background:transparent;color:#334d5b;cursor:pointer;font:inherit;border:0;font-size:14px;font-weight:650;min-height:34px;padding:6px 14px;border-radius:6px}
+button[aria-pressed=true]{background:var(--ink);color:white}
+button:hover{box-shadow:inset 0 0 0 2px #328279}
+button:focus-visible,summary:focus-visible{outline:3px solid #a3500b;outline-offset:3px}
+.strip{justify-content:space-between;gap:5px;margin:9px 1px}
+.key{font-size:13px;color:var(--muted);gap:12px}
+.key span{display:inline-flex;align-items:center;gap:4px}
+i{display:inline-block;width:13px;height:13px;border-radius:3px}
+.grid{display:grid;gap:13px;grid-template-columns:repeat(2,minmax(0,1fr))}
+article,.compare{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.panel-head{justify-content:space-between;color:var(--muted);font-size:13px}
+h2{font-size:17px;color:var(--ink);letter-spacing:.02em}
+table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+th{color:#425d69;font-size:13px;line-height:1.35;padding:3px 0}
+th[scope=row]{text-align:right;padding:0 7px 0 0}
+th:first-child{width:19%}
+td{padding:0;text-align:center}
+.cell{width:100%;display:block;font-size:16px;font-weight:700;min-height:37px;color:#102f3d;white-space:nowrap;padding:3px 0}
+.t0{background:#f2e3d5}.t1{background:#ecefe9}.t2{background:#cce8e2}.t3{background:#83c7bf}.t4{background:#006963;color:#fff}
+.cell.selected{box-shadow:inset 0 0 0 2px #183750,inset 0 0 0 4px #fff}
+.cell.selected.t4{box-shadow:inset 0 0 0 2px #10283a,inset 0 0 0 3px #fff}
+#speednote{margin-bottom:8px}
+#definition{margin:9px 0 14px}
+.compare{padding-top:11px;margin-top:5px}
+.compare h2{font-size:16px}
+.compare table{border-spacing:0;font-size:14px;text-align:right}
+.compare td,.compare th{padding:7px 6px;border-bottom:1px solid #e8eff1;text-align:right}
+.compare th:first-child{width:17%;text-align:left}
+.compare tr:last-child td,.compare tbody tr:last-child th{border:none}
+.compare td:nth-child(3){font-weight:700}
+.compare tr.active{background:#edf6f5}
+footer{margin-top:13px;padding-bottom:10px}
+summary{cursor:pointer;font-weight:650;color:var(--accent)}
+ul{padding-left:1.2em;margin:8px 0}
+li{margin:5px 0}
+@media(max-width:820px){main{width:100%;padding:14px 12px}.grid{gap:8px}article{padding:10px 7px}.cell{font-size:14px}.panel-head{padding:0 4px;gap:4px}th{font-size:12px}th[scope=row]{padding-right:3px}h2{font-size:16px}}
+@media(max-width:685px){.grid{grid-template-columns:1fr}.panel-head{padding:0 6px}thead th{font-size:13px}.cell{font-size:15px}.compare{overflow-x:auto;padding:10px}.compare table{min-width:540px}nav{gap:7px}fieldset{gap:1px}button{padding:6px 9px;font-size:13px}.key{gap:8px;font-size:12px}header{gap:8px}}
+@media print{body,article{background:white}main{width:100%;padding:0}.grid{grid-template-columns:1fr 1fr}article{break-inside:avoid;padding:6px}.cell{font-size:13px;min-height:26px}.key,.cell,button{print-color-adjust:exact;-webkit-print-color-adjust:exact}.compare{break-inside:avoid}footer{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><span>A2</span>健檢移動時間敏感度</h1>
+<p>合成資料初篩　·　每格 500 場　·　共 48,000 場</p>
+</header>
+<p class="subtitle">每場 100 人，分 10 批，每 10 分鐘報到 10 人。保留原有站點名額，在中度干擾下測試 12 組移動時間。</p>
+<nav aria-label="圖表顯示設定">
+<fieldset aria-label="步速設定">
+<button type="button" data-speed="mixed" aria-pressed="true">混合步速</button>
+<button type="button" data-speed="normal" aria-pressed="false">標準步速</button>
+</fieldset>
+<fieldset aria-label="顯示指標">
+<button type="button" data-metric="rate" aria-pressed="true">全員完成率</button>
+<button type="button" data-metric="p95" aria-pressed="false">P95 完工時間</button>
+<button type="button" data-metric="wait" aria-pressed="false">每人平均等待</button>
+</fieldset>
+</nav>
+<p id="speednote"></p>
+<div class="strip">
+<div id="axis" class="hint">橫向為跨區時間，縱向為同區時間。兩軸均為標準步速下的分鐘數。</div>
+<div class="key" id="key"></div>
+</div>
+<noscript>此離線報表需要啟用瀏覽器的 JavaScript。</noscript>
+<div id="grid" class="grid" aria-describedby="axis"></div>
+<p id="definition" aria-live="polite"></p>
+<div class="compare" id="compare" aria-live="polite"></div>
+<footer>
+<p>點選任一格，就能在下表比較同一動線的四種檢查量。顏色按樣本結果分級，接近 95% 的方案仍需大量複驗。</p>
+<details><summary>查看模型設定及判讀方式</summary>
+<ul>
+<li>各組保留 43 站、28 類及原報到批次人選。純檢查另加 100 次報到、100 次後櫃檯與 1 次早餐。不同負載的人選排序和站點配置不同。</li>
+<li>每次跨區移動含一段同區步行，僅該段按每人的步速調整。例如同區 2 分、跨區 10 分時，步行耗時 1.5 倍的受檢者需同區 3 分、跨區 11 分。進場至首站也計入步行。</li>
+<li>每人有 15% 機會遲到 5～15 分，每項檢查有 10% 機會延長 1～5 分，已知跨樓層時有 50% 機會多等電梯 1～5 分。每場隨機一站於第 30～180 分鐘間開始停站 15 分。</li>
+<li>每場都完整模擬到所有人離開後櫃檯為止。各情境共用部分亂數，請按單一格判讀。95% 區間以 Wilson 法估計單一格全員完成率的抽樣誤差，未計入實地參數的不確定性。</li>
+<li>本表只供比較模擬條件。實際步速、設備數、站點工時與移動距離，仍需要現場資料驗證。</li>
+</ul>
+</details>
+</footer>
+</main>
+<script>
+"use strict";
+const DATA={"mixed":{"632":[{"slots":62,"rate":93,"win":465,"p95":240.5,"wait":38.67,"lo":90.4203,"hi":94.924},{"slots":62,"rate":79.8,"win":399,"p95":244.5,"wait":35.45,"lo":76.0597,"hi":83.0859},{"slots":62,"rate":47.4,"win":237,"p95":250,"wait":32.83,"lo":43.0598,"hi":51.7798},{"slots":62,"rate":1.4,"win":7,"p95":259.75,"wait":29.73,"lo":0.6798,"hi":2.8613},{"slots":62,"rate":79.6,"win":398,"p95":244.5,"wait":36.01,"lo":75.8485,"hi":82.9002},{"slots":62,"rate":57.6,"win":288,"p95":250,"wait":32.96,"lo":53.2265,"hi":61.8576},{"slots":62,"rate":19.6,"win":98,"p95":255.5,"wait":30.57,"lo":16.3578,"hi":23.3057},{"slots":62,"rate":0,"win":0,"p95":263.5,"wait":27.55,"lo":0,"hi":0.7624},{"slots":62,"rate":43,"win":215,"p95":251.25,"wait":32.95,"lo":38.7302,"hi":47.3766},{"slots":62,"rate":10.4,"win":52,"p95":256,"wait":29.95,"lo":8.0194,"hi":13.3844},{"slots":62,"rate":0.4,"win":2,"p95":260.5,"wait":27.59,"lo":0.1098,"hi":1.4466},{"slots":62,"rate":0,"win":0,"p95":268.25,"wait":24.91,"lo":0,"hi":0.7624}],"700":[{"slots":70,"rate":92.8,"win":464,"p95":240.5,"wait":30.43,"lo":90.1932,"hi":94.7542},{"slots":70,"rate":87.6,"win":438,"p95":244.25,"wait":28.23,"lo":84.4213,"hi":90.2054},{"slots":70,"rate":78,"win":390,"p95":248,"wait":26.36,"lo":74.1631,"hi":81.4099},{"slots":70,"rate":11.4,"win":57,"p95":254,"wait":23.8,"lo":8.9037,"hi":14.4849},{"slots":70,"rate":81.6,"win":408,"p95":245,"wait":27.93,"lo":77.9671,"hi":84.7511},{"slots":70,"rate":58.8,"win":294,"p95":248.5,"wait":25.93,"lo":54.4347,"hi":63.0312},{"slots":70,"rate":9.2,"win":46,"p95":251,"wait":24.28,"lo":6.9683,"hi":12.0539},{"slots":70,"rate":0,"win":0,"p95":257.5,"wait":22.07,"lo":0,"hi":0.7624},{"slots":70,"rate":21.4,"win":107,"p95":248.75,"wait":25.06,"lo":18.0303,"hi":25.2058},{"slots":70,"rate":0.6,"win":3,"p95":252,"wait":23.48,"lo":0.2043,"hi":1.749},{"slots":70,"rate":0,"win":0,"p95":255.75,"wait":21.96,"lo":0,"hi":0.7624},{"slots":70,"rate":0,"win":0,"p95":261.75,"wait":20.12,"lo":0,"hi":0.7624}],"750":[{"slots":72,"rate":93.6,"win":468,"p95":240.25,"wait":23.52,"lo":91.1048,"hi":95.4304},{"slots":72,"rate":78.4,"win":392,"p95":244.25,"wait":21.71,"lo":74.5837,"hi":81.7832},{"slots":72,"rate":23,"win":115,"p95":248.25,"wait":20.04,"lo":19.5255,"hi":26.8862},{"slots":72,"rate":0,"win":0,"p95":254.5,"wait":18.21,"lo":0,"hi":0.7624},{"slots":72,"rate":62.6,"win":313,"p95":245,"wait":21.01,"lo":58.2779,"hi":66.73},{"slots":72,"rate":5.8,"win":29,"p95":250,"wait":19.41,"lo":4.0684,"hi":8.2056},{"slots":72,"rate":0,"win":0,"p95":253,"wait":18.11,"lo":0,"hi":0.7624},{"slots":72,"rate":0,"win":0,"p95":259.5,"wait":16.45,"lo":0,"hi":0.7624},{"slots":72,"rate":0.2,"win":1,"p95":254.25,"wait":18.44,"lo":0.0353,"hi":1.1241},{"slots":72,"rate":0,"win":0,"p95":257.5,"wait":17.01,"lo":0,"hi":0.7624},{"slots":72,"rate":0,"win":0,"p95":262,"wait":15.99,"lo":0,"hi":0.7624},{"slots":72,"rate":0,"win":0,"p95":268,"wait":15.19,"lo":0,"hi":0.7624}],"800":[{"slots":75,"rate":89.8,"win":449,"p95":241.75,"wait":22.42,"lo":86.8365,"hi":92.1566},{"slots":75,"rate":75,"win":375,"p95":245.5,"wait":20.81,"lo":71.0236,"hi":78.5952},{"slots":75,"rate":20.8,"win":104,"p95":249.5,"wait":19.54,"lo":17.4716,"hi":24.5736},{"slots":75,"rate":0,"win":0,"p95":257.5,"wait":17.69,"lo":0,"hi":0.7624},{"slots":75,"rate":39.8,"win":199,"p95":248,"wait":19.9,"lo":35.603,"hi":44.1525},{"slots":75,"rate":1,"win":5,"p95":253,"wait":18.8,"lo":0.4279,"hi":2.3193},{"slots":75,"rate":0,"win":0,"p95":256.5,"wait":17.62,"lo":0,"hi":0.7624},{"slots":75,"rate":0,"win":0,"p95":265.5,"wait":16.32,"lo":0,"hi":0.7624},{"slots":75,"rate":0,"win":0,"p95":258,"wait":17.25,"lo":0,"hi":0.7624},{"slots":75,"rate":0,"win":0,"p95":261.5,"wait":16.4,"lo":0,"hi":0.7624},{"slots":75,"rate":0,"win":0,"p95":265.75,"wait":15.5,"lo":0,"hi":0.7624},{"slots":75,"rate":0,"win":0,"p95":273.25,"wait":14.79,"lo":0,"hi":0.7624}]},"normal":{"632":[{"slots":62,"rate":96.4,"win":482,"p95":240,"wait":40.24,"lo":94.3816,"hi":97.7109},{"slots":62,"rate":85,"win":425,"p95":244,"wait":36.81,"lo":81.6039,"hi":87.8624},{"slots":62,"rate":64,"win":320,"p95":248,"wait":34.28,"lo":59.7007,"hi":68.0859},{"slots":62,"rate":4.2,"win":21,"p95":258,"wait":30.98,"lo":2.7632,"hi":6.3352},{"slots":62,"rate":87.2,"win":436,"p95":242,"wait":38.09,"lo":83.9854,"hi":89.8473},{"slots":62,"rate":69.2,"win":346,"p95":247,"wait":34.82,"lo":65.0198,"hi":73.0874},{"slots":62,"rate":34.2,"win":171,"p95":252,"wait":32.18,"lo":30.1766,"hi":38.4644},{"slots":62,"rate":0,"win":0,"p95":261,"wait":28.82,"lo":0,"hi":0.7624},{"slots":62,"rate":67.8,"win":339,"p95":246,"wait":35.78,"lo":63.5822,"hi":71.7464},{"slots":62,"rate":39,"win":195,"p95":250,"wait":32.79,"lo":34.8241,"hi":43.3436},{"slots":62,"rate":8,"win":40,"p95":256,"wait":29.89,"lo":5.9298,"hi":10.7106},{"slots":62,"rate":0,"win":0,"p95":265,"wait":26.88,"lo":0,"hi":0.7624}],"700":[{"slots":70,"rate":96.8,"win":484,"p95":239,"wait":31.79,"lo":94.8655,"hi":98.0208},{"slots":70,"rate":89.6,"win":448,"p95":243,"wait":29.56,"lo":86.6156,"hi":91.9806},{"slots":70,"rate":81.6,"win":408,"p95":247,"wait":27.58,"lo":77.9671,"hi":84.7511},{"slots":70,"rate":22.6,"win":113,"p95":253,"wait":24.78,"lo":19.151,"hi":26.4668},{"slots":70,"rate":85.2,"win":426,"p95":243,"wait":29.52,"lo":81.8194,"hi":88.0439},{"slots":70,"rate":72.2,"win":361,"p95":246,"wait":27.41,"lo":68.1151,"hi":75.9463},{"slots":70,"rate":25.6,"win":128,"p95":250,"wait":25.84,"lo":21.9708,"hi":29.6013},{"slots":70,"rate":0,"win":0,"p95":256,"wait":23.44,"lo":0,"hi":0.7624},{"slots":70,"rate":50.4,"win":252,"p95":245,"wait":27.51,"lo":46.0312,"hi":54.7627},{"slots":70,"rate":7.6,"win":38,"p95":249,"wait":25.77,"lo":5.5869,"hi":10.2596},{"slots":70,"rate":0,"win":0,"p95":253,"wait":24.1,"lo":0,"hi":0.7624},{"slots":70,"rate":0,"win":0,"p95":259,"wait":22.48,"lo":0,"hi":0.7624}],"750":[{"slots":72,"rate":98,"win":490,"p95":239,"wait":24.73,"lo":96.358,"hi":98.9101},{"slots":72,"rate":84,"win":420,"p95":243,"wait":23.02,"lo":80.5292,"hi":86.9524},{"slots":72,"rate":44.2,"win":221,"p95":247,"wait":21.09,"lo":39.9076,"hi":48.5808},{"slots":72,"rate":0,"win":0,"p95":253,"wait":19.12,"lo":0,"hi":0.7624},{"slots":72,"rate":81.6,"win":408,"p95":243,"wait":22.56,"lo":77.9671,"hi":84.7511},{"slots":72,"rate":24.4,"win":122,"p95":247,"wait":20.75,"lo":20.8399,"hi":28.3505},{"slots":72,"rate":0.2,"win":1,"p95":251,"wait":19.31,"lo":0.0353,"hi":1.1241},{"slots":72,"rate":0,"win":0,"p95":257,"wait":17.5,"lo":0,"hi":0.7624},{"slots":72,"rate":8,"win":40,"p95":249,"wait":20.5,"lo":5.9298,"hi":10.7106},{"slots":72,"rate":0,"win":0,"p95":252,"wait":18.78,"lo":0,"hi":0.7624},{"slots":72,"rate":0,"win":0,"p95":256,"wait":17.59,"lo":0,"hi":0.7624},{"slots":72,"rate":0,"win":0,"p95":263,"wait":16.2,"lo":0,"hi":0.7624}],"800":[{"slots":75,"rate":97.4,"win":487,"p95":239,"wait":24.02,"lo":95.6029,"hi":98.4744},{"slots":75,"rate":85.2,"win":426,"p95":243,"wait":22.08,"lo":81.8194,"hi":88.0439},{"slots":75,"rate":40.2,"win":201,"p95":248,"wait":20.58,"lo":35.9929,"hi":44.5566},{"slots":75,"rate":0,"win":0,"p95":256,"wait":18.4,"lo":0,"hi":0.7624},{"slots":75,"rate":76.6,"win":383,"p95":244,"wait":21.41,"lo":72.6949,"hi":80.0995},{"slots":75,"rate":19.2,"win":96,"p95":249,"wait":20.23,"lo":15.9876,"hi":22.882},{"slots":75,"rate":0,"win":0,"p95":253,"wait":18.73,"lo":0,"hi":0.7624},{"slots":75,"rate":0,"win":0,"p95":261,"wait":17.37,"lo":0,"hi":0.7624},{"slots":75,"rate":1,"win":5,"p95":250,"wait":19.11,"lo":0.4279,"hi":2.3193},{"slots":75,"rate":0,"win":0,"p95":254,"wait":18.42,"lo":0,"hi":0.7624},{"slots":75,"rate":0,"win":0,"p95":259,"wait":17.18,"lo":0,"hi":0.7624},{"slots":75,"rate":0,"win":0,"p95":266,"wait":16.23,"lo":0,"hi":0.7624}]}};
+const LOADS=[632,700,750,800], ROWS=[1,2,3], COLS=[8,10,12,15];
+const VIEW={
+ rate:{title:"四小時全員完成率",unit:"%",ticks:["＜25%","25～＜50%","50～＜80%","80～＜95%","≥95%"],cuts:[25,50,80,95],definition:"全員完成率指 100 人都在第 240 分鐘內完成的場次比例，含剛好第 240 分鐘完成。目標為至少 95% 的場次達標。"},
+ p95:{title:"P95 完工時間",unit:" 分",ticks:["＞260","＞250 至 260","＞245 至 250","＞240 至 245","≤240 分"],cuts:[260,250,245,240],definition:"每格顯示耗時最短的 95% 場次中，最後一人最晚完成的時間，單位為分鐘。超過 240 分即代表該格至少需要額外時間。"},
+ wait:{title:"每人平均等待",unit:" 分",ticks:["＞35","＞30 至 35","＞25 至 30","＞20 至 25","≤20 分"],cuts:[35,30,25,20],definition:"每格顯示每人平均等待分鐘數，含排隊與檢查中途停站。步行和候梯另計，因此等待較少時，整場仍可能較晚結束。"}
+};
+let speed="mixed",metric="rate",selection=[632,1,8];
+const byId=id=>document.getElementById(id);
+const value=(load,a,b)=>DATA[speed][load][ROWS.indexOf(a)*4+COLS.indexOf(b)];
+const pretty=(x,m)=>m==="rate"?x.toFixed(1)+"%":m==="wait"?x.toFixed(2):String(x);
+function tone(x,m){return VIEW[m].cuts.filter(bound=>m==="rate"?x>=bound:x<=bound).length;}
+function choose(load,a,b){
+ selection=[load,a,b];
+ document.querySelectorAll(".cell").forEach(btn=>{
+  const on=btn.dataset.key===selection.join("-");
+  btn.classList.toggle("selected",on);
+  btn.setAttribute("aria-pressed",String(on));
+ });
+ byId("compare").innerHTML='<h2>同區 '+a+' 分、跨區 '+b+' 分　·　'+(speed==="mixed"?"混合":"標準")+'步速</h2>'+
+ '<table><thead><tr><th scope="col">純檢查</th><th scope="col">準時場數</th><th scope="col">完成率</th><th scope="col">95% 區間</th><th scope="col">P95（分）</th><th scope="col">等待（分）</th></tr></thead><tbody>'+
+ LOADS.map(n=>{const r=value(n,a,b);return '<tr class="'+(n===load?"active":"")+'"><th scope="row">'+n+' 項</th><td>'+r.win+' / 500</td><td>'+pretty(r.rate,"rate")+'</td><td>'+r.lo.toFixed(1)+'～'+r.hi.toFixed(1)+'%</td><td>'+r.p95+'</td><td>'+r.wait.toFixed(2)+'</td></tr>'}).join("")+'</tbody></table>';
+}
+function paint(){
+ const spec=VIEW[metric];
+ document.querySelectorAll("[data-speed]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.speed===speed)));
+ document.querySelectorAll("[data-metric]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.metric===metric)));
+ byId("speednote").textContent=speed==="mixed"?"每場隨機分組，60 人按標準時間步行、30 人耗時 1.25 倍、10 人耗時 1.5 倍。":"100 人均按標準時間步行，遲到、超時、額外候梯及停站等干擾仍保留。";
+ byId("key").innerHTML=spec.ticks.map((t,i)=>'<span><i aria-hidden="true" class="t'+i+'"></i>'+t+'</span>').join("");
+ byId("definition").textContent=spec.definition;
+ byId("grid").innerHTML=LOADS.map(n=>{
+   let panel='<article><div class="panel-head"><h2>'+n+' 項純檢查</h2><span>'+value(n,1,8).slots+' 個服務名額</span></div>'+
+   '<table aria-label="'+n+' 項純檢查，'+spec.title+'"><thead><tr><th scope="col">同區 ↓</th>'+COLS.map(b=>'<th scope="col">'+b+' 分</th>').join("")+'</tr></thead><tbody>';
+   for(const a of ROWS){
+    panel+='<tr><th scope="row">'+a+' 分</th>';
+    for(const b of COLS){
+      const x=value(n,a,b)[metric],desc=n+" 項，同區 "+a+" 分，跨區 "+b+" 分，"+spec.title+" "+x+spec.unit;
+      panel+='<td><button class="cell t'+tone(x,metric)+'" type="button" data-key="'+[n,a,b].join("-")+'" aria-label="'+desc+'" title="'+desc+'">'+pretty(x,metric)+'</button></td>';
+    }
+    panel+='</tr>';
+   }
+   return panel+'</tbody></table></article>';
+ }).join("");
+ document.querySelectorAll(".cell").forEach(btn=>btn.addEventListener("click",()=>choose(...btn.dataset.key.split("-").map(Number))));
+ choose(...selection);
+}
+document.querySelectorAll("[data-speed]").forEach(btn=>btn.addEventListener("click",()=>{speed=btn.dataset.speed;paint()}));
+document.querySelectorAll("[data-metric]").forEach(btn=>btn.addEventListener("click",()=>{metric=btn.dataset.metric;paint()}));
+paint();
+</script>
+</body>
+</html>

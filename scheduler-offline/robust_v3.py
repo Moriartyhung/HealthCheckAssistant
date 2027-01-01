@@ -29,7 +29,7 @@ class Clinic:
             candidates.setdefault(c["taskId"], []).append(c)
         self.group, self.place, self.duration, self.stations = {}, {}, {}, {}
         self.middle, self.last = {}, {}
-        self.burden, self.priority, self.owner = {}, {}, {}
+        self.service, self.crossings, self.owner = {}, {}, {}
         self.moves = {(e["fromLocationId"], e["toLocationId"]): e["selectedSec"] for e in payload["travelEdges"]}
         for vid, tasks in routes.items():
             self.middle[vid], self.last[vid] = tasks[1:-1], tasks[-1]
@@ -45,9 +45,10 @@ class Clinic:
                 stations = sorted(c["checkpointId"] for c in choices)
                 if self.stations.setdefault(group, stations) != stations:
                     raise ValueError("non-interchangeable parallel stations")
-            self.burden[vid] = sum(self.duration[self.group[t]] + 60 for t in tasks)
+            self.service[vid] = sum(self.duration[self.group[t]] for t in tasks)
             zones = {self.place[self.group[t]] for t in tasks}
-            self.priority[vid] = self.burden[vid] + 420 * len(zones) * (len(zones) > 1)
+            self.crossings[vid] = len(zones) if len(zones) > 1 else 0
+        _, _, self.burden, self.priority = self.travel_costs(dict.fromkeys(routes, 0))
         for c in payload["constraints"]:
             if c["fromTaskId"] not in plan.first.values() and c["toTaskId"] not in self.last.values():
                 raise ValueError("only registration-first and checkout-last packages supported")
@@ -55,6 +56,17 @@ class Clinic:
             raise ValueError("shared lanes across incompatible queues")
         self.counts = Counter(self.group.values())
         self.additional_legs = sorted(self.group.keys() - set(plan.floors), key=int)
+
+    def travel_costs(self, walk_extra):
+        """One walk per task, including entry. A tour starts and ends on 10F."""
+        same = self.moves["10", "10"]
+        cross = self.moves["10", "11"]
+        if cross < same or any(t != (same if a == b else cross) for (a, b), t in self.moves.items()):
+            raise ValueError("dispatch needs uniform same-zone and cross-zone travel")
+        walk = {v: same + walk_extra[v] for v in self.middle}
+        burden = {v: self.service[v] + (len(tasks) + 2) * walk[v] for v, tasks in self.middle.items()}
+        priority = {v: t + self.crossings[v] * (cross - same) for v, t in burden.items()}
+        return walk, cross - same, burden, priority
 
     def sample(self, config, seed, trial):
         # Retain published draws for all original legs, even if a new route avoids some of them.
@@ -70,8 +82,14 @@ class Dispatch:
     """Assign the next item only after completing the current item. Times in seconds."""
 
     def __init__(self, clinic, additions=(), *, reductions=(), buffer=90, weight=0.32, age=0.8, front=10,
-                 reserve=True, connect=8, critical=3, longer=0.15, protect_long=False):
+                 reserve=True, connect=8, critical=3, longer=0.15, protect_long=False, walk_extra=None):
         self.clinic = clinic
+        if walk_extra is None:
+            walk_extra = dict.fromkeys(clinic.middle, 0)
+        if (walk_extra.keys() != clinic.middle.keys()
+                or any(type(t) is not int or t < 0 for t in walk_extra.values())):
+            raise ValueError("expected nonnegative extra walking seconds for every visit")
+        self.walk, self.cross_delta, self.burden, self.priority = clinic.travel_costs(walk_extra)
         self.capacity = clinic.plan.audit.capacity.copy()
         if set(additions) & set(reductions) or len(reductions) > len(additions):
             raise ValueError("use disjoint station changes and keep at least 62 slots")
@@ -97,9 +115,11 @@ class Dispatch:
                             and clinic.duration[g] >= 90 * 60 and clinic.counts[g] > 1}
         self.long_visits = {v for v, tasks in clinic.middle.items()
                             if any(clinic.group[t] in self.long_groups for t in tasks)}
-        self.fast = {v for v in clinic.middle if clinic.plan.arrivals[v] + clinic.priority[v] >= 190 * 60}
+        self.fast = {v for v in clinic.middle if clinic.plan.arrivals[v] + self.priority[v] >= 190 * 60}
         self.reserve = reserve
-        self.urgent = {v for v in clinic.middle if clinic.plan.arrivals[v] == 0 and clinic.priority[v] >= 220*60}
+        self.urgent = {v for v in clinic.middle if clinic.plan.arrivals[v] == 0 and self.priority[v] >= 220*60}
+        # Hold a lane until the latest eligible arrival (15-minute delay plus the entry walk).
+        self.guard_until = 15*60 + max((self.walk[v] for v in self.urgent), default=0)
         self.opening = self.openers() if front else {}
         self.front = {v: (clinic.counts[g] * self.unit[g] - 185 * 60) * front
                       for v, g in self.opening.items()}
@@ -114,9 +134,16 @@ class Dispatch:
         for i, v in enumerate(early):
             for j, g in enumerate(busy):
                 if any(c.group[t] == g for t in c.middle[v]):
-                    delay = c.plan.arrivals[v] // 60
+                    # Preserve the calibrated 1/8-minute costs. Add the change in
+                    # travel to registration and from there to the opening exam.
+                    delay = c.plan.arrivals[v] + 2 * (self.walk[v] - 60)
+                    if c.place[g] != "10":
+                        delay += self.cross_delta - 7 * 60
                     minutes = int(self.unit[g] * c.counts[g] / 60)
-                    model.add_arc_with_cost(i, j, (minutes + delay - 180)**2)
+                    # Round after squaring so sub-minute changes count, but keep
+                    # the original integer scale (it affects assignment tie-breaks).
+                    seconds = (minutes - 180) * 60 + delay
+                    model.add_arc_with_cost(i, j, (seconds**2 + 1800) // 3600)
             for j in range(len(busy), len(early)):
                 model.add_arc_with_cost(i, j, 0)
         if model.solve() != model.OPTIMAL:
@@ -128,7 +155,7 @@ class Dispatch:
         clinic = self.clinic
         place, duration, group = clinic.place, clinic.duration, clinic.group
         pending = {v: ts.copy() for v, ts in clinic.middle.items()}
-        work = clinic.burden.copy()
+        work = self.burden.copy()
         left = dict(clinic.counts)
         # Forecasts are nominal. True completion times live only in the event queue.
         forecast = {g: [0] * len(ls) for g, ls in self.lanes.items()}
@@ -144,10 +171,10 @@ class Dispatch:
             raise ValueError("at most one outage per station")
         # Process simultaneous releases before arrivals and station dispatch.
         finish, arrive, serve, route = range(4)
-        timeline = [(clinic.plan.arrivals[v] + sample["late"].get(v, 0) + 60, arrive, t, v, 0)
+        timeline = [(clinic.plan.arrivals[v] + sample["late"].get(v, 0) + self.walk[v], arrive, t, v, 0)
                     for v, t in clinic.plan.first.items()]
         if guard:
-            timeline.append((16*60, serve, group[clinic.plan.first[min(guard)]], "", 0))
+            timeline.append((self.guard_until, serve, group[clinic.plan.first[min(guard)]], "", 0))
         heapify(timeline)
         elevator = {}
         rows = []
@@ -164,7 +191,7 @@ class Dispatch:
                 g = group[item]
                 priority = work[vid]
                 if item == clinic.plan.first[vid]:
-                    priority = clinic.priority[vid] + self.front.get(vid, 0)
+                    priority = self.priority[vid] + self.front.get(vid, 0)
                 else:
                     destinations = {place[group[t]] for t in pending[vid]}
                     destinations.add("10")
@@ -172,7 +199,7 @@ class Dispatch:
                     changes = len(destinations) - 1
                     if changes and place[g] == "10":
                         changes += 1
-                    priority += changes * 420
+                    priority += changes * self.cross_delta
                 if vid in self.long_visits and now < 105 * 60:
                     priority += 60 * 60
                 if vid in self.urgent:
@@ -191,7 +218,7 @@ class Dispatch:
                         heappush(timeline, (up, serve, g, "", 0))
                         continue
                     if (guard and j == 0 and waiting[g][0][2] in clinic.plan.first.values()
-                            and waiting[g][0][3] not in guard and now < 16*60):
+                            and waiting[g][0][3] not in guard and now < self.guard_until):
                         continue
                     _, _, task, v = heappop(waiting[g])
                     guard.discard(v)
@@ -205,7 +232,7 @@ class Dispatch:
                     left[g] -= 1
                     inbound[g] -= 1
                     travel_until[g].pop(task, None)
-                    work[v] -= duration[g] + 60
+                    work[v] -= duration[g] + self.walk[v]
                     if not waiting[g]:
                         break
             else:
@@ -224,7 +251,7 @@ class Dispatch:
                     for candidate in todo:
                         g = group[candidate]
                         dest = place[g]
-                        travel = clinic.moves[origin, dest]
+                        travel = self.walk[vid] + (self.cross_delta if origin != dest else 0)
                         # Estimate when a lane can accept another person, using only
                         # nominal unfinished work, current outages and people already en route.
                         times = forecast[g]
@@ -262,7 +289,7 @@ class Dispatch:
                     todo.remove(task)
                 g = group[task]
                 dest = place[g]
-                move = clinic.moves[origin, dest]
+                move = self.walk[vid] + (self.cross_delta if origin != dest else 0)
                 travel_until[g][task] = now + move
                 if origin != dest and origin in FLOORS and dest in FLOORS:
                     if task in sample["elevator"]:
@@ -274,7 +301,14 @@ class Dispatch:
 
     def run(self, sample):
         rows, events = self.execute(sample)
-        return self.clinic.audit.check(self.capacity, events, rows)
+        # Direct callers may supply a different walking time per visit. Keep
+        # that time in travel, even when the source request had only WALK.
+        audit = copy(self.clinic.audit)
+        audit.visits = {v: (start, origin, self.walk[v])
+                        for v, (start, origin, _) in audit.visits.items()}
+        audit.travel = {(a, b, walk): walk + (self.cross_delta if a != b else 0)
+                        for a, b in self.clinic.moves for walk in set(self.walk.values())}
+        return audit.check(self.capacity, events, rows)
 
 
 class StaticPlan:
